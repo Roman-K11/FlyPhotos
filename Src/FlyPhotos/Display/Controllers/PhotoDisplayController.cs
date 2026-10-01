@@ -244,6 +244,66 @@ internal partial class PhotoDisplayController
         _keyPressCounter = 0;
     }
 
+    // --- Drag & Drop ---
+
+    /// <summary>
+    /// Loads a photo from a new folder, re-discovering all files in that folder.
+    /// Used when a file is dragged and dropped into the window.
+    /// </summary>
+    public async Task LoadPhotoFromNewFolderAsync(string newFilePath)
+    {
+        if (string.IsNullOrEmpty(newFilePath) || !File.Exists(newFilePath))
+        {
+            Logger.Warn($"LoadPhotoFromNewFolderAsync: invalid path '{newFilePath}'");
+            return;
+        }
+
+        try
+        {
+            // Step 1: Stop prefetch workers and clear stale state
+            _cache.Stop();
+            _photoList.Clear();
+
+            // Step 2: Discover files in the new folder
+            var files = FileDiscovery.DiscoverFiles(newFilePath, flyLaunchedExternally: false);
+            _photoSessionState.PhotosCount = files.Count;
+            _photoList.Initialize(files);
+
+            // Step 3: Load the dropped photo
+            var droppedPhoto = new Photo(newFilePath);
+            bool continueLoadingHq = await droppedPhoto.LoadPreviewFirstPhoto(_d2dCanvas);
+
+            if (continueLoadingHq)
+            {
+                await SetSourceAsync(droppedPhoto, DisplayLevel.Preview);
+                await droppedPhoto.LoadHqFirstPhoto(_d2dCanvas);
+            }
+
+            await SetSourceAsync(droppedPhoto, DisplayLevel.Hq);
+
+            // Step 4: Set position and seed cache
+            var currentIndex = FileDiscovery.FindSelectedFileIndex(newFilePath, files);
+            _photoSessionState.SetCurrentPhotoKeyAndListPosition(currentIndex, currentIndex);
+            _photoList.Set(_photoSessionState.CurrentPhotoKey, droppedPhoto);
+            _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
+
+            // Step 5: Restart prefetch and update UI
+            _initialFileListingCompleted = true;
+            _cache.Start();
+            _cache.MoveWindow(
+                _photoSessionState.CurrentPhotoListPosition,
+                _photoList.Keys,
+                signalHqLoading: true);
+
+            UpdateFileNameAndDetails();
+               _thumbNailController.RequestThumbnailRedraw();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex);
+        }
+    }
+
     // --- File info ---
 
     public void UpdateFileNameAndDetails()

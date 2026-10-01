@@ -13,7 +13,12 @@
     <behaviors:CursorHost
         x:Name="MainLayout"
         HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch">
+        VerticalAlignment="Stretch"
+        AllowDrop="True"
+        DragEnter="MainLayout_DragEnter"
+        DragOver="MainLayout_DragOver"
+        DragLeave="MainLayout_DragLeave"
+        Drop="MainLayout_Drop">
         <behaviors:CursorHost.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>

@@ -478,4 +478,24 @@ internal sealed class PrefetchCache : IDisposable
         _hqTier.Dispose();
         _diskCacheSignal.Dispose();
     }
+    
+    /// <summary>
+     /// Stops all worker threads. Used when switching to a new folder.
+    /// </summary>
+    public void Stop()
+    {
+        _cts.Cancel();
+        _previewTier.Signal.Set();
+        _hqTier.Signal.Set();
+        _diskCacheSignal.Set();
+        
+        // Clear all queues and done sets
+        _previewTier.Queue.Clear();
+        _hqTier.Queue.Clear();
+        _diskCacheQueue.Clear();
+        
+        _previewTier.Done.Clear();
+        _hqTier.Done.Clear();
+    }
+
 }
