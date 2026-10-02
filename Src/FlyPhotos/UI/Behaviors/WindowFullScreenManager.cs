@@ -39,6 +39,11 @@ internal sealed class WindowFullScreenManager
         (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped &&
          AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized });
 
+    /// <summary>
+    ///     Gets a value indicating whether the window is strictly in full-screen mode.
+    /// </summary>
+    internal bool IsFullScreen => AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+    
     internal void Maximize()
     {
         // { State: ... } reads a member to root the projection under NativeAOT+Release. See Restore().

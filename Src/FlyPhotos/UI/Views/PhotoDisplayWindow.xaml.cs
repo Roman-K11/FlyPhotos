@@ -223,7 +223,7 @@ public sealed partial class PhotoDisplayWindow
             [CommandId.MoreActionsMenu] = ShowMoreMenuAsync,
 
             // Window
-            [CommandId.CloseApp] = AnimatePhotoDisplayWindowClose,
+            [CommandId.CloseApp] = HandleCloseOrExitFullScreen,
             [CommandId.FullScreen] = Act(() => _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose)),
             [CommandId.MaximizeRestore] = Act(ToggleMaximizeRestore),
 
@@ -359,6 +359,21 @@ public sealed partial class PhotoDisplayWindow
             _windFullScreenManager.Maximize();
     }
 
+    /// <summary>
+    /// Two-stage Esc behavior:
+    /// 1. If in full-screen mode, exit full-screen but keep the app running.
+    /// 2. Otherwise (windowed or maximized), perform the normal close-with-animation flow.
+    /// </summary>
+    private Task HandleCloseOrExitFullScreen()
+    {
+        if (_windFullScreenManager.IsFullScreen)
+        {
+            _windFullScreenManager.Restore(ButtonFullScreenClose);
+            return Task.CompletedTask;
+        }
+
+        return AnimatePhotoDisplayWindowClose();
+    }
     private async Task AnimatePhotoDisplayWindowClose()
     {
         if (_isClosing) return; // A second Esc / click-outside during the exit animation.
