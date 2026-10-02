@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Runtime.InteropServices;
 using FlyPhotos.Infra.Interop;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -17,10 +18,29 @@ namespace FlyPhotos.UI.Behaviors;
 /// </remarks>
 internal sealed class WindowFullScreenManager
 {
+    // --- Local Win32 P/Invoke Declarations to avoid Win32Methods missing definitions ---
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out Win32Methods.RECT lpRect);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter,
+        int X, int Y, int cx, int cy, uint uFlags);
+
+    private const uint SWP_NOZORDER = 0x0004;
+    private const uint SWP_NOACTIVATE = 0x0010;
+    private const uint SWP_FRAMECHANGED = 0x0020;
+
     private readonly Window _window;
     private AppWindow AppWindow => _window.AppWindow;
 
-    private bool _wasMaximizedBeforeFullScreen;
+    // Step 1. Captured state variables for robust window geometry preservation.
+    // WINDOWPLACEMENT tracks the Maximized/Normal states accurately.
+    private Win32Methods.WINDOWPLACEMENT? _placementBeforeFullScreen;
+    // RECT tracks precise real-time display coordinates, critical for restoring Windows Aero Snap bounds.
+    private Win32Methods.RECT? _rectBeforeFullScreen;
 
     /// <summary>
     ///     Raised when full-screen is entered (<see langword="true" />) or exited (<see langword="false" />).
@@ -39,6 +59,11 @@ internal sealed class WindowFullScreenManager
         (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped &&
          AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized });
 
+    /// <summary>
+    ///     Gets a value indicating whether the window is strictly in full-screen mode.
+    /// </summary>
+    internal bool IsFullScreen => AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+    
     internal void Maximize()
     {
         // { State: ... } reads a member to root the projection under NativeAOT+Release. See Restore().
@@ -72,18 +97,21 @@ internal sealed class WindowFullScreenManager
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } op)
                 op.Restore();
         }
+        // Step 3. Synchronized the Restore path to call the advanced multi-scenario geometry restoration logic.
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
             FullScreenToggled?.Invoke(false);
             exitFullScreenButton?.Visibility = Visibility.Collapsed;
+            
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            (AppWindow.Presenter as OverlappedPresenter)?.Restore();
+            
+            RestoreWindowGeometry();
         }
     }
 
     /// <summary>
     ///     Toggles the window between full-screen mode and the normal overlapped state.
-    ///     Tracks previous maximized state to avoid flickering when returning from full-screen.
+    ///     Tracks previous window placement to avoid flickering and correctly restore geometry.
     /// </summary>
     /// <param name="exitFullScreenButton">
     ///     An optional UI element (e.g., an 'Exit Full Screen' button) to show during
@@ -97,7 +125,16 @@ internal sealed class WindowFullScreenManager
         // Do NOT reduce the State read to a memberless `is/as OverlappedPresenter`.
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
         {
-            _wasMaximizedBeforeFullScreen = AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
+            // Step 2. Capture both WINDOWPLACEMENT and exact screen RECT to fully preserve geometry contexts.
+            var hwnd = WindowNative.GetWindowHandle(_window);
+            
+            Win32Methods.GetWindowPlacement(hwnd, out var placement);
+            _placementBeforeFullScreen = placement;
+
+            // Using local P/Invoke signature to capture absolute pixel geometry
+            GetWindowRect(hwnd, out var rect);
+            _rectBeforeFullScreen = rect;
+
             AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             exitFullScreenButton?.Visibility = Visibility.Visible;
             // Fires last so a subscribed caption-button fader's hide decision (if auto-hide is
@@ -106,28 +143,60 @@ internal sealed class WindowFullScreenManager
         }
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
+            // Step 3. Restore the window using advanced state branching to properly handle Aero Snap.
             FullScreenToggled?.Invoke(false);
             exitFullScreenButton?.Visibility = Visibility.Collapsed;
-            // When exiting full screen, and the window was previously maximized,
-            // the window will briefly go to restored window state and
-            // then go to maximized. This causes a flicker. This happens because
-            // the OverlappedPresenter goes to Restored state internally
-            // when we go fullscreen instead of keeping state as maximized.
-            if (_wasMaximizedBeforeFullScreen)
-                NoFlickerMaximize(_window);
+            
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            _wasMaximizedBeforeFullScreen = false;
+            
+            RestoreWindowGeometry();
         }
     }
 
     /// <summary>
-    ///     Maximizes the specified window using Win32 PInvoke, minimizing visual flicker during the transition.
+    ///     Step 4. Dynamically evaluates and accurately applies the correct Win32 restoration sequence
+    ///     depending on whether the previous state was Maximized, Normal, or Aero-Snapped.
     /// </summary>
-    private static void NoFlickerMaximize(Window window)
+    private void RestoreWindowGeometry()
     {
-        var hwnd = WindowNative.GetWindowHandle(window);
-        Win32Methods.GetWindowPlacement(hwnd, out var placement);
-        placement.showCmd = Win32Methods.SW_SHOWMAXIMIZED;
-        Win32Methods.SetWindowPlacement(hwnd, in placement);
+        var hwnd = WindowNative.GetWindowHandle(_window);
+
+        // Scenario A: Window was maximized. Use SetWindowPlacement to cleanly trigger system maximization.
+        if (_placementBeforeFullScreen is { } placement &&
+            placement.showCmd == Win32Methods.SW_SHOWMAXIMIZED)
+        {
+            Win32Methods.SetWindowPlacement(hwnd, in placement);
+            _placementBeforeFullScreen = null;
+            _rectBeforeFullScreen = null;
+            return;
+        }
+
+        // Scenario B: Window was in Normal or Aero Snap layout. Apply raw screen pixels via SetWindowPos
+        // to bypass the internal normal-position fallback of GetWindowPlacement.
+        // Fixed CS1061 errors by capitalizing property accessors (.Left, .Top, .Right, .Bottom).
+        if (_rectBeforeFullScreen is { } rect)
+        {
+            int width = rect.Right - rect.Left;
+            int height = rect.Bottom - rect.Top;
+
+            // SWP_NOZORDER | SWP_NOACTIVATE preserves stack order and focus flags.
+            // SWP_FRAMECHANGED forces DWM to recompute non-client padding bounds following a presenter swap.
+            SetWindowPos(
+                hwnd,
+                IntPtr.Zero,
+                rect.Left,
+                rect.Top,
+                width,
+                height,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+
+            _rectBeforeFullScreen = null;
+            _placementBeforeFullScreen = null;
+            return;
+        }
+
+        // Safe cleanup fallback.
+        _placementBeforeFullScreen = null;
+        _rectBeforeFullScreen = null;
     }
 }
