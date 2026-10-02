@@ -84,4 +84,24 @@ internal sealed class PhotoList : IPhotoProvider
         _keys = updated; // publish atomically
         return removed;
     }
+    
+    /// <summary>
+    /// Clears all photos from the list and resets the collection.
+    /// Called when switching to a new folder.
+    /// </summary>
+    public void Clear()
+    {
+        // Get all photos and dispose them
+        foreach (var key in _keys)
+        {
+            if (_photos.TryRemove(key, out var photo))
+            {
+                photo?.Dispose();
+            }
+        }
+        
+        // Clear the keys snapshot
+        _keys = Array.Empty<int>();
+    }
+
 }

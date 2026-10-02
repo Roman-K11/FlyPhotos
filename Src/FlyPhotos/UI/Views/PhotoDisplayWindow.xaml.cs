@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Windows.System;
 using FlyPhotos.Core;
@@ -736,6 +737,68 @@ public sealed partial class PhotoDisplayWindow
                 _windFullScreenManager.Maximize();
                 _lastDoubleTappedAt = Environment.TickCount64;
             }
+        }
+    }
+
+    #endregion
+
+    #region Drag & Drop
+
+    private void MainLayout_DragEnter(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+        }
+        else
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+        }
+    }
+
+    private void MainLayout_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            e.DragUIOverride.IsCaptionVisible = true;
+            e.DragUIOverride.Caption = "Open image";
+        }
+    }
+
+    private void MainLayout_DragLeave(object sender, DragEventArgs e)
+    {
+        // Optional: add visual feedback
+    }
+
+    private async void MainLayout_Drop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
+            {
+                var deferral = e.GetDeferral();
+                var storageItems = await e.DataView.GetStorageItemsAsync();
+                
+                if (storageItems.Count > 0)
+                {
+                    var storageFile = storageItems[0] as Windows.Storage.StorageFile;
+                    if (storageFile != null)
+                    {
+                        var filePath = storageFile.Path;
+                        if (File.Exists(filePath))
+                        {
+                            await _photoController.LoadPhotoFromNewFolderAsync(filePath);
+                        }
+                    }
+                }
+                
+                deferral.Complete();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex);
         }
     }
 
