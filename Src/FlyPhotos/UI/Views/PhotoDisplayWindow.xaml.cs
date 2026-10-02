@@ -763,11 +763,14 @@ public sealed partial class PhotoDisplayWindow
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            // Capture the source window HWND while Explorer still has focus.
+            // At Drop time our window will be foreground, so we must snapshot now.
+            AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
         }
         else
         {
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+            e.AcceptedOperation = DataPackageOperation.None;
         }
     }
 
@@ -794,20 +797,19 @@ public sealed partial class PhotoDisplayWindow
             {
                 var deferral = e.GetDeferral();
                 var storageItems = await e.DataView.GetStorageItemsAsync();
-                
-                if (storageItems.Count > 0)
+
+                if (storageItems.Count > 0 && storageItems[0] is Windows.Storage.StorageFile storageFile)
                 {
-                    var storageFile = storageItems[0] as Windows.Storage.StorageFile;
-                    if (storageFile != null)
+                    var filePath = storageFile.Path;
+                    if (File.Exists(filePath))
                     {
-                        var filePath = storageFile.Path;
-                        if (File.Exists(filePath))
-                        {
-                            await _photoController.LoadPhotoFromNewFolderAsync(filePath);
-                        }
+                        // The HWND was captured in DragEnter — pass it to the controller
+                        // so it can query Explorer's view for the correct file list.
+                        var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
+                        await _photoController.LoadPhotoFromNewFolderAsync(filePath, sourceHwnd);
                     }
                 }
-                
+
                 deferral.Complete();
             }
         }
