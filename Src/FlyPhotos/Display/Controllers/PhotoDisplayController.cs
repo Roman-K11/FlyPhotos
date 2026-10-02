@@ -250,6 +250,7 @@ internal partial class PhotoDisplayController
     /// Loads a photo from a new folder, re-discovering all files in that folder.
     /// Used when a file is dragged and dropped into the window.
     /// </summary>
+
     public async Task LoadPhotoFromNewFolderAsync(string newFilePath)
     {
         if (string.IsNullOrEmpty(newFilePath) || !File.Exists(newFilePath))
@@ -260,16 +261,16 @@ internal partial class PhotoDisplayController
 
         try
         {
-            // Step 1: Stop prefetch workers and clear stale state
-            _cache.Stop();
+            // 1. Reset the cache (threads stay alive!) and clear the old list
+            _cache.ResetForNewFolder();
             _photoList.Clear();
 
-            // Step 2: Discover files in the new folder
+            // 2. Detect files in the new folder
             var files = FileDiscovery.DiscoverFiles(newFilePath, flyLaunchedExternally: false);
             _photoSessionState.PhotosCount = files.Count;
             _photoList.Initialize(files);
 
-            // Step 3: Load the dropped photo
+            // 3. Load the dragged/dropped image
             var droppedPhoto = new Photo(newFilePath);
             bool continueLoadingHq = await droppedPhoto.LoadPreviewFirstPhoto(_d2dCanvas);
 
@@ -281,22 +282,23 @@ internal partial class PhotoDisplayController
 
             await SetSourceAsync(droppedPhoto, DisplayLevel.Hq);
 
-            // Step 4: Set position and seed cache
+            // 4. Load the dragged/dropped image
             var currentIndex = FileDiscovery.FindSelectedFileIndex(newFilePath, files);
             _photoSessionState.SetCurrentPhotoKeyAndListPosition(currentIndex, currentIndex);
             _photoList.Set(_photoSessionState.CurrentPhotoKey, droppedPhoto);
             _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
 
-            // Step 5: Restart prefetch and update UI
+            // 5. Restart processing and update the UI
             _initialFileListingCompleted = true;
-            _cache.Start();
+            
+            // MoveWindow will populate the cleared queues with new tasks for neighboring photos
             _cache.MoveWindow(
                 _photoSessionState.CurrentPhotoListPosition,
                 _photoList.Keys,
                 signalHqLoading: true);
 
             UpdateFileNameAndDetails();
-               _thumbNailController.RequestThumbnailRedraw();
+            _thumbNailController.RequestThumbnailRedraw();
         }
         catch (Exception ex)
         {

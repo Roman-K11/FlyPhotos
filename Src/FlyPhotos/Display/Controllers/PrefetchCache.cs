@@ -479,23 +479,32 @@ internal sealed class PrefetchCache : IDisposable
         _diskCacheSignal.Dispose();
     }
     
-    /// <summary>
-     /// Stops all worker threads. Used when switching to a new folder.
+     /// <summary>
+    /// Clears all pending work and cached states for a folder switch.
+    /// DOES NOT cancel the main _cts, so worker threads stay alive and ready for the new folder.
     /// </summary>
-    public void Stop()
+    
+    public void ResetForNewFolder()
     {
-        _cts.Cancel();
-        _previewTier.Signal.Set();
-        _hqTier.Signal.Set();
-        _diskCacheSignal.Set();
-        
-        // Clear all queues and done sets
+        // 1. Clear task queues
         _previewTier.Queue.Clear();
         _hqTier.Queue.Clear();
         _diskCacheQueue.Clear();
         
+        // 2. Reset "in progress" and "completed" statuses
         _previewTier.Done.Clear();
         _hqTier.Done.Clear();
-    }
+        _previewTier.InFlight.Clear();
+        _hqTier.InFlight.Clear();
 
+        // 3. Reset center state (this will force MoveWindow to recreate _centreCts for the new photo)
+        _centreCts.Cancel();
+        _centreCts = new CancellationTokenSource();
+        _centreKey = int.MinValue;
+
+        // 4. Wake up threads so they immediately pick up new tasks from MoveWindow
+        _previewTier.Signal.Set();
+        _hqTier.Signal.Set();
+        _diskCacheSignal.Set();
+    }
 }
