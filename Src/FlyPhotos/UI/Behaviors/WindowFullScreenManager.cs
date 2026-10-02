@@ -20,7 +20,8 @@ internal sealed class WindowFullScreenManager
     private readonly Window _window;
     private AppWindow AppWindow => _window.AppWindow;
 
-    private bool _wasMaximizedBeforeFullScreen;
+    // Step 1. Replaced the boolean flag with a WINDOWPLACEMENT snapshot to capture precise window geometry.
+    private Win32Methods.WINDOWPLACEMENT? _placementBeforeFullScreen;
 
     /// <summary>
     ///     Raised when full-screen is entered (<see langword="true" />) or exited (<see langword="false" />).
@@ -77,18 +78,26 @@ internal sealed class WindowFullScreenManager
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } op)
                 op.Restore();
         }
+        // Step 4. Synchronized the Restore method to utilize the captured WINDOWPLACEMENT snapshot.
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
             FullScreenToggled?.Invoke(false);
             exitFullScreenButton?.Visibility = Visibility.Collapsed;
+            
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            (AppWindow.Presenter as OverlappedPresenter)?.Restore();
+            
+            if (_placementBeforeFullScreen is { } saved)
+            {
+                var hwnd = WindowNative.GetWindowHandle(_window);
+                Win32Methods.SetWindowPlacement(hwnd, in saved);
+                _placementBeforeFullScreen = null;
+            }
         }
     }
 
     /// <summary>
     ///     Toggles the window between full-screen mode and the normal overlapped state.
-    ///     Tracks previous maximized state to avoid flickering when returning from full-screen.
+    ///     Tracks previous window placement to avoid flickering and correctly restore geometry.
     /// </summary>
     /// <param name="exitFullScreenButton">
     ///     An optional UI element (e.g., an 'Exit Full Screen' button) to show during
@@ -102,7 +111,11 @@ internal sealed class WindowFullScreenManager
         // Do NOT reduce the State read to a memberless `is/as OverlappedPresenter`.
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
         {
-            _wasMaximizedBeforeFullScreen = AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized };
+            // Step 2. Capture and save the WINDOWPLACEMENT snapshot before entering full-screen mode.
+            var hwnd = WindowNative.GetWindowHandle(_window);
+            Win32Methods.GetWindowPlacement(hwnd, out var placement);
+            _placementBeforeFullScreen = placement;
+
             AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             exitFullScreenButton?.Visibility = Visibility.Visible;
             // Fires last so a subscribed caption-button fader's hide decision (if auto-hide is
@@ -111,28 +124,21 @@ internal sealed class WindowFullScreenManager
         }
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
+            // Step 3. Restore the window to its exact pre-fullscreen placement state.
             FullScreenToggled?.Invoke(false);
             exitFullScreenButton?.Visibility = Visibility.Collapsed;
-            // When exiting full screen, and the window was previously maximized,
-            // the window will briefly go to restored window state and
-            // then go to maximized. This causes a flicker. This happens because
-            // the OverlappedPresenter goes to Restored state internally
-            // when we go fullscreen instead of keeping state as maximized.
-            if (_wasMaximizedBeforeFullScreen)
-                NoFlickerMaximize(_window);
+            
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            _wasMaximizedBeforeFullScreen = false;
+            
+            if (_placementBeforeFullScreen is { } saved)
+            {
+                var hwnd = WindowNative.GetWindowHandle(_window);
+                Win32Methods.SetWindowPlacement(hwnd, in saved);
+                _placementBeforeFullScreen = null;
+            }
         }
     }
 
-    /// <summary>
-    ///     Maximizes the specified window using Win32 PInvoke, minimizing visual flicker during the transition.
-    /// </summary>
-    private static void NoFlickerMaximize(Window window)
-    {
-        var hwnd = WindowNative.GetWindowHandle(window);
-        Win32Methods.GetWindowPlacement(hwnd, out var placement);
-        placement.showCmd = Win32Methods.SW_SHOWMAXIMIZED;
-        Win32Methods.SetWindowPlacement(hwnd, in placement);
-    }
+    // Step 5. Removed the NoFlickerMaximize method completely, as its functionality 
+    // is now fully absorbed by the atomic SetWindowPlacement call.
 }
