@@ -199,4 +199,6 @@ internal sealed class WindowFullScreenManager
         _placementBeforeFullScreen = null;
         _rectBeforeFullScreen = null;
     }
+    // Step 5. Removed the NoFlickerMaximize method completely, as its functionality 
+    // is now fully absorbed by the atomic SetWindowPlacement call.
 }
