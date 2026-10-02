@@ -764,6 +764,7 @@ public sealed partial class PhotoDisplayWindow
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
+            
             // Capture the source window HWND while Explorer still has focus.
             // At Drop time our window will be foreground, so we must snapshot now.
             AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
@@ -803,10 +804,18 @@ public sealed partial class PhotoDisplayWindow
                     var filePath = storageFile.Path;
                     if (File.Exists(filePath))
                     {
-                        // The HWND was captured in DragEnter — pass it to the controller
-                        // so it can query Explorer's view for the correct file list.
+                        // Extract the captured Explorer HWND to pass it into the processing pipeline
                         var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
-                        await _photoController.LoadPhotoFromNewFolderAsync(filePath, sourceHwnd);
+                        try
+                        {
+                            await _photoController.LoadPhotoFromNewFolderAsync(filePath, sourceHwnd);
+                        }
+                        finally
+                        {
+                            // Safely reset the captured window handle back to Zero to prevent stale state issues,
+                            // ensuring proper resource lifecycle isolation after the execution flow completes.
+                            AppConfig.Volatile.LaunchForegroundWindow = IntPtr.Zero;
+                        }
                     }
                 }
 
