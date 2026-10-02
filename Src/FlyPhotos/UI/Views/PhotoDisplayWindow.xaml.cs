@@ -763,11 +763,15 @@ public sealed partial class PhotoDisplayWindow
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            
+            // Capture the source window HWND while Explorer still has focus.
+            // At Drop time our window will be foreground, so we must snapshot now.
+            AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
         }
         else
         {
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+            e.AcceptedOperation = DataPackageOperation.None;
         }
     }
 
@@ -794,20 +798,27 @@ public sealed partial class PhotoDisplayWindow
             {
                 var deferral = e.GetDeferral();
                 var storageItems = await e.DataView.GetStorageItemsAsync();
-                
-                if (storageItems.Count > 0)
+
+                if (storageItems.Count > 0 && storageItems[0] is Windows.Storage.StorageFile storageFile)
                 {
-                    var storageFile = storageItems[0] as Windows.Storage.StorageFile;
-                    if (storageFile != null)
+                    var filePath = storageFile.Path;
+                    if (File.Exists(filePath))
                     {
-                        var filePath = storageFile.Path;
-                        if (File.Exists(filePath))
+                        // Extract the captured Explorer HWND to pass it into the processing pipeline
+                        var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
+                        try
                         {
-                            await _photoController.LoadPhotoFromNewFolderAsync(filePath);
+                            await _photoController.LoadPhotoFromNewFolderAsync(filePath, sourceHwnd);
+                        }
+                        finally
+                        {
+                            // Safely reset the captured window handle back to Zero to prevent stale state issues,
+                            // ensuring proper resource lifecycle isolation after the execution flow completes.
+                            AppConfig.Volatile.LaunchForegroundWindow = IntPtr.Zero;
                         }
                     }
                 }
-                
+
                 deferral.Complete();
             }
         }
