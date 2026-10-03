@@ -360,19 +360,36 @@ public sealed partial class PhotoDisplayWindow
     }
 
     /// <summary>
-    /// Two-stage Esc behavior:
+    /// Two-stage Esc behavior (when enabled):
     /// 1. If in full-screen mode, exit full-screen but keep the app running.
     /// 2. Otherwise (windowed or maximized), perform the normal close-with-animation flow.
+    /// 
+    /// When the option is disabled, Esc always closes the app directly, regardless of mode.
     /// </summary>
-    private Task HandleCloseOrExitFullScreen()
+    private async Task HandleCloseOrExitFullScreen()
     {
+        // Если двухуровневый Esc отключен в настройках, сразу закрываем приложение
+        if (!AppConfig.Settings.TwoStageEsc)
+        {
+            await AnimatePhotoDisplayWindowClose();
+            return;
+        }
+
+        // Если включен и приложение в полноэкранном режиме — выходим из него
         if (_windFullScreenManager.IsFullScreen)
         {
             _windFullScreenManager.Restore(ButtonFullScreenClose);
-            return Task.CompletedTask;
+            
+            // Позволяем UI-потоку WinUI 3 корректно завершить смену презентера окна,
+            // предотвращая возможные race conditions при повторных нажатиях.
+            await Task.Yield();
+            return;
         }
 
-        return AnimatePhotoDisplayWindowClose();
+        // Во всех остальных случаях (оконный режим или максимизированный) — закрываем приложение
+        await AnimatePhotoDisplayWindowClose();
+    }
+
     }
     private async Task AnimatePhotoDisplayWindowClose()
     {

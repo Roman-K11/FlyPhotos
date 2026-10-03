@@ -1212,4 +1212,10 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Windows 바탕 화면용 플립 시계 위젯</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>2단계 Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>먼저 전체 화면을 종료한 후, 두 번째 누르기로 앱을 닫습니다</value>
+  </data>
 </root>

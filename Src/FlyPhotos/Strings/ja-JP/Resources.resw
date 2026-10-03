@@ -1212,4 +1212,10 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Windows デスクトップ用のフリップ時計ウィジェット</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>2段階 Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>まず全画面表示を終了し、2回目の押下でアプリを閉じます</value>
+  </data>
 </root>

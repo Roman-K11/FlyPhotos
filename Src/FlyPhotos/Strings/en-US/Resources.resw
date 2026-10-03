@@ -1213,4 +1213,10 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Flip clock widget for the Windows desktop</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+  <value>Two-stage Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Exit full screen first, then close the app on second press</value>
+  </data>
 </root>

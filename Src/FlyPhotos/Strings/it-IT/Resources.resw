@@ -1213,4 +1213,10 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Widget orologio a palette per il desktop di Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc a due stadi</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Esci prima dalla modalità schermo intero, poi chiudi al secondo tocco</value>
+  </data>
 </root>

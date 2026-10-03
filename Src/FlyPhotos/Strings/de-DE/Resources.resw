@@ -1213,4 +1213,10 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Klappuhr-Widget für den Windows-Desktop</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc in zwei Stufen</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Erst Vollbild verlassen, dann beim zweiten Drücken schließen</value>
+  </data>
 </root>

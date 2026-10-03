@@ -1213,4 +1213,10 @@ High Quality Cubic – Масштабування найвищої якості 
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Віджет перекидного годинника для робочого столу Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Дворівневий Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Спочатку вийти з повноекранного відносини, потім закрити програму</value>
+  </data>
 </root>

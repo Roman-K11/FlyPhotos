@@ -1213,4 +1213,10 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Kääntökellowidget Windowsin työpöydälle</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc kahdessa vaiheessa</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Poistu koko näytöstä ensin, sulje toisella painalluksella</value>
+  </data>
 </root>

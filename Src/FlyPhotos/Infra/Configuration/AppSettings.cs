@@ -71,6 +71,11 @@ public class AppSettings
     public string ExternalApp3 { get; set; } = string.Empty;
     public string ExternalApp4 { get; set; } = string.Empty;
     public bool ShowZoomPercent { get; set; } = true;
+    /// <summary>
+    /// When true (default), pressing Esc in full-screen mode exits full-screen first;
+    /// a second press closes the app. When false, Esc always closes the app directly.
+    /// </summary>
+    public bool TwoStageEsc { get; set; } = true;
     public bool ShowEdgeNavArrows { get; set; } = false;
     public bool DecodeRawData { get; set; } = false;
     public string Language { get; set; } = "Default";

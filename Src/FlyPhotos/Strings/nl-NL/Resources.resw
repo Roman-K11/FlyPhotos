@@ -1213,4 +1213,10 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Klapklokwidget voor het Windows-bureaublad</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc in twee stappen</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Eerst volledig scherm verlaten, dan sluiten bij tweede druk</value>
+  </data>
 </root>
