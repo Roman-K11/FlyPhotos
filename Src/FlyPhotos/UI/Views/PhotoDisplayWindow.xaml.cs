@@ -34,7 +34,7 @@ using WinUIEx;
 
 namespace FlyPhotos.UI.Views;
 
-public sealed partial class PhotoDisplayWindow : WinUIEx.WindowEx
+public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 {
     #region Fields
 
