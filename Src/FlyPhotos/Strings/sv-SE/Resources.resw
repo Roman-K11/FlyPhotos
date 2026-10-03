@@ -1213,4 +1213,10 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Flipklockwidget för Windows-skrivbordet</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc i två steg</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Avsluta helskärm först, stäng sedan vid andra tryck</value>
+  </data>
 </root>

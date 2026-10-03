@@ -1213,4 +1213,10 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Виджет перекидных часов для рабочего стола Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+  <value>Двухуровневый Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Сначала выйти из полноэкранного режима, затем закрыть приложение</value>
+  </data>
 </root>

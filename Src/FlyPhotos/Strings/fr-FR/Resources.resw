@@ -1213,4 +1213,10 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Widget d&apos;horloge à volets pour le bureau Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc en deux étapes</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Quitter le plein écran d'abord, puis fermer au second appui</value>
+  </data>
 </root>

@@ -1210,4 +1210,10 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Windows ഡെസ്ക്ടോപ്പിനുള്ള ഫ്ലിപ്പ് ക്ലോക്ക് വിജറ്റ്</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>രണ്ട് ഘട്ട Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>ആദ്യം പൂർണ്ണ സ്ക്രീനിൽ നിന്ന് പുറത്തുകടക്കുക, രണ്ടാമത്തെ അമർത്തലിൽ അടയ്ക്കുക</value>
+  </data>
 </root>

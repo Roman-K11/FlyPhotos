@@ -1213,4 +1213,10 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Widżet zegara z klapkami na pulpit systemu Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc dwuetapowy</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Najpierw wyjdź z pełnego ekranu, potem zamknij przy drugim naciśnięciu</value>
+  </data>
 </root>

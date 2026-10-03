@@ -95,6 +95,7 @@ internal sealed partial class Settings
         ComboImageScalingQuality.SelectedIndex = GetIndexForImageScalingQuality(AppConfig.Settings.ImageScalingQuality);
         ButtonShowZoomPercent.IsOn = AppConfig.Settings.ShowZoomPercent;
         ButtonShowEdgeNavArrows.IsOn = AppConfig.Settings.ShowEdgeNavArrows;
+        ButtonTwoStageEsc.IsOn = AppConfig.Settings.TwoStageEsc;
         ButtonShowCheckeredBackground.IsOn = AppConfig.Settings.CheckeredBackground;
         SliderImageFitPercentage.Value = AppConfig.Settings.ImageFitPercentage;
         ButtonStretchSmallImages.IsOn = AppConfig.Settings.StretchSmallImages;
@@ -130,6 +131,7 @@ internal sealed partial class Settings
         ComboImageScalingQuality.SelectionChanged += ComboImageScalingQuality_OnSelectionChanged;
         ButtonShowZoomPercent.Toggled += ButtonShowZoomPercent_OnToggled;
         ButtonShowEdgeNavArrows.Toggled += ButtonShowEdgeNavArrows_OnToggled;
+        ButtonTwoStageEsc.Toggled += ButtonTwoStageEsc_OnToggled;
         ButtonShowCheckeredBackground.Toggled += ButtonShowCheckeredBackground_OnToggled;
         SliderImageFitPercentage.ValueChanged += SliderImageFitPercentage_ValueChanged;
         ButtonStretchSmallImages.Toggled += ButtonStretchSmallImages_OnToggled;
@@ -381,6 +383,13 @@ internal sealed partial class Settings
     {
         AppConfig.Settings.ShowEdgeNavArrows = ButtonShowEdgeNavArrows.IsOn;
         SettingChanged?.Invoke(Setting.EdgeNavArrowsShowHide);
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonTwoStageEsc_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.TwoStageEsc = ButtonTwoStageEsc.IsOn;
+        SettingChanged?.Invoke(Setting.TwoStageEscToggle);
         await AppConfig.SaveAsync();
     }
 

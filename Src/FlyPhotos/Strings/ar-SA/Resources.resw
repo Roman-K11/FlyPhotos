@@ -1213,4 +1213,10 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>أداة ساعة قلّابة لسطح مكتب Windows</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Esc على مرحلتين</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>اخرج من وضع ملء الشاشة أولاً، ثم أغلق التطبيق عند الضغط الثاني</value>
+  </data>
 </root>

@@ -1212,4 +1212,10 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>Lapozós óra widget a Windows asztalára</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>Kétszintes Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>Először lépjen ki a teljes képernyőből, majd a második nyomásra zárja be</value>
+  </data>
 </root>

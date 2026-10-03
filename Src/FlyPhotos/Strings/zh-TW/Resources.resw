@@ -1213,4 +1213,10 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="SettingsCardOtherAppDeskFlip.Description" xml:space="preserve">
     <value>適用於 Windows 桌面的翻頁時鐘小工具</value>
   </data>
+  <data name="SettingsCardTwoStageEsc/Header" xml:space="preserve">
+    <value>兩段式 Esc</value>
+  </data>
+  <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
+    <value>先退出全螢幕模式，再按一次關閉應用程式</value>
+  </data>
 </root>
