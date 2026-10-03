@@ -34,7 +34,7 @@ using WinUIEx;
 
 namespace FlyPhotos.UI.Views;
 
-public sealed partial class PhotoDisplayWindow
+public sealed partial class PhotoDisplayWindow : WinUIEx.WindowEx
 {
     #region Fields
 
@@ -786,15 +786,9 @@ public sealed partial class PhotoDisplayWindow
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            
             // Capture the source window HWND while Explorer still has focus.
             // At Drop time our window will be foreground, so we must snapshot now.
             AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
-        }
-        else
-        {
-            e.AcceptedOperation = DataPackageOperation.None;
         }
     }
 
@@ -802,65 +796,92 @@ public sealed partial class PhotoDisplayWindow
     {
         if (e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+            // This is the correct and sufficient place to set AcceptedOperation and DragUIOverride.
+            e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.IsCaptionVisible = true;
             e.DragUIOverride.Caption = "Open image";
+        }
+        else
+        {
+            e.AcceptedOperation = DataPackageOperation.None;
         }
     }
 
     private void MainLayout_DragLeave(object sender, DragEventArgs e)
     {
-        // Optional: add visual feedback
+        // Optional: reset visual feedback if you add any
     }
 
     private async void MainLayout_Drop(object sender, DragEventArgs e)
     {
         try
         {
-            if (e.DataView.Contains(StandardDataFormats.StorageItems))
+            if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+                return;
+
+            var deferral = e.GetDeferral();
+            var storageItems = await e.DataView.GetStorageItemsAsync();
+
+            // Collect all dropped file paths into a set for O(1) lookup.
+            // CRITICAL: StringComparer.OrdinalIgnoreCase handles Windows case-insensitive paths.
+            var droppedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in storageItems)
             {
-                var deferral = e.GetDeferral();
-                var storageItems = await e.DataView.GetStorageItemsAsync();
-
-                var droppedFilePaths = new List<string>();
-                foreach (var item in storageItems)
+                if (item is Windows.Storage.StorageFile file)
                 {
-                    if (item is Windows.Storage.StorageFile file)
+                    var extension = System.IO.Path.GetExtension(file.Path);
+                    if (!string.IsNullOrEmpty(extension) &&
+                        CodecDiscovery.SupportedExtensions.Contains(extension))
                     {
-                        var extension = System.IO.Path.GetExtension(file.Path);
-                        if (!string.IsNullOrEmpty(extension) &&
-                            CodecDiscovery.SupportedExtensions.Contains(extension))
-                        {
-                            droppedFilePaths.Add(file.Path);
-                        }
+                        droppedPaths.Add(file.Path);
                     }
                 }
-
-                if (droppedFilePaths.Count > 0)
-                {
-                    if (droppedFilePaths.Count == 1)
-                    {
-                        // Single file: run folder discovery and pass Explorer HWND for window activation
-                        var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
-                        try
-                        {
-                            await _photoController.LoadPhotoFromNewFolderAsync(droppedFilePaths[0], sourceHwnd);
-                        }
-                        finally
-                        {
-                            // Reset foreground tracking window reference to maintain isolation lifecycle boundaries
-                            AppConfig.Volatile.LaunchForegroundWindow = IntPtr.Zero;
-                        }
-                    }
-                    else
-                    {
-                        // Multiple files selected: process directly as a conditional hard playlist
-                        await _photoController.LoadExplicitPhotoListAsync(droppedFilePaths);
-                    }
-                }
-
-                deferral.Complete();
             }
+
+            if (droppedPaths.Count == 0)
+            {
+                deferral.Complete();
+                return;
+            }
+
+            // Single file: old behavior — scan the folder, preserve Explorer HWND for focus.
+            if (droppedPaths.Count == 1)
+            {
+                var singlePath = droppedPaths.First();
+                var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
+                await _photoController.LoadPhotoFromNewFolderAsync(singlePath, sourceHwnd);
+                deferral.Complete();
+                return;
+            }
+
+            // Multiple files: build a Picasa-style conditional playlist in the correct Explorer sort order.
+            var sourceHwndForList = AppConfig.Volatile.LaunchForegroundWindow;
+            IReadOnlyList<string>? orderedList = null;
+
+            if (sourceHwndForList != IntPtr.Zero)
+            {
+                try
+                {
+                    var fullExplorerList = NativeWrapper.GetFileListFromExplorerWindow(sourceHwndForList);
+                    if (fullExplorerList.Count > 0)
+                    {
+                        orderedList = FileDiscovery.FilterByExplorerOrder(fullExplorerList, droppedPaths);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.Trace($"Explorer query failed during multi-drop: {ex.Message}");
+                }
+            }
+
+            // Fallback: if Explorer query failed or returned nothing, use the StorageItems order.
+            if (orderedList == null || orderedList.Count == 0)
+            {
+                orderedList = droppedPaths.ToList();
+            }
+
+            await _photoController.LoadExplicitPhotoListAsync(orderedList);
+            deferral.Complete();
         }
         catch (Exception ex)
         {

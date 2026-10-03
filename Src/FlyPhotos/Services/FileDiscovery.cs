@@ -26,6 +26,31 @@ internal static partial class FileDiscovery
         public int Compare(string? x, string? y) => StrCmpLogicalW(x ?? string.Empty, y ?? string.Empty);
     }
 
+    /// <summary>
+    /// Filters a full Explorer-sorted file list to keep only the specified paths,
+    /// preserving the Explorer sort order. Used to fix the anchor-file reorder bug
+    /// in multi-file Drag & Drop.
+    /// </summary>
+    /// <remarks>
+    /// The <paramref name="droppedPaths"/> set MUST be initialized with 
+    /// <see cref="StringComparer.OrdinalIgnoreCase"/> by the caller to handle 
+    /// Windows case-insensitive file paths correctly.
+    /// </remarks>
+    public static IReadOnlyList<string> FilterByExplorerOrder(
+        IReadOnlyList<string> explorerSortedFiles,
+        IReadOnlySet<string> droppedPaths)
+    {
+        var result = new List<string>(droppedPaths.Count);
+        foreach (var file in explorerSortedFiles)
+        {
+            if (droppedPaths.Contains(file))
+            {
+                result.Add(file);
+            }
+        }
+        return result;
+    }
+
     public static IReadOnlyList<string> DiscoverFiles(string selectedFilePath, bool flyLaunchedExternally)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
