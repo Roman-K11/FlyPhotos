@@ -390,7 +390,6 @@ public sealed partial class PhotoDisplayWindow
         await AnimatePhotoDisplayWindowClose();
     }
 
-    }
     private async Task AnimatePhotoDisplayWindowClose()
     {
         if (_isClosing) return; // A second Esc / click-outside during the exit animation.
