@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -22,7 +23,7 @@ namespace FlyPhotos;
 /// </summary>
 public partial class App
 {
-    private string _selectedFilePath;
+    private IReadOnlyList<string> _selectedFilePaths;
     private static Mutex _mutex;
     private PhotoDisplayWindow _photoDisplayWindow;
 
@@ -33,7 +34,8 @@ public partial class App
     ///     system-installed font.
     /// </summary>
     public static Microsoft.UI.Xaml.Media.FontFamily FluentIconFont =>
-        (Microsoft.UI.Xaml.Media.FontFamily)Current.Resources["FluentIcons"];
+        (Microsoft.UI.Xaml.Media.FontFamily)Microsoft.UI.Xaml.Application.Current.Resources["FluentIcons"];
+
 
     /// <summary>
     ///     Initializes the singleton application object.  This is the first line of authored code
@@ -68,16 +70,12 @@ public partial class App
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        //var profiler = new FlyProfilerWindow();
-        //profiler.Activate();
-        //return;
+        // Switch logic to reading the path list
+        _selectedFilePaths = PathResolver.IsPackagedApp ? 
+            GetFilePathsFromArgsPackaged(AppInstance.GetCurrent().GetActivatedEventArgs().Data as IFileActivatedEventArgs) : 
+            GetFilePathsFromCommandLine();
 
-
-        _selectedFilePath = PathResolver.IsPackagedApp ? 
-            GetFilePathFromArgsPackaged(AppInstance.GetCurrent().GetActivatedEventArgs().Data as IFileActivatedEventArgs) : 
-            GetFilePathFromCommandLine();
-
-        if (string.IsNullOrEmpty(_selectedFilePath))
+        if (_selectedFilePaths.Count == 0) // Check for an empty list
         {
             var initWindow = new InitWindow();
             initWindow.SetWindowSize(600, 600);
@@ -86,18 +84,18 @@ public partial class App
             initWindow.Closed += delegate
             {
                 if (File.Exists(initWindow.SelectedFile))
-                    LaunchPhotoDisplayWindow(initWindow.SelectedFile, false);
+                    LaunchPhotoDisplayWindow(new[] { initWindow.SelectedFile }, false); // Pass as a single-element array
             };
         }
         else
         {
-            LaunchPhotoDisplayWindow(_selectedFilePath, true);
+            LaunchPhotoDisplayWindow(_selectedFilePaths, true);
         }
     }
 
-    private void LaunchPhotoDisplayWindow(string selectedFilePath, bool extLaunch)
+    private void LaunchPhotoDisplayWindow(IReadOnlyList<string> selectedFilePaths, bool extLaunch)
     {
-        _photoDisplayWindow = new PhotoDisplayWindow(selectedFilePath, extLaunch);
+        _photoDisplayWindow = new PhotoDisplayWindow(selectedFilePaths, extLaunch);
         _photoDisplayWindow.ActivateForStartup();
     }
 
@@ -145,14 +143,14 @@ public partial class App
                 catch (Exception ex) { Debug.WriteLine($"Failed to kill previous instance {process.Id} {ex.Message}"); }
     }
 
-    private static string GetFilePathFromCommandLine() => 
-        Environment.GetCommandLineArgs().Skip(1).FirstOrDefault();
+    private static IReadOnlyList<string> GetFilePathsFromCommandLine() => 
+        Environment.GetCommandLineArgs().Skip(1).ToList(); // Забираем все аргументы, кроме пути самого .exe
 
-    private static string GetFilePathFromArgsPackaged(IFileActivatedEventArgs fileArgs)
+    private static IReadOnlyList<string> GetFilePathsFromArgsPackaged(IFileActivatedEventArgs fileArgs)
     {
         if (fileArgs == null || fileArgs.Files.Count <= 0)
-            return string.Empty;
-        else
-            return fileArgs.Files[0].Path;
+            return Array.Empty<string>();
+        
+        return fileArgs.Files.Select(f => f.Path).ToList(); // Вытаскиваем пути для всех выделенных файлов из контейнера Windows
     }
 }
