@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -103,7 +104,7 @@ public sealed partial class PhotoDisplayWindow
 
     #region Construction & Init
 
-    public PhotoDisplayWindow(string firstPhotoPath, bool extLaunch)
+    public PhotoDisplayWindow(IReadOnlyList<string> firstPhotoPaths, bool extLaunch)
     {
         InitializeComponent();
         D2dCanvasThumbNail.Height = AppConfig.Settings.ThumbnailSize;
@@ -119,7 +120,13 @@ public sealed partial class PhotoDisplayWindow
 
         DispatcherQueue.EnsureSystemDispatcherQueue();
 
-        var photoSessionState = new PhotoSessionState { FirstPhotoPath = firstPhotoPath, FlyLaunchedExternally = extLaunch };
+        // Initialize state supporting both sequential discovery and explicit playlists
+        var photoSessionState = new PhotoSessionState 
+        { 
+            FirstPhotoPath = firstPhotoPaths.FirstOrDefault() ?? string.Empty, 
+            ExplicitFilePaths = firstPhotoPaths,
+            FlyLaunchedExternally = extLaunch 
+        };
         _thumbNailController = new ThumbNailController(D2dCanvasThumbNail, photoSessionState);
         _canvasController = new CanvasController(D2dCanvas, _thumbNailController, photoSessionState);
         _photoController = new PhotoDisplayController(D2dCanvas, _canvasController, _thumbNailController, photoSessionState);
@@ -133,7 +140,7 @@ public sealed partial class PhotoDisplayWindow
         _canvasController.OnPageChanged += CanvasController_OnPageChanged;
         _thumbNailController.ThumbnailClicked += Thumbnail_Clicked;
 
-        TxtFileName.Text = Path.GetFileName(firstPhotoPath);
+        TxtFileName.Text = Path.GetFileName(firstPhotoPaths.FirstOrDefault() ?? string.Empty);
         BorderTxtFileName.Visibility = AppConfig.Settings.ShowFileName ? Visibility.Visible : Visibility.Collapsed;
         ButtonExpander.Visibility = AppConfig.Settings.ShowCacheStatus ? Visibility.Visible : Visibility.Collapsed;
 
@@ -815,23 +822,40 @@ public sealed partial class PhotoDisplayWindow
                 var deferral = e.GetDeferral();
                 var storageItems = await e.DataView.GetStorageItemsAsync();
 
-                if (storageItems.Count > 0 && storageItems[0] is Windows.Storage.StorageFile storageFile)
+                var droppedFilePaths = new List<string>();
+                foreach (var item in storageItems)
                 {
-                    var filePath = storageFile.Path;
-                    if (File.Exists(filePath))
+                    if (item is Windows.Storage.StorageFile file)
                     {
-                        // Extract the captured Explorer HWND to pass it into the processing pipeline
+                        var extension = System.IO.Path.GetExtension(file.Path);
+                        if (!string.IsNullOrEmpty(extension) &&
+                            CodecDiscovery.SupportedExtensions.Contains(extension))
+                        {
+                            droppedFilePaths.Add(file.Path);
+                        }
+                    }
+                }
+
+                if (droppedFilePaths.Count > 0)
+                {
+                    if (droppedFilePaths.Count == 1)
+                    {
+                        // Single file: run folder discovery and pass Explorer HWND for window activation
                         var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
                         try
                         {
-                            await _photoController.LoadPhotoFromNewFolderAsync(filePath, sourceHwnd);
+                            await _photoController.LoadPhotoFromNewFolderAsync(droppedFilePaths[0], sourceHwnd);
                         }
                         finally
                         {
-                            // Safely reset the captured window handle back to Zero to prevent stale state issues,
-                            // ensuring proper resource lifecycle isolation after the execution flow completes.
+                            // Reset foreground tracking window reference to maintain isolation lifecycle boundaries
                             AppConfig.Volatile.LaunchForegroundWindow = IntPtr.Zero;
                         }
+                    }
+                    else
+                    {
+                        // Multiple files selected: process directly as a conditional hard playlist
+                        await _photoController.LoadExplicitPhotoListAsync(droppedFilePaths);
                     }
                 }
 

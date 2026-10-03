@@ -65,7 +65,15 @@ internal partial class PhotoDisplayController
         _thumbNailController.SetPreviewLoadedProbe(_cache.IsPreviewLoaded);
         _firstPhoto = Photo.Empty();
 
-        var thread = new Thread(() => { DoStartupActivities(_photoSessionState.FirstPhotoPath, _cts.Token); });
+        // Pass an explicit file list, the first file, and an external launch flag
+        var thread = new Thread(() =>
+        {
+            DoStartupActivities(
+                _photoSessionState.ExplicitFilePaths,
+                _photoSessionState.FirstPhotoPath,
+                _photoSessionState.FlyLaunchedExternally,
+                _cts.Token);
+        });
         thread.SetApartmentState(ApartmentState.STA); // This is needed for COM interaction.
         thread.Start();
     }
@@ -96,28 +104,43 @@ internal partial class PhotoDisplayController
         _firstPhotoLoadedTcs.SetResult(true);
     }
 
-    private void DoStartupActivities(string selectedFilePath, CancellationToken token)
+    private void DoStartupActivities(
+        IReadOnlyList<string> explicitFilePaths,
+        string firstPhotoPath,
+        bool flyLaunchedExternally,
+        CancellationToken token)
     {
         try
         {
-            // Secondary instances only display the single opened image.
-            // No folder or Explorer-window discovery is performed.
-            IReadOnlyList<string> files = AppConfig.Volatile.IsSecondaryInstance ?
-                [selectedFilePath] : FileDiscovery.DiscoverFiles(selectedFilePath, _photoSessionState.FlyLaunchedExternally);
+            IReadOnlyList<string> files;
+
+            // If the app is launched as a secondary window, isolate a single photo
+            if (AppConfig.Volatile.IsSecondaryInstance)
+            {
+                files = [firstPhotoPath];
+            }
+            // Picasa-style playlist: if multiple files are passed, use them directly
+            else if (explicitFilePaths.Count > 1)
+            {
+                files = explicitFilePaths;
+            }
+            // Fallback: if 1 file is passed or the list is empty, start standard folder scanning
+            else
+            {
+                files = FileDiscovery.DiscoverFiles(firstPhotoPath, flyLaunchedExternally);
+            }
 
             _photoSessionState.PhotosCount = files.Count;
-
             _photoList.Initialize(files);
 
             _firstPhotoLoadedTcs.Task.Wait(token);
 
-            var currentDisplayIndex = FileDiscovery.FindSelectedFileIndex(selectedFilePath, files);
-            // In the starting Keys and Index will be same as the keys are continous.
+            var currentDisplayIndex = FileDiscovery.FindSelectedFileIndex(firstPhotoPath, files);
             _photoSessionState.SetCurrentPhotoKeyAndListPosition(currentDisplayIndex, currentDisplayIndex);
 
             _photoList.Set(_photoSessionState.CurrentPhotoKey, _firstPhoto);
             _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
-            _firstPhoto = Photo.Empty(); // release redundant field reference; _photoList owns it now
+            _firstPhoto = Photo.Empty(); // Release the redundant reference; the object is now owned by _photoList
 
             _initialFileListingCompleted = true;
 
@@ -126,7 +149,7 @@ internal partial class PhotoDisplayController
 
             FirstPhotoLoaded?.Invoke();
 
-            // Secondary instances skip all background caching threads.
+            // Secondary processes do not launch background prefetch threads
             if (AppConfig.Volatile.IsSecondaryInstance) return;
 
             _cache.Start();
@@ -247,9 +270,54 @@ internal partial class PhotoDisplayController
     // --- Drag & Drop ---
 
     /// <summary>
-    /// Loads a photo from a new folder, re-discovering all files in that folder.
-    /// Used when a file is dragged and dropped into the window.
+    /// Loads an explicit list of files (e.g., from multi-select Drag & Drop).
+    /// Bypasses folder discovery to create a conditional playlist, preserving the OS-provided order.
     /// </summary>
+    public async Task LoadExplicitPhotoListAsync(IReadOnlyList<string> filePaths)
+    {
+        if (filePaths == null || filePaths.Count == 0)
+        {
+            Logger.Warn("LoadExplicitPhotoListAsync called with empty list");
+            return;
+        }
+
+        try
+        {
+            _cache.ResetForNewFolder();
+            _photoList.Clear();
+
+            _photoSessionState.PhotosCount = filePaths.Count;
+            _photoList.Initialize(filePaths);
+
+            var firstPath = filePaths[0];
+            var droppedPhoto = new Photo(firstPath);
+            bool continueLoadingHq = await droppedPhoto.LoadPreviewFirstPhoto(_d2dCanvas);
+
+            if (continueLoadingHq)
+            {
+                await SetSourceAsync(droppedPhoto, DisplayLevel.Preview);
+                await droppedPhoto.LoadHqFirstPhoto(_d2dCanvas);
+            }
+            await SetSourceAsync(droppedPhoto, DisplayLevel.Hq);
+
+            _photoSessionState.SetCurrentPhotoKeyAndListPosition(0, 0);
+            _photoList.Set(_photoSessionState.CurrentPhotoKey, droppedPhoto);
+            _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
+
+            _initialFileListingCompleted = true;
+            _cache.MoveWindow(
+                _photoSessionState.CurrentPhotoListPosition,
+                _photoList.Keys,
+                signalHqLoading: true);
+
+            UpdateFileNameAndDetails();
+            _thumbNailController.RequestThumbnailRedraw();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex);
+        }
+    }
 
     /// <summary>
     /// Loads a photo from a new folder, using the source Explorer window (if any) to
