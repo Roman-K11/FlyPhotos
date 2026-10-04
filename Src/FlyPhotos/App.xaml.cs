@@ -126,9 +126,10 @@ public partial class App : Microsoft.UI.Xaml.Application
 
     /// <summary>
     ///     Handles single/multi-instance startup logic.
-    ///     When AllowMultiInstance is false (default): kills any existing FlyPhotos processes (original behavior).
     ///     When AllowMultiInstance is true: the first instance acquires the mutex and is the full-featured primary.
     ///     Subsequent instances become secondary — they launch with restricted mode (no folder scan, no Settings, no Delete).
+    ///     When AllowMultiInstance is false: the modern AppInstance.RedirectActivationToAsync() handles routing 
+    ///     to the existing window. We MUST NOT kill the existing instance here.
     /// </summary>
     private void HandleInstanceManagement()
     {
@@ -142,32 +143,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         }
         else
         {
-            // Single-instance mode (default): kill any other running instances.
-            if (!createdNew)
-            {
-                // If a Fly launches a packaged instance of Fly and if the child kills the parent too quickly,
-                // the launch broker may consider the launch "Failed" and kill the child itself.
-                // Instead, we delay the kill by 0.5 second so that Windows considers the launch "Successful" first.
-                // In unpackaged mode, we can kill other instances immediately since there's no launch broker to worry about.
-                if (PathResolver.IsPackagedApp)
-                    Task.Run(async () => { await Task.Delay(500); KillOtherFlys(); });
-                else
-                    KillOtherFlys();
-            }
+            // Single-instance mode: RedirectActivationToAsync in OnLaunched handles the routing.
+            // The new instance will kill itself after redirecting. We must keep the old instance alive.
             AppConfig.Volatile.IsSecondaryInstance = false;
-        }
-    }
-
-    private static void KillOtherFlys()
-    {
-        var current = Process.GetCurrentProcess();
-        foreach (var process in Process.GetProcessesByName(current.ProcessName))
-        {
-            if (process.Id != current.Id)
-            {
-                try { process.Kill(); }
-                catch (Exception ex) { Debug.WriteLine($"Failed to kill previous instance {process.Id} {ex.Message}"); }
-            }
         }
     }
 
