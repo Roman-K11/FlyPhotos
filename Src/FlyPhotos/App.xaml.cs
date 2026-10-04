@@ -63,9 +63,6 @@ public partial class App : Microsoft.UI.Xaml.Application
         InitializeComponent();
     }
 
-    /// <summary>
-    ///     Invoked when the application is launched.
-    /// </summary>
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         var currentInstance = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent();
@@ -77,7 +74,6 @@ public partial class App : Microsoft.UI.Xaml.Application
         {
             // Multi-instance mode: register each under a unique key
             var multiKeyInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey(Guid.NewGuid().ToString());
-            // Objects have overloaded comparison operators, compare directly
             AppConfig.Volatile.IsSecondaryInstance = multiKeyInstance != currentInstance;
         }
         else
@@ -90,8 +86,15 @@ public partial class App : Microsoft.UI.Xaml.Application
             {
                 if (AppConfig.Settings.ReuseExistingWindow)
                 {
-                    // Redirect to existing window and terminate this new instance
-                    await mainInstance.RedirectActivationToAsync(activatedArgs);
+                    // Redirect to the existing window
+                    // Using AsTask().Wait() on the WinRT async operation blocks the transient thread safely
+                    mainInstance.RedirectActivationToAsync(activatedArgs).AsTask().Wait();
+                    
+                    // CRITICAL: Give the main instance a short window to copy the activation arguments
+                    // via RPC before this process's memory space is destroyed.
+                    // Prevents silent RPC_S_SERVER_UNAVAILABLE failures.
+                    System.Threading.Thread.Sleep(250);
+                    
                     Process.GetCurrentProcess().Kill();
                     return;
                 }
@@ -176,19 +179,25 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         IReadOnlyList<string> filePaths = Array.Empty<string>();
 
+        // Extract file paths based on how the activation was redirected
         if (args.Kind == ExtendedActivationKind.File && args.Data is IFileActivatedEventArgs fileArgs)
         {
             filePaths = fileArgs.Files.Select(f => f.Path).ToList();
         }
-        else if (args.Kind == ExtendedActivationKind.Launch && args.Data is LaunchActivatedEventArgs)
+        else if (args.Kind == ExtendedActivationKind.Launch && args.Data is Microsoft.Windows.AppLifecycle.ILaunchActivatedEventArgs launchArgs)
         {
-            // For unpackaged builds, redirected arguments can arrive via the command line launch data
-            filePaths = GetFilePathsFromCommandLine();
+            // For unpackaged deployments, parse the arguments sent from the secondary instance's command line
+            var commandLineArgs = launchArgs.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (commandLineArgs.Length > 0)
+            {
+                // Skip the executable name if present, filter valid paths
+                filePaths = commandLineArgs.Select(p => p.Trim('"')).Where(File.Exists).ToList();
+            }
         }
 
         if (filePaths.Count > 0 && _photoDisplayWindow != null)
         {
-            // Important: the event arrives on a background thread; dispatch execution to the UI thread
+            // The event arrives on a background RPC thread; dispatch execution to the main UI thread
             _photoDisplayWindow.DispatcherQueue.TryEnqueue(async () =>
             {
                 await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
