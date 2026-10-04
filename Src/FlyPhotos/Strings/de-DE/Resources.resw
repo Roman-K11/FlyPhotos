@@ -1219,4 +1219,10 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>Erst Vollbild verlassen, dann beim zweiten Drücken schließen</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>Fenster minimieren</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>Minimiert die App aus jedem Modus in die Taskleiste</value>
+  </data>
 </root>

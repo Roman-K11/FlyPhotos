@@ -1219,4 +1219,10 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>Esci prima dalla modalità schermo intero, poi chiudi al secondo tocco</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>Riduci a icona</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>Minimizza l'app nella barra delle applicazioni da qualsiasi modalità</value>
+  </data>
 </root>

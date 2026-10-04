@@ -1218,4 +1218,10 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>먼저 전체 화면을 종료한 후, 두 번째 누르기로 앱을 닫습니다</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>창 최소화</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>모든 모드에서 앱을 작업 표시줄로 최소화합니다</value>
+  </data>
 </root>

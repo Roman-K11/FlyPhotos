@@ -1216,4 +1216,10 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>ആദ്യം പൂർണ്ണ സ്ക്രീനിൽ നിന്ന് പുറത്തുകടക്കുക, രണ്ടാമത്തെ അമർത്തലിൽ അടയ്ക്കുക</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>ജാലകം ചെറുതാക്കുക</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>ഏത് മോഡിൽ നിന്നും ആപ്പ് ടാസ്ക്ബാറിലേക്ക് ചെറുതാക്കുന്നു</value>
+  </data>
 </root>

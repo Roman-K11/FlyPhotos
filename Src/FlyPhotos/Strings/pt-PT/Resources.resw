@@ -1219,4 +1219,10 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>Sair do ecrã inteiro primeiro, fechar no segundo pressionamento</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>Minimizar janela</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>Minimiza a aplicação para a barra de tarefas em qualquer modo</value>
+  </data>
 </root>

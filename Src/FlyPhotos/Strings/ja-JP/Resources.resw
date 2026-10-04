@@ -1218,4 +1218,10 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>まず全画面表示を終了し、2回目の押下でアプリを閉じます</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>ウィンドウを最小化</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>任意のモードからアプリをタスクバーに最小化します</value>
+  </data>
 </root>
