@@ -228,6 +228,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.SharePhoto] = Act(() => FileShareDialogService.ShareFile(this, _photoController.GetFullPathCurrentFile())),
             [CommandId.PrintPhoto] = Act(() => Util.PrintFile(_photoController.GetFullPathCurrentFile())),
             [CommandId.MoreActionsMenu] = ShowMoreMenuAsync,
+            [CommandId.MinimizeWindow] = Act(() => _windFullScreenManager.Minimize()),
 
             // Window
             [CommandId.CloseApp] = HandleCloseOrExitFullScreen,

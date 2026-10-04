@@ -25,6 +25,12 @@ internal sealed class WindowFullScreenManager
 
     [DllImport("user32.dll", ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    private const int SW_MINIMIZE = 6;
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(
         IntPtr hWnd, IntPtr hWndInsertAfter,
         int X, int Y, int cx, int cy, uint uFlags);
@@ -70,6 +76,33 @@ internal sealed class WindowFullScreenManager
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped &&
             AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored } op)
             op.Maximize();
+    }
+
+    /// <summary>
+    ///     Minimizes the window to the taskbar. When in full-screen mode, uses a direct
+    ///     Win32 ShowWindow(SW_MINIMIZE) call to avoid the visual flicker of transitioning
+    ///     through the overlapped state first. The presenter remains FullScreen so that
+    ///     restoring from the taskbar returns directly to full-screen without intermediate
+    ///     windowed frames.
+    /// </summary>
+    internal void Minimize()
+    {
+        var hwnd = WindowNative.GetWindowHandle(_window);
+
+        if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
+        {
+            // Direct Win32 minimize — bypasses WinUI presenter transition, no flicker.
+            // Presenter stays FullScreen, so restore from taskbar returns to full-screen.
+            ShowWindow(hwnd, SW_MINIMIZE);
+        }
+        else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
+        {
+            // Standard minimize for windowed/maximized/snap states.
+            if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } op)
+                op.Minimize();
+            else if (AppWindow.Presenter is OverlappedPresenter op2)
+                op2.Minimize();
+        }
     }
 
     /// <summary>

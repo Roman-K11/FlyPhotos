@@ -1218,4 +1218,10 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>Először lépjen ki a teljes képernyőből, majd a második nyomásra zárja be</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>Ablak kis méretbe</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>Kis méretbe állítja az alkalmazást bármely módból</value>
+  </data>
 </root>

@@ -206,7 +206,8 @@ public enum CommandId
     CopyPhoto, DeletePhoto, RenamePhoto, PrintPhoto, SharePhoto, ShowInExplorer,
     FileProperties, FileDetails,
     OpenWithApp1, OpenWithApp2, OpenWithApp3, OpenWithApp4, OpenWithPanel,
-    MoreActionsMenu
+    MoreActionsMenu,
+    MinimizeWindow
 }
 
 /// <summary>
@@ -446,6 +447,7 @@ internal static class ShortcutCatalog
             Row(CommandId.MaximizeRestore, "\uE922", Suppress, K(VirtualKey.Enter)),
             Row(CommandId.PhotoInfoPanel, "\uE946", None, K(VirtualKey.I)),
             Row(CommandId.CloseApp, "\uE8BB", Reserved, K(VirtualKey.Escape))
+            Row(CommandId.MinimizeWindow, "\uE921", Suppress, K(VirtualKey.M, ctrl: true))
         ]),
 
         ("File",

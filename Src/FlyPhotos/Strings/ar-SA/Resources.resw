@@ -1219,4 +1219,10 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>اخرج من وضع ملء الشاشة أولاً، ثم أغلق التطبيق عند الضغط الثاني</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>تصغير النافذة</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>يصغر التطبيق إلى شريط المهام من أي وضع</value>
+  </data>
 </root>

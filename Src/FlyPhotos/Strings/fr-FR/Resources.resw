@@ -1219,4 +1219,10 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="SettingsCardTwoStageEsc/Description" xml:space="preserve">
     <value>Quitter le plein écran d'abord, puis fermer au second appui</value>
   </data>
+  <data name="ShortcutName_MinimizeWindow" xml:space="preserve">
+    <value>Réduire la fenêtre</value>
+  </data>
+  <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
+    <value>Réduit l'application dans la barre des tâches depuis n'importe quel mode</value>
+  </data>
 </root>
