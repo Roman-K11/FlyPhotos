@@ -452,7 +452,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         }
     }
 
-    /// <summary>
+     /// <summary>
     /// Loads a file opened via external activation (e.g., double-click in Explorer while the app
     /// is already running). Reuses the same logic as Drag & Drop to maintain consistent behavior.
     /// </summary>
@@ -472,9 +472,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 }
             }
 
-            // Bring the window to the foreground using WinUIEx extension method
-            // This safely focuses the existing window without resetting its coordinates
-            this.BringToFront();
+            // Safely bring the window to the foreground using AppWindow without resetting its coordinates
+            AppWindow.Show();
 
             // Replicate the exact Drag & Drop (MainLayout_Drop) logic
             if (filePaths.Count == 1)
@@ -492,7 +491,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             Logger.Error(ex);
         }
     }
-
 
     #endregion
 
