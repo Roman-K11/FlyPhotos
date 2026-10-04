@@ -201,6 +201,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
         _ctrlDragWindowMover.IsOnBackground = pos => !_canvasController.IsPressedOnImage(pos.AdjustForDpi(D2dCanvas));
         _windFullScreenManager.FullScreenToggled += WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;
         InitCommands();
     }
 
