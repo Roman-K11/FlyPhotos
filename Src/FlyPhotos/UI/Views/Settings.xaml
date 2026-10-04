@@ -97,6 +97,14 @@
                             Style="{StaticResource BodyStrongTextBlockStyle}" />
 
                         <controls:SettingsCard
+                        x:Name="SettingsCardReuseExistingWindow"
+                        x:Uid="SettingsCardReuseExistingWindow"
+                        Margin="0,5,0,0"
+                        HeaderIcon="{ui:FontIcon Glyph=&#xE737;, FontFamily={StaticResource FluentIcons}}">
+                        <ToggleSwitch x:Name="ButtonReuseExistingWindow" HorizontalAlignment="Right" />
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard
                             x:Name="SettingsCardLanguage"
                             x:Uid="SettingsCardLanguage"
                             Margin="0,5,0,0"

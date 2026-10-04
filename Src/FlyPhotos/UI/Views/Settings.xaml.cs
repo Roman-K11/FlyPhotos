@@ -108,6 +108,7 @@ internal sealed partial class Settings
         SliderThumbnailSize.Value = AppConfig.Settings.ThumbnailSize;
         ComboWindowLaunchMode.SelectedIndex = GetIndexForWindowLaunchMode(AppConfig.Settings.WindowLaunchMode);
         ButtonAllowMultiInstance.IsOn = AppConfig.Settings.AllowMultiInstance;
+        ButtonReuseExistingWindow.IsOn = AppConfig.Settings.ReuseExistingWindow;
         ButtonConfirmBeforeDelete.IsOn = AppConfig.Settings.ConfirmForDelete;
         ButtonShowFileName.IsOn = AppConfig.Settings.ShowFileName;
         ButtonShowCacheStatusExpander.IsOn = AppConfig.Settings.ShowCacheStatus;
@@ -141,6 +142,7 @@ internal sealed partial class Settings
         SliderThumbnailSize.ValueChanged += SliderThumbnailSize_ValueChanged;
         ComboWindowLaunchMode.SelectionChanged += ComboWindowLaunchMode_OnSelectionChanged;
         ButtonAllowMultiInstance.Toggled += ButtonAllowMultiInstance_OnToggled;
+        ButtonReuseExistingWindow.Toggled += ButtonReuseExistingWindow_OnToggled;
         ButtonConfirmBeforeDelete.Toggled += ButtonConfirmBeforeDelete_OnToggled;
         ButtonShowFileName.Toggled += ButtonShowFileName_OnToggled;
         ButtonShowImageDimensions.Toggled += ButtonShowImageDimensions_OnToggled;
@@ -300,6 +302,12 @@ internal sealed partial class Settings
     private async void ButtonAllowMultiInstance_OnToggled(object sender, RoutedEventArgs e)
     {
         AppConfig.Settings.AllowMultiInstance = ButtonAllowMultiInstance.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonReuseExistingWindow_OnToggled(object sender, RoutedEventArgs e)
+    {
+        AppConfig.Settings.ReuseExistingWindow = ButtonReuseExistingWindow.IsOn;
         await AppConfig.SaveAsync();
     }
 
