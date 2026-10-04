@@ -1225,4 +1225,10 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>يصغر التطبيق إلى شريط المهام من أي وضع</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>إعادة استخدام النافذة الحالية</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>فتح الملفات الجديدة في النافذة الحالية بدلاً من إنشاء نافذة جديدة</value>
+  </data>
 </root>

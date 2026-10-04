@@ -1225,4 +1225,10 @@ High Quality Cubic – 适合照片的最高质量缩放。</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>从任何模式将应用程序最小化到任务栏</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>重用现有窗口</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>在当前窗口中打开新文件，而不是创建新窗口</value>
+  </data>
 </root>

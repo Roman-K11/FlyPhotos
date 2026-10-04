@@ -1225,4 +1225,10 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimerar appen till aktivitetsfältet från valfritt läge</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Återanvänd befintligt fönster</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Öppna nya filer i det aktuella fönstret istället för att skapa ett nytt</value>
+  </data>
 </root>

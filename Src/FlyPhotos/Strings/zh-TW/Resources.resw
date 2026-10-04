@@ -1225,4 +1225,10 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>從任何模式將應用程式最小化到工作列</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>重用現有視窗</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>在目前視窗中開啟新檔案，而不是建立新視窗</value>
+  </data>
 </root>

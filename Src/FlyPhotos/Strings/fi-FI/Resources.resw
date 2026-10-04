@@ -1225,4 +1225,10 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Pienentää sovelluksen tehtäväpalkkiin mistä tahansa tilasta</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Käytä olemassa olevaa ikkunaa</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Avaa uudet tiedostot nykyisessä ikkunassa uuden luomisen sijaan</value>
+  </data>
 </root>

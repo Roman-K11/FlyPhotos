@@ -1225,4 +1225,10 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Сворачивает приложение в панель задач из любого режима</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Использовать существующее окно</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Открывать новые файлы в текущем окне вместо создания нового</value>
+  </data>
 </root>

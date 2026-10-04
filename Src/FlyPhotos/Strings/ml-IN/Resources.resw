@@ -1222,4 +1222,10 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>ഏത് മോഡിൽ നിന്നും ആപ്പ് ടാസ്ക്ബാറിലേക്ക് ചെറുതാക്കുന്നു</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>നിലവിലുള്ള ജാലകം പുനരുപയോഗിക്കുക</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>പുതിയത് സൃഷ്ടിക്കുന്നതിന് പകരം നിലവിലുള്ള ജാലകത്തിൽ പുതിയ ഫയലുകൾ തുറക്കുക</value>
+  </data>
 </root>

@@ -1225,4 +1225,10 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimiza la aplicación a la barra de tareas desde cualquier modo</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Reutilizar ventana existente</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Abrir nuevos archivos en la ventana actual en lugar de crear una nueva</value>
+  </data>
 </root>

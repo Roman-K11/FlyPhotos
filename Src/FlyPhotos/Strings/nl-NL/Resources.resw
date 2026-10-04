@@ -1225,4 +1225,10 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimalisiert die App naar de taakbalk vanuit elke modus</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Bestaand venster hergebruiken</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Nieuwe bestanden openen in het huidige venster in plaats van een nieuw te maken</value>
+  </data>
 </root>

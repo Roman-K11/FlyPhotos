@@ -1224,4 +1224,10 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>任意のモードからアプリをタスクバーに最小化します</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>既存のウィンドウを再利用</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>新しいファイルを現在のウィンドウで開き、新しいウィンドウを作成しない</value>
+  </data>
 </root>

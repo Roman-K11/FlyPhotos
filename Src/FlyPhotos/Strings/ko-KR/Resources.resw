@@ -1224,4 +1224,10 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>모든 모드에서 앱을 작업 표시줄로 최소화합니다</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>기존 창 재사용</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>새 창을 만들지 않고 현재 창에서 새 파일 열기</value>
+  </data>
 </root>

@@ -1225,4 +1225,10 @@ High Quality Cubic – Масштабування найвищої якості 
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Згортає програму на панель завдань з будь-якого режиму</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Використовувати існуюче вікно</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Відкривати нові файли в поточному вікні замість створення нового</value>
+  </data>
 </root>

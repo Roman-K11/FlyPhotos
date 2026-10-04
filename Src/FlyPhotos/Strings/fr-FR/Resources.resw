@@ -1225,4 +1225,10 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Réduit l'application dans la barre des tâches depuis n'importe quel mode</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Réutiliser la fenêtre existante</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Ouvrir les nouveaux fichiers dans la fenêtre actuelle au lieu d'en créer une nouvelle</value>
+  </data>
 </root>

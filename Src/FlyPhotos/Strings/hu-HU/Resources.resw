@@ -1224,4 +1224,10 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Kis méretbe állítja az alkalmazást bármely módból</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Meglévő ablak újrahasználata</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Új fájlok megnyitása az aktuális ablakban új létrehozása helyett</value>
+  </data>
 </root>

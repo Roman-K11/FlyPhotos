@@ -1225,4 +1225,10 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimizza l'app nella barra delle applicazioni da qualsiasi modalità</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Riutilizza finestra esistente</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Apri i nuovi file nella finestra corrente invece di crearne una nuova</value>
+  </data>
 </root>

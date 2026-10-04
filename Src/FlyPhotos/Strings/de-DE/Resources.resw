@@ -1225,4 +1225,10 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimiert die App aus jedem Modus in die Taskleiste</value>
   </data>
+  <data name="SettingsCardReuseExistingWindow/Header" xml:space="preserve">
+    <value>Vorhandenes Fenster wiederverwenden</value>
+  </data>
+  <data name="SettingsCardReuseExistingWindow/Description" xml:space="preserve">
+    <value>Neue Dateien im aktuellen Fenster öffnen statt ein neues zu erstellen</value>
+  </data>
 </root>
