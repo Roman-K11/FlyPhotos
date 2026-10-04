@@ -463,26 +463,34 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
         try
         {
-            // Bring the window to foreground and restore if minimized
-            AppWindow.Show();
-            if (AppWindow.Presenter is OverlappedPresenter op && 
-                op.State == OverlappedPresenterState.Minimized)
+            // Восстанавливаем только если окно было свернуто, не трогая его позицию на экране
+            if (AppWindow.Presenter is OverlappedPresenter op)
             {
-                op.Restore();
+                if (op.State == OverlappedPresenterState.Minimized)
+                {
+                    op.Restore();
+                }
             }
 
-            // Use the same logic as Drag & Drop: single file scans folder, multiple files create playlist
+            // Переводим фокус на существующее окно штатными средствами Win32,
+            // это гарантирует вывод на передний план без изменения размеров и координат
+            var hwnd = WinUIEx.WindowExtensions.GetWindowHandle(this);
+            if (hwnd != IntPtr.Zero)
+            {
+                Win32Methods.SetForegroundWindow(hwnd);
+            }
+
+            // Полностью повторяем логику Drag & Drop (MainLayout_Drop)
             if (filePaths.Count == 1)
             {
-                await _photoController.LoadPhotoFromNewFolderAsync(filePaths[0], IntPtr.Zero);
+                var singlePath = filePaths[0];
+                // Передаем IntPtr.Zero или текущий фокус, чтобы контроллер не пересчитывал размеры под Explorer
+                await _photoController.LoadPhotoFromNewFolderAsync(singlePath, IntPtr.Zero);
             }
             else
             {
                 await _photoController.LoadExplicitPhotoListAsync(filePaths);
             }
-
-            // Ensure window has focus
-            this.Activate();
         }
         catch (Exception ex)
         {

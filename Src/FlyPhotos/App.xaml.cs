@@ -27,7 +27,6 @@ namespace FlyPhotos;
 public partial class App : Microsoft.UI.Xaml.Application
 {
     private IReadOnlyList<string> _selectedFilePaths = Array.Empty<string>();
-    private static Mutex? _mutex;
     private PhotoDisplayWindow? _photoDisplayWindow;
 
     /// <summary>
@@ -54,8 +53,6 @@ public partial class App : Microsoft.UI.Xaml.Application
         // needs it on a background thread later, by which point our own window may be foreground.
         AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
         
-        HandleInstanceManagement();
-        
         var appliedLanguage = Localizer.ApplyLanguage(AppConfig.Settings.Language);
         if (appliedLanguage != AppConfig.Settings.Language)
         {
@@ -74,17 +71,27 @@ public partial class App : Microsoft.UI.Xaml.Application
         var currentInstance = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent();
         var activatedArgs = currentInstance.GetActivatedEventArgs();
         
-        // 1. Single-instance check: redirect activation if another instance is running
-        if (activatedArgs.Kind == ExtendedActivationKind.File && activatedArgs.Data is IFileActivatedEventArgs fileArgs && fileArgs.Files.Count > 0)
+        const string appKey = "FlyPhotosMainInstanceKey";
+        
+        if (AppConfig.Settings.AllowMultiInstance)
         {
-            var otherInstance = Microsoft.Windows.AppLifecycle.AppInstance.GetInstances().FirstOrDefault(i => i != currentInstance);
+            // Multi-instance mode: register each under a unique key
+            var multiKeyInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey(Guid.NewGuid().ToString());
+            // Objects have overloaded comparison operators, compare directly
+            AppConfig.Volatile.IsSecondaryInstance = multiKeyInstance != currentInstance;
+        }
+        else
+        {
+            // Single-instance mode
+            var mainInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey(appKey);
             
-            if (otherInstance != null && !AppConfig.Settings.AllowMultiInstance)
+            // If the returned instance is not the current one, the main instance is already running
+            if (mainInstance != currentInstance)
             {
                 if (AppConfig.Settings.ReuseExistingWindow)
                 {
                     // Redirect to existing window and terminate this new instance
-                    await otherInstance.RedirectActivationToAsync(activatedArgs);
+                    await mainInstance.RedirectActivationToAsync(activatedArgs);
                     Process.GetCurrentProcess().Kill();
                     return;
                 }
@@ -92,15 +99,20 @@ public partial class App : Microsoft.UI.Xaml.Application
                 {
                     // Kill existing instance and create new window
                     KillOtherInstances();
-                    // Continue with normal startup to create a new window
+                    
+                    // Re-register the key to the new process after killing the previous one
+                    Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().UnregisterKey();
+                    mainInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey(appKey);
                 }
             }
+            
+            AppConfig.Volatile.IsSecondaryInstance = false;
         }
         
-        // 2. Subscribe to future activation events (for subsequent file opens while app is running)
+        // Subscribe to future activation events (for subsequent file opens while app is running)
         currentInstance.Activated += AppInstance_Activated;
         
-        // 3. Normal startup logic
+        // Normal startup logic
         _selectedFilePaths = PathResolver.IsPackagedApp ?
             GetFilePathsFromArgsPackaged(activatedArgs.Data as IFileActivatedEventArgs) :
             GetFilePathsFromCommandLine();
@@ -131,30 +143,6 @@ public partial class App : Microsoft.UI.Xaml.Application
     }
 
     /// <summary>
-    ///     Handles single/multi-instance startup logic.
-    ///     When AllowMultiInstance is true: the first instance acquires the mutex and is the full-featured primary.
-    ///     Subsequent instances become secondary — they launch with restricted mode (no folder scan, no Settings, no Delete).
-    ///     When AllowMultiInstance is false: the decision to redirect or kill is made in OnLaunched based on ReuseExistingWindow.
-    /// </summary>
-    private void HandleInstanceManagement()
-    {
-        const string appName = "FlyPhotosFlyPhotosWinUI";
-        _mutex = new Mutex(true, appName, out var createdNew);
-        
-        if (AppConfig.Settings.AllowMultiInstance)
-        {
-            // Multi-instance mode: first instance is primary, others are secondary.
-            AppConfig.Volatile.IsSecondaryInstance = !createdNew;
-        }
-        else
-        {
-            // Single-instance mode: do NOT kill other instances here.
-            // Let OnLaunched decide whether to redirect or kill based on ReuseExistingWindow setting.
-            AppConfig.Volatile.IsSecondaryInstance = false;
-        }
-    }
-
-    /// <summary>
     ///     Kills other running instances of FlyPhotos. Used when ReuseExistingWindow is false
     ///     to ensure only one window exists at a time.
     /// </summary>
@@ -182,21 +170,29 @@ public partial class App : Microsoft.UI.Xaml.Application
     }
 
     /// <summary>
-    /// Accepts files redirected by the operating system from other processes
+    ///     Accepts files redirected by the operating system from other processes
     /// </summary>
     private void AppInstance_Activated(object? sender, AppActivationArguments args)
     {
+        IReadOnlyList<string> filePaths = Array.Empty<string>();
+
         if (args.Kind == ExtendedActivationKind.File && args.Data is IFileActivatedEventArgs fileArgs)
         {
-            var filePaths = fileArgs.Files.Select(f => f.Path).ToList();
-            if (filePaths.Count > 0 && _photoDisplayWindow != null)
+            filePaths = fileArgs.Files.Select(f => f.Path).ToList();
+        }
+        else if (args.Kind == ExtendedActivationKind.Launch && args.Data is LaunchActivatedEventArgs)
+        {
+            // For unpackaged builds, redirected arguments can arrive via the command line launch data
+            filePaths = GetFilePathsFromCommandLine();
+        }
+
+        if (filePaths.Count > 0 && _photoDisplayWindow != null)
+        {
+            // Important: the event arrives on a background thread; dispatch execution to the UI thread
+            _photoDisplayWindow.DispatcherQueue.TryEnqueue(async () =>
             {
-                // Important: the event arrives on a background thread; dispatch execution to the UI thread
-                _photoDisplayWindow.DispatcherQueue.TryEnqueue(async () =>
-                {
-                    await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
-                });
-            }
+                await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
+            });
         }
     }
 }
