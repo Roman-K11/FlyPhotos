@@ -179,25 +179,22 @@ public partial class App : Microsoft.UI.Xaml.Application
     {
         IReadOnlyList<string> filePaths = Array.Empty<string>();
 
-        // Extract file paths based on how the activation was redirected
+        // 1. Handle standard packaged File Activation
         if (args.Kind == ExtendedActivationKind.File && args.Data is IFileActivatedEventArgs fileArgs)
         {
             filePaths = fileArgs.Files.Select(f => f.Path).ToList();
         }
-        else if (args.Kind == ExtendedActivationKind.Launch && args.Data is Microsoft.Windows.AppLifecycle.ILaunchActivatedEventArgs launchArgs)
+        // 2. Handle unpackaged command-line arguments redirection safely
+        else
         {
-            // For unpackaged deployments, parse the arguments sent from the secondary instance's command line
-            var commandLineArgs = launchArgs.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (commandLineArgs.Length > 0)
-            {
-                // Skip the executable name if present, filter valid paths
-                filePaths = commandLineArgs.Select(p => p.Trim('"')).Where(File.Exists).ToList();
-            }
+            // If redirected via launch or command line in unpackaged apps,
+            // fallback to the pre-existing validated command-line parser
+            filePaths = GetFilePathsFromCommandLine();
         }
 
         if (filePaths.Count > 0 && _photoDisplayWindow != null)
         {
-            // The event arrives on a background RPC thread; dispatch execution to the main UI thread
+            // Important: the event arrives on a background thread; dispatch execution to the UI thread
             _photoDisplayWindow.DispatcherQueue.TryEnqueue(async () =>
             {
                 await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
