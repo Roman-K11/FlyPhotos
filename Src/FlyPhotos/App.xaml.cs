@@ -20,6 +20,7 @@ using WinUIEx;
 using LaunchActivatedEventArgs = Microsoft.UI.Xaml.LaunchActivatedEventArgs;
 
 namespace FlyPhotos;
+//abandoned
 
 /// <summary>
 ///     Provides application-specific behavior to supplement the default Application class.
@@ -200,5 +201,5 @@ public partial class App : Microsoft.UI.Xaml.Application
                 await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
             });
         }
-    }
+    } 
 }
