@@ -71,34 +71,40 @@ public partial class App : Microsoft.UI.Xaml.Application
     /// </summary>
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
-        // Явное указание пространства имен устраняет ошибку CS0104 (неоднозначность)
         var currentInstance = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent();
         var activatedArgs = currentInstance.GetActivatedEventArgs();
-
+        
         // 1. Single-instance check: redirect activation if another instance is running
         if (activatedArgs.Kind == ExtendedActivationKind.File && activatedArgs.Data is IFileActivatedEventArgs fileArgs && fileArgs.Files.Count > 0)
         {
             var otherInstance = Microsoft.Windows.AppLifecycle.AppInstance.GetInstances().FirstOrDefault(i => i != currentInstance);
             
-            // Redirect only if: another instance exists, multi-instance is disabled, and reuse is enabled
-            if (otherInstance != null && 
-                !AppConfig.Settings.AllowMultiInstance && 
-                AppConfig.Settings.ReuseExistingWindow)
+            if (otherInstance != null && !AppConfig.Settings.AllowMultiInstance)
             {
-                await otherInstance.RedirectActivationToAsync(activatedArgs);
-                Process.GetCurrentProcess().Kill(); // Terminate this new instance
-                return;
+                if (AppConfig.Settings.ReuseExistingWindow)
+                {
+                    // Redirect to existing window and terminate this new instance
+                    await otherInstance.RedirectActivationToAsync(activatedArgs);
+                    Process.GetCurrentProcess().Kill();
+                    return;
+                }
+                else
+                {
+                    // Kill existing instance and create new window
+                    KillOtherInstances();
+                    // Continue with normal startup to create a new window
+                }
             }
         }
-
+        
         // 2. Subscribe to future activation events (for subsequent file opens while app is running)
         currentInstance.Activated += AppInstance_Activated;
-
+        
         // 3. Normal startup logic
         _selectedFilePaths = PathResolver.IsPackagedApp ?
             GetFilePathsFromArgsPackaged(activatedArgs.Data as IFileActivatedEventArgs) :
             GetFilePathsFromCommandLine();
-
+        
         if (_selectedFilePaths.Count == 0)
         {
             var initWindow = new InitWindow();
@@ -128,8 +134,7 @@ public partial class App : Microsoft.UI.Xaml.Application
     ///     Handles single/multi-instance startup logic.
     ///     When AllowMultiInstance is true: the first instance acquires the mutex and is the full-featured primary.
     ///     Subsequent instances become secondary — they launch with restricted mode (no folder scan, no Settings, no Delete).
-    ///     When AllowMultiInstance is false: the modern AppInstance.RedirectActivationToAsync() handles routing 
-    ///     to the existing window. We MUST NOT kill the existing instance here.
+    ///     When AllowMultiInstance is false: the decision to redirect or kill is made in OnLaunched based on ReuseExistingWindow.
     /// </summary>
     private void HandleInstanceManagement()
     {
@@ -143,9 +148,26 @@ public partial class App : Microsoft.UI.Xaml.Application
         }
         else
         {
-            // Single-instance mode: RedirectActivationToAsync in OnLaunched handles the routing.
-            // The new instance will kill itself after redirecting. We must keep the old instance alive.
+            // Single-instance mode: do NOT kill other instances here.
+            // Let OnLaunched decide whether to redirect or kill based on ReuseExistingWindow setting.
             AppConfig.Volatile.IsSecondaryInstance = false;
+        }
+    }
+
+    /// <summary>
+    ///     Kills other running instances of FlyPhotos. Used when ReuseExistingWindow is false
+    ///     to ensure only one window exists at a time.
+    /// </summary>
+    private static void KillOtherInstances()
+    {
+        var current = Process.GetCurrentProcess();
+        foreach (var process in Process.GetProcessesByName(current.ProcessName))
+        {
+            if (process.Id != current.Id)
+            {
+                try { process.Kill(); }
+                catch (Exception ex) { Debug.WriteLine($"Failed to kill other instance {process.Id}: {ex.Message}"); }
+            }
         }
     }
 
