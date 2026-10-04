@@ -452,6 +452,44 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         }
     }
 
+    /// <summary>
+    /// Loads a file opened via external activation (e.g., double-click in Explorer while the app
+    /// is already running). Reuses the same logic as Drag & Drop to maintain consistent behavior.
+    /// </summary>
+    /// <param name="filePaths">List of file paths to load. If multiple, creates a conditional playlist.</param>
+    public async Task LoadFileFromExternalActivation(IReadOnlyList<string> filePaths)
+    {
+        if (filePaths == null || filePaths.Count == 0) return;
+
+        try
+        {
+            // Bring the window to foreground and restore if minimized
+            AppWindow.Show();
+            if (AppWindow.Presenter is OverlappedPresenter op && 
+                op.State == OverlappedPresenterState.Minimized)
+            {
+                op.Restore();
+            }
+
+            // Use the same logic as Drag & Drop: single file scans folder, multiple files create playlist
+            if (filePaths.Count == 1)
+            {
+                await _photoController.LoadPhotoFromNewFolderAsync(filePaths[0], IntPtr.Zero);
+            }
+            else
+            {
+                await _photoController.LoadExplicitPhotoListAsync(filePaths);
+            }
+
+            // Ensure window has focus
+            this.Activate();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex);
+        }
+    }
+
     #endregion
 
     #region Keyboard Input

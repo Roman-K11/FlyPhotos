@@ -20,7 +20,7 @@ using Windows.System;
 
 namespace FlyPhotos.UI.Views;
 
-public sealed partial class InitWindow
+public partial class InitWindow : Microsoft.UI.Xaml.Window
 {
     public InitWindow()
     {

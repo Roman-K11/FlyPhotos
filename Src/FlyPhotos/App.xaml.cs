@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -21,7 +22,7 @@ namespace FlyPhotos;
 /// <summary>
 ///     Provides application-specific behavior to supplement the default Application class.
 /// </summary>
-public partial class App
+public partial class App : Microsoft.UI.Xaml.Application
 {
     private IReadOnlyList<string> _selectedFilePaths;
     private static Mutex _mutex;
@@ -70,6 +71,13 @@ public partial class App
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        
+        // If this is the main application window, subscribe to activation redirection from File Explorer
+        if (!AppConfig.Volatile.IsSecondaryInstance)
+        {
+            AppInstance.GetCurrent().Activated += AppInstance_Activated;
+        }
+        
         // Switch logic to reading the path list
         _selectedFilePaths = PathResolver.IsPackagedApp ? 
             GetFilePathsFromArgsPackaged(AppInstance.GetCurrent().GetActivatedEventArgs().Data as IFileActivatedEventArgs) : 
@@ -96,6 +104,7 @@ public partial class App
     private void LaunchPhotoDisplayWindow(IReadOnlyList<string> selectedFilePaths, bool extLaunch)
     {
         _photoDisplayWindow = new PhotoDisplayWindow(selectedFilePaths, extLaunch);
+        _photoDisplayWindow.Closed += (s, e) => _photoDisplayWindow = null;
         _photoDisplayWindow.ActivateForStartup();
     }
 
@@ -144,13 +153,32 @@ public partial class App
     }
 
     private static IReadOnlyList<string> GetFilePathsFromCommandLine() => 
-        Environment.GetCommandLineArgs().Skip(1).ToList(); // Забираем все аргументы, кроме пути самого .exe
+        Environment.GetCommandLineArgs().Skip(1).ToList(); // Get all arguments except for the .exe path itself
 
     private static IReadOnlyList<string> GetFilePathsFromArgsPackaged(IFileActivatedEventArgs fileArgs)
     {
         if (fileArgs == null || fileArgs.Files.Count <= 0)
             return Array.Empty<string>();
         
-        return fileArgs.Files.Select(f => f.Path).ToList(); // Вытаскиваем пути для всех выделенных файлов из контейнера Windows
+        return fileArgs.Files.Select(f => f.Path).ToList(); // Extract paths for all selected files from the Windows container
+    }
+
+    /// <summary>
+    /// Accepts files redirected by the operating system from other processes
+    /// </summary>
+    private void AppInstance_Activated(object? sender, AppActivationArguments args)
+    {
+        if (args.Kind == ExtendedActivationKind.File && args.Data is IFileActivatedEventArgs fileArgs)
+        {
+            var filePaths = fileArgs.Files.Select(f => f.Path).ToList();
+            if (filePaths.Count > 0 && _photoDisplayWindow != null)
+            {
+                // Important: the event arrives on a background thread; dispatch execution to the UI thread
+                _photoDisplayWindow.DispatcherQueue.TryEnqueue(async () =>
+                {
+                    await _photoDisplayWindow.LoadFileFromExternalActivation(filePaths);
+                });
+            }
+        }
     }
 }
