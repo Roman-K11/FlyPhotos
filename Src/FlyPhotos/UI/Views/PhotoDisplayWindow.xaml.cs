@@ -463,7 +463,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
         try
         {
-            // Восстанавливаем только если окно было свернуто, не трогая его позицию на экране
+            // Restore the window only if it was minimized, preserving its current screen position
             if (AppWindow.Presenter is OverlappedPresenter op)
             {
                 if (op.State == OverlappedPresenterState.Minimized)
@@ -472,20 +472,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 }
             }
 
-            // Переводим фокус на существующее окно штатными средствами Win32,
-            // это гарантирует вывод на передний план без изменения размеров и координат
-            var hwnd = WinUIEx.WindowExtensions.GetWindowHandle(this);
-            if (hwnd != IntPtr.Zero)
-            {
-                Win32Methods.SetForegroundWindow(hwnd);
-            }
+            // Bring the window to the foreground using WinUIEx extension method
+            // This safely focuses the existing window without resetting its coordinates
+            this.BringToFront();
 
-            // Полностью повторяем логику Drag & Drop (MainLayout_Drop)
+            // Replicate the exact Drag & Drop (MainLayout_Drop) logic
             if (filePaths.Count == 1)
             {
-                var singlePath = filePaths[0];
-                // Передаем IntPtr.Zero или текущий фокус, чтобы контроллер не пересчитывал размеры под Explorer
-                await _photoController.LoadPhotoFromNewFolderAsync(singlePath, IntPtr.Zero);
+                // Pass IntPtr.Zero so the controller does not recalculate layout bounds relative to Explorer
+                await _photoController.LoadPhotoFromNewFolderAsync(filePaths[0], IntPtr.Zero);
             }
             else
             {
@@ -497,6 +492,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             Logger.Error(ex);
         }
     }
+
 
     #endregion
 
