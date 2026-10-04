@@ -15,6 +15,10 @@ namespace FlyPhotos.UI.Behaviors;
 ///     Raises <see cref="FullScreenToggled"/> so that a companion placement
 ///     manager can suspend geometry capture while the window is in full-screen mode,
 ///     without either class holding a reference to the other.
+///     
+///     Raises <see cref="TransitionStarted"/> and <see cref="TransitionCompleted"/> to allow 
+///     the UI layer to hide the DirectX canvas during state changes, preventing layout lag 
+///     and rendering artifacts (the "Blackout" approach).
 /// </remarks>
 internal sealed class WindowFullScreenManager
 {
@@ -46,6 +50,18 @@ internal sealed class WindowFullScreenManager
     /// </summary>
     internal event Action<bool>? FullScreenToggled;
 
+    /// <summary>
+    ///     Raised immediately before a window state transition (Maximize, Restore, FullScreen, Minimize).
+    ///     Used by the UI layer to hide the DirectX canvas and prevent rendering artifacts.
+    /// </summary>
+    internal event Action? TransitionStarted;
+
+    /// <summary>
+    ///     Raised after the window state transition has settled.
+    ///     Used by the UI layer to show the DirectX canvas again.
+    /// </summary>
+    internal event Action? TransitionCompleted;
+
     internal WindowFullScreenManager(Window window)
     {
         _window = window;
@@ -73,6 +89,8 @@ internal sealed class WindowFullScreenManager
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped &&
             AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored } op)
         {
+            TransitionStarted?.Invoke();
+
             // Save current geometry before maximizing to allow precise restoration later.
             var hwnd = WindowNative.GetWindowHandle(_window);
             Win32Methods.GetWindowPlacement(hwnd, out var placement);
@@ -81,6 +99,7 @@ internal sealed class WindowFullScreenManager
             _savedRect = rect;
 
             op.Maximize();
+            ScheduleTransitionCompletion();
         }
     }
 
@@ -105,17 +124,21 @@ internal sealed class WindowFullScreenManager
         {
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } op)
             {
+                TransitionStarted?.Invoke();
                 op.Restore();
                 // Apply the saved geometry (Aero Snap or custom size) after transitioning state.
                 RestoreWindowGeometry();
+                ScheduleTransitionCompletion();
             }
         }
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
+            TransitionStarted?.Invoke();
             FullScreenToggled?.Invoke(false);
             exitFullScreenButton?.Visibility = Visibility.Collapsed;
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
             RestoreWindowGeometry();
+            ScheduleTransitionCompletion();
         }
     }
 
@@ -129,6 +152,8 @@ internal sealed class WindowFullScreenManager
     /// </param>
     internal void ToggleFullScreen(UIElement? exitFullScreenButton = null)
     {
+        TransitionStarted?.Invoke();
+
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
         {
             // Capture both WINDOWPLACEMENT and exact screen RECT to fully preserve geometry contexts.
@@ -151,6 +176,8 @@ internal sealed class WindowFullScreenManager
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
             RestoreWindowGeometry();
         }
+        
+        ScheduleTransitionCompletion();
     }
 
     /// <summary>
@@ -160,6 +187,8 @@ internal sealed class WindowFullScreenManager
     /// </summary>
     internal void Minimize()
     {
+        TransitionStarted?.Invoke();
+
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
             // Switch presenter to Overlapped to prevent WinUI 3 render crashes
@@ -180,6 +209,20 @@ internal sealed class WindowFullScreenManager
                 op.Minimize();
             }
         }
+
+        // For minimize, we still schedule completion so the canvas opacity resets.
+        // This prevents the canvas from staying invisible if the user quickly restores the window.
+        ScheduleTransitionCompletion();
+    }
+
+    /// <summary>
+    ///     Enqueues the TransitionCompleted event on the UI thread dispatcher.
+    ///     This ensures the canvas is shown again only after WinUI 3 and DWM have 
+    ///     finished processing the layout and presenter swap.
+    /// </summary>
+    private void ScheduleTransitionCompletion()
+    {
+        _window.DispatcherQueue.TryEnqueue(() => TransitionCompleted?.Invoke());
     }
 
     /// <summary>

@@ -339,6 +339,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.KeyUp -= HandleKeyUp;
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;
 
         _canvasController.Dispose();
         _thumbNailController.Dispose();
@@ -365,6 +367,18 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             _windFullScreenManager.Restore(ButtonFullScreenClose);
         else
             _windFullScreenManager.Maximize();
+    }
+
+    private void OnWindowTransitionStarted()
+    {
+        // Hide the canvas immediately to prevent rendering artifacts during resize/presenter change.
+        D2dCanvas.Opacity = 0;
+    }
+
+    private void OnWindowTransitionCompleted()
+    {
+        // Show the canvas again once the window state has settled.
+        D2dCanvas.Opacity = 1;
     }
 
     /// <summary>
@@ -402,7 +416,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_isClosing) return; // A second Esc / click-outside during the exit animation.
         _isClosing = true;
-        _settingWindow?.Close();
+        _settingWindow?.Close(); 
 
         if (AppConfig.Settings.OpenExitZoom)
         {
