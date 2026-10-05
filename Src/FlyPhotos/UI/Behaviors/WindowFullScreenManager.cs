@@ -46,6 +46,18 @@ internal sealed class WindowFullScreenManager
     /// </summary>
     internal event Action<bool>? FullScreenToggled;
 
+    /// <summary>
+    ///     Raised immediately before a window state transition (Maximize, Restore, FullScreen, Minimize).
+    ///     Used by the UI layer to hide the DirectX canvas and prevent rendering artifacts.
+    /// </summary>
+    internal event Action? TransitionStarted;
+
+    /// <summary>
+    ///     Raised after the window state transition has settled.
+    ///     Used by the UI layer to show the DirectX canvas again.
+    /// </summary>
+    internal event Action? TransitionCompleted;
+
     internal WindowFullScreenManager(Window window)
     {
         _window = window;
@@ -158,16 +170,19 @@ internal sealed class WindowFullScreenManager
     ///     switches the presenter to Overlapped first to prevent standard WinUI 3 render crash bugs,
     ///     clears geometry state, and minimizes via the overlapped presenter.
     /// </summary>
+    private bool _wasFullScreenBeforeMinimize;
+
     internal void Minimize()
     {
+        TransitionStarted?.Invoke();
+        
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
-            // Switch presenter to Overlapped to prevent WinUI 3 render crashes
+            _wasFullScreenBeforeMinimize = true;
             FullScreenToggled?.Invoke(false);
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            _savedPlacement = null;
-            _savedRect = null;
-
+            // НЕ обнуляем _savedPlacement и _savedRect — они понадобятся при восстановлении
+            
             if (AppWindow.Presenter is OverlappedPresenter op)
             {
                 op.Minimize();
@@ -175,13 +190,39 @@ internal sealed class WindowFullScreenManager
         }
         else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
         {
+            _wasFullScreenBeforeMinimize = false;
             if (AppWindow.Presenter is OverlappedPresenter op)
             {
                 op.Minimize();
             }
         }
+        
+        ScheduleTransitionCompletion();
     }
 
+    /// <summary>
+    /// Called when the window is restored from minimize. If it was minimized from FullScreen,
+    /// maximize it instead of restoring the broken geometry.
+    /// </summary>
+    internal void HandleRestoreFromMinimize()
+    {
+        if (_wasFullScreenBeforeMinimize)
+        {
+            _wasFullScreenBeforeMinimize = false;
+            Maximize();
+        }
+    }
+
+    /// <summary>
+    ///     Enqueues the TransitionCompleted event on the UI thread dispatcher.
+    ///     This ensures the canvas is shown again only after WinUI 3 and DWM have 
+    ///     finished processing the layout and presenter swap.
+    /// </summary>
+    private void ScheduleTransitionCompletion()
+    {
+        _window.DispatcherQueue.TryEnqueue(() => TransitionCompleted?.Invoke());
+    }
+    
     /// <summary>
     ///     Dynamically evaluates and accurately applies the correct Win32 restoration sequence
     ///     depending on whether the previous state was Maximized, Normal, or Aero-Snapped.

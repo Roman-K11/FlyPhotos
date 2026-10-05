@@ -84,6 +84,8 @@ public sealed partial class WindowPlacementManager : IDisposable
     /// <summary>The message monitor used to intercept Win32 window messages before they reach the window procedure.</summary>
     private readonly WindowMessageMonitor _monitor;
 
+    private readonly WindowFullScreenManager? _fullScreenManager;
+
     /// <summary>Indicates whether the WM_SHOWWINDOW message has fired and initial placement has been applied.</summary>
     private bool _isInitialized;
 
@@ -145,14 +147,15 @@ public sealed partial class WindowPlacementManager : IDisposable
     ///     The opaque string previously received from <see cref="Data" />,
     ///     or <see langword="null" /> / empty to use OS-default placement.
     /// </param>
-    public WindowPlacementManager(Window window, string? serialisedData)
+    internal WindowPlacementManager(Window window, string? serialisedData, WindowFullScreenManager? fullScreenManager = null)
     {
         _window = window ?? throw new ArgumentNullException(nameof(window));
+        _fullScreenManager = fullScreenManager;
         _hwnd = WindowNative.GetWindowHandle(_window);
-
+        
         var (loadedState, loadedHash) = Deserialize(serialisedData);
         var currentHash = BuildMonitorLayoutHash();
-
+        
         if (loadedState != null && loadedHash == currentHash)
         {
             _state = loadedState;
@@ -162,15 +165,14 @@ public sealed partial class WindowPlacementManager : IDisposable
         {
             // Placement discarded – monitors differ (or no saved data).
             _state = null;
-            MonitorLayoutChanged = loadedState != null; // true only when there WAS data
+            MonitorLayoutChanged = loadedState != null;
         }
-
         // Capture the loaded maximized flag NOW, before CaptureOverlappedGeometry can
         // overwrite _state. WasMaximized reads this field; _state.IsMaximized is mutable
         // and will be set to false by CaptureOverlappedGeometry when ApplySavedPlacement
         // applies SW_SHOWNORMAL during Activate().
         WasMaximized = _state?.IsMaximized == true;
-
+        
         // WM_SHOWWINDOW fires before the first paint, so placement is applied
         // in one shot with no visible flicker.
         _monitor = new WindowMessageMonitor(_window);
@@ -247,11 +249,24 @@ public sealed partial class WindowPlacementManager : IDisposable
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
         if (_isDisposed) return;
-        // Capture the new geometry if the size or position changed,
-        // or if the presenter changed is overlapped
+        
+        // Detect restore from minimize
+        if (args.DidSizeChange || args.DidPositionChange)
+        {
+            // Check if window was minimized and is now restored
+            if (!Win32Methods.GetWindowPlacement(_hwnd, out var wp)) return;
+            if (wp.showCmd != SW_SHOWMINIMIZED && wp.showCmd != Win32Methods.SW_SHOWMAXIMIZED)
+            {
+                // Window is in normal/restored state after being minimized
+                _fullScreenManager?.HandleRestoreFromMinimize();
+            }
+        }
+        
         if (args.DidSizeChange || args.DidPositionChange ||
             (args.DidPresenterChange && AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped))
+        {
             CaptureOverlappedGeometry();
+        }
     }
 
     /// <summary>
