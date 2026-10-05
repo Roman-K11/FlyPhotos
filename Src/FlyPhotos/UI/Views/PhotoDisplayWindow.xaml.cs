@@ -373,14 +373,17 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void OnWindowTransitionStarted()
     {
-        // Hide the canvas immediately to prevent rendering artifacts during resize/presenter change.
-        D2dCanvas.Opacity = 0;
+        // Visibility.Collapsed completely removes the element from layout and stops
+        // CanvasAnimatedControl's Draw loop. Opacity=0 does NOT work because Win2D
+        // renders directly to a DirectX backbuffer that DWM composites independently
+        // of XAML opacity.
+        D2dCanvas.Visibility = Visibility.Collapsed;
     }
 
     private void OnWindowTransitionCompleted()
     {
-        // Show the canvas again once the window state has settled.
-        D2dCanvas.Opacity = 1;
+        // Restore visibility after the window state has fully settled.
+        D2dCanvas.Visibility = Visibility.Visible;
     }
 
     /// <summary>
