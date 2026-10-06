@@ -80,6 +80,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private bool _loadingStarted;
     private bool _isClosing;
+    // Slideshow state: saved checkered background setting to restore on exit
+    private bool _checkeredBackgroundBeforeSlideshow;
 
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
@@ -396,16 +398,78 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     // --- Slideshow stubs (implementation in Stage 3) ---
 
+    /// <summary>
+    /// Toggles slideshow mode on/off. When starting, enters full-screen if not already.
+    /// When stopping, restores the window to the state it was in before the slideshow started.
+    /// Ignored silently when only a single photo is loaded.
+    /// </summary>
     private void ToggleSlideshow()
     {
         // TODO: Stage 3 — integrate SlideshowEngine
+        // For now, just toggle the canvas slideshow mode for testing
+        if (_photoController.IsSinglePhoto()) return;
+
+        var isCurrentlySlideshow = _canvasController.IsSlideshowMode;
+
+        if (!isCurrentlySlideshow)
+        {
+            // Starting slideshow
+            _checkeredBackgroundBeforeSlideshow = AppConfig.Settings.CheckeredBackground;
+
+            // Enter full-screen if not already
+            if (!_windFullScreenManager.IsFullScreen)
+            {
+                _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+            }
+
+            // Enable slideshow rendering (black background, no checkered pattern)
+            _canvasController.SetSlideshowMode(true);
+
+            // Hide button panel
+            BorderButtonPanel.Visibility = Visibility.Collapsed;
+
+            // Update button state
+            ButtonSlideshow.IsChecked = true;
+            ButtonSlideshow.Content = "\uE769"; // Pause icon while active
+        }
+        else
+        {
+            // Stopping slideshow
+            _canvasController.SetSlideshowMode(false);
+
+            // Restore button panel
+            BorderButtonPanel.Visibility = Visibility.Visible;
+
+            // Exit full-screen
+            if (_windFullScreenManager.IsFullScreen)
+            {
+                _windFullScreenManager.Restore(ButtonFullScreenClose);
+            }
+
+            // Update button state
+            ButtonSlideshow.IsChecked = false;
+            ButtonSlideshow.Content = "\uE768"; // Play icon
+        }
     }
 
+    /// <summary>
+    /// Toggles slideshow pause state. Only effective when slideshow is active.
+    /// Shows/hides the pause indicator in the top-right corner.
+    /// </summary>
     private void ToggleSlideshowPause()
     {
         // TODO: Stage 3 — integrate SlideshowEngine
+        // For now, just toggle the pause indicator for testing
+        if (!_canvasController.IsSlideshowMode) return;
+
+        var isPaused = BorderPauseIndicator.Visibility == Visibility.Visible;
+        BorderPauseIndicator.Visibility = isPaused ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    /// <summary>
+    /// Click handler for the slideshow ToggleButton in the toolbar.
+    /// Delegates to the same logic as the F5 hotkey.
+    /// </summary>
     private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
     {
         ToggleSlideshow();

@@ -316,6 +316,9 @@
                         </ToolTipService.ToolTip>
                     </ToggleButton>
                     <!-- Slideshow toggle button. Play icon by default. -->
+                    <!-- Slideshow toggle button. Uses local resource overrides to suppress the
+                        accent-colored "checked" background, so it visually matches the other
+                        toolbar buttons while still behaving as a ToggleButton. -->
                     <ToggleButton
                         x:Name="ButtonSlideshow"
                         Width="Auto"
