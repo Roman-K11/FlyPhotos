@@ -40,7 +40,7 @@
                     <Setter Property="Opacity" Value="0" />
                 </Style>
             </ResourceDictionary>
-        <Grid.Resources>
+        </Grid.Resources>
         <Grid
             x:Name="AppTitlebar"
             Height="28"
