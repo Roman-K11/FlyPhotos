@@ -10,7 +10,7 @@
     xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
     mc:Ignorable="d">
 
-    <behaviors:CursorHost
+    <Grid
         x:Name="MainLayout"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch"
@@ -19,7 +19,7 @@
         DragOver="MainLayout_DragOver"
         DragLeave="MainLayout_DragLeave"
         Drop="MainLayout_Drop">
-        <behaviors:CursorHost.Resources>
+        <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Light">
@@ -40,7 +40,7 @@
                     <Setter Property="Opacity" Value="0" />
                 </Style>
             </ResourceDictionary>
-        </behaviors:CursorHost.Resources>
+        <Grid.Resources>
         <Grid
             x:Name="AppTitlebar"
             Height="28"
@@ -467,5 +467,5 @@
             Foreground="White"
             Visibility="Collapsed" />
 
-    </behaviors:CursorHost>
+    </Grid>
 </Window>
