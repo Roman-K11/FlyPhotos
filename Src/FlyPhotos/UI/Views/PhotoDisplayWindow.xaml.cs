@@ -484,6 +484,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Hide the pause indicator (it's only shown when paused).
         BorderPauseIndicator.Visibility = Visibility.Collapsed;
 
+        // Force-hide the cursor during slideshow (regardless of user settings)
+        _mouseAutoHider.ForceHide = true;
+        
         // Start the engine (creates ExecutionStateBlock, starts the timer).
         _slideshowEngine.Start();
     }
@@ -498,6 +501,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
         // Stop the engine (stops the timer, disposes ExecutionStateBlock).
         _slideshowEngine.Stop();
+
+        // Restore cursor visibility based on user settings
+        _mouseAutoHider.ForceHide = false;
 
         // Restore the canvas rendering mode (transparent background, checkered pattern).
         _canvasController.SetSlideshowMode(false);

@@ -22,10 +22,8 @@ internal partial class PhotoDisplayController
     public event Action? FirstPhotoLoaded;
 
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-
     private readonly CancellationTokenSource _cts = new();
     private readonly TaskCompletionSource<bool> _firstPhotoLoadedTcs = new();
-
     private volatile int _keyPressCounter;
     private const int ContinuousPressThreshold = 1;
 
@@ -63,6 +61,7 @@ internal partial class PhotoDisplayController
 
         _thumbNailController.SetPhotoProvider(_photoList);
         _thumbNailController.SetPreviewLoadedProbe(_cache.IsPreviewLoaded);
+
         _firstPhoto = Photo.Empty();
 
         // Pass an explicit file list, the first file, and an external launch flag
@@ -81,7 +80,6 @@ internal partial class PhotoDisplayController
     public async Task LoadFirstPhoto()
     {
         ImageReader.Initialize(_d2dCanvas);
-
         _firstPhoto = new Photo(_photoSessionState.FirstPhotoPath);
         bool continueLoadingHq = await _firstPhoto.LoadPreviewFirstPhoto(_d2dCanvas);
 
@@ -137,16 +135,14 @@ internal partial class PhotoDisplayController
 
             var currentDisplayIndex = FileDiscovery.FindSelectedFileIndex(firstPhotoPath, files);
             _photoSessionState.SetCurrentPhotoKeyAndListPosition(currentDisplayIndex, currentDisplayIndex);
-
             _photoList.Set(_photoSessionState.CurrentPhotoKey, _firstPhoto);
             _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
-            _firstPhoto = Photo.Empty(); // Release the redundant reference; the object is now owned by _photoList
 
+            _firstPhoto = Photo.Empty(); // Release the redundant reference; the object is now owned by _photoList
             _initialFileListingCompleted = true;
 
             _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: true);
             UpdateFileNameAndDetails();
-
             FirstPhotoLoaded?.Invoke();
 
             // Secondary processes do not launch background prefetch threads
@@ -165,6 +161,7 @@ internal partial class PhotoDisplayController
     // The cache fires these on a ThreadPool thread when a load completes. The controller decides
     // whether the freshly-loaded key is the one on screen and upgrades the display if so. This is the
     // single place that used to be UpgradeImageIfNeeded + the thumbnail redraw inside the loader.
+
     private void OnPreviewReady(int key)
     {
         if (_photoSessionState.CurrentPhotoKey == key && _photoList.GetPhoto(key) is { } photo)
@@ -178,20 +175,18 @@ internal partial class PhotoDisplayController
             UpgradeImageIfNeeded(photo, DisplayLevel.Preview, DisplayLevel.Hq);
     }
 
-    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching)
+    private async Task DisplayPhotoAtKey(int key, bool signalHqLoading)
     {
         if (_photoList.GetPhoto(key) is not { } photo) return;
-        
-        // Стандартная логика: показываем лучшее доступное. 
-        // Когда HQ загрузится в фоне, сработает событие OnHqReady и обновит изображение автоматически.
+
         if (_cache.IsHqLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Hq);
         else if (_cache.IsPreviewLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Preview);
         else
             await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
-            
-        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
+
+        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: signalHqLoading);
     }
 
     private void UpgradeImageIfNeeded(Photo photo, DisplayLevel fromDisplayState,
@@ -212,18 +207,21 @@ internal partial class PhotoDisplayController
 
     // --- Navigation ---
 
-    public async Task Fly(NavDirection direction, bool wrapAround = false)
+    public async Task Fly(NavDirection direction, bool signalHqLoading = false, bool wrapAround = false)
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
 
+        // A list that can't be navigated must never open a burst: the HQ worker parks on
+        // IsContinuousKeyPress, and only a Brake() would unwind it.
         Interlocked.Increment(ref _keyPressCounter);
+
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
-        if (currentPosition < 0) return;
-        
+        if (currentPosition < 0) return; // TODO Should not happen if state is consistent
+
         int newPosition = currentPosition + (direction == NavDirection.Next ? 1 : -1);
-        
-        // Looping only for slideshow mode (called from SlideshowEngine)
+
+        // Wrap around only for slideshow mode
         if (wrapAround)
         {
             if (newPosition >= keys.Count) newPosition = 0;
@@ -231,47 +229,45 @@ internal partial class PhotoDisplayController
         }
         else
         {
-            // Regular navigation: stop at boundaries
+            // Normal navigation: stop at boundaries
             if (newPosition < 0 || newPosition >= keys.Count) return;
         }
-        
+
         int newKey = keys[newPosition];
-        await FlyTo(newKey, newPosition, false);
+        await FlyTo(newKey, newPosition, false, signalHqLoading);
     }
 
     public async Task FlyToFirst()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[0], 0, true);
+        await FlyTo(keys[0], 0, true, signalHqLoading: false);
     }
 
     public async Task FlyToLast()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[^1], keys.Count - 1, true);
+        await FlyTo(keys[^1], keys.Count - 1, true, signalHqLoading: false);
     }
 
     public async Task FlyBy(int shiftBy)
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        
+
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
-        
-        // Bound the position to the list limits (no looping for manual switching)
+
         int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
-        
-        await FlyTo(keys[newPosition], newPosition, true);
+        await FlyTo(keys[newPosition], newPosition, true, signalHqLoading: false);
     }
 
-    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching)
+    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching, bool signalHqLoading)
     {
         if (!_photoList.Contains(toKey)) return;
         _photoSessionState.SetCurrentPhotoKeyAndListPosition(toKey, toPosition);
-        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching);
+        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, signalHqLoading);
     }
 
     public async Task Brake()
@@ -281,6 +277,7 @@ internal partial class PhotoDisplayController
             && _cache.IsHqLoaded(currentKey)
             && _photoList.GetPhoto(currentKey) is { } hqPhoto)
             await SetSourceAsync(hqPhoto, DisplayLevel.Hq);
+
         _cache.SignalHqLoading();
         _keyPressCounter = 0;
     }
@@ -303,7 +300,6 @@ internal partial class PhotoDisplayController
         {
             _cache.ResetForNewFolder();
             _photoList.Clear();
-
             _photoSessionState.PhotosCount = filePaths.Count;
             _photoList.Initialize(filePaths);
 
@@ -316,13 +312,14 @@ internal partial class PhotoDisplayController
                 await SetSourceAsync(droppedPhoto, DisplayLevel.Preview);
                 await droppedPhoto.LoadHqFirstPhoto(_d2dCanvas);
             }
+
             await SetSourceAsync(droppedPhoto, DisplayLevel.Hq);
 
             _photoSessionState.SetCurrentPhotoKeyAndListPosition(0, 0);
             _photoList.Set(_photoSessionState.CurrentPhotoKey, droppedPhoto);
             _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
-
             _initialFileListingCompleted = true;
+
             _cache.MoveWindow(
                 _photoSessionState.CurrentPhotoListPosition,
                 _photoList.Keys,
@@ -376,8 +373,8 @@ internal partial class PhotoDisplayController
             _photoSessionState.SetCurrentPhotoKeyAndListPosition(currentIndex, currentIndex);
             _photoList.Set(_photoSessionState.CurrentPhotoKey, droppedPhoto);
             _cache.SeedHqLoaded(_photoSessionState.CurrentPhotoKey);
-
             _initialFileListingCompleted = true;
+
             _cache.MoveWindow(
                 _photoSessionState.CurrentPhotoListPosition,
                 _photoList.Keys,
@@ -412,6 +409,7 @@ internal partial class PhotoDisplayController
             {
                 var currentPosition = _photoSessionState.CurrentPhotoListPosition;
                 if (currentPosition < 0) return;
+
                 var totalFileCount = _photoList.Keys.Count;
                 positionText = $"[{currentPosition + 1}/{totalFileCount}]";
             }
@@ -448,6 +446,7 @@ internal partial class PhotoDisplayController
 
     // Drops cached RAW HQ bitmaps so the new decoder settings take effect, and re-decodes them.
     // Called from the UI thread when a RAW decode setting (DecodeRawData / decoder priority) changes.
+
     public async Task InvalidateRawHqCache()
     {
         var currentKey = _photoSessionState.CurrentPhotoKey;
@@ -475,11 +474,13 @@ internal partial class PhotoDisplayController
         if (_photoSessionState.CurrentDisplayLevel != DisplayLevel.Hq) return false;
         return true;
     }
+
     public async Task<DeleteResult> DeleteCurrentPhoto()
     {
         // --- Step 1: Guard Clauses and State Capture ---
         var keyToDelete = _photoSessionState.CurrentPhotoKey;
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
+
         // Safety check: If the current key isn't in our sorted list, something is wrong.
         if (currentPosition < 0)
         {
@@ -508,7 +509,8 @@ internal partial class PhotoDisplayController
         var updatedKeys = _photoList.Keys;
         if (updatedKeys.Count > 0)
         {
-            await FlyTo(updatedKeys[nextPosition], nextPosition, true);
+            await FlyTo(updatedKeys[nextPosition], nextPosition, true, signalHqLoading: true);
+
             // --- Step 5: Clean Up Resources ---
             deletedPhoto?.Dispose();
             return new DeleteResult(true, false);
@@ -542,11 +544,13 @@ internal partial class PhotoDisplayController
 
         var newPath = Path.Combine(Path.GetDirectoryName(photo.FilePath) ?? "", newFileName);
         var result = await StorageOps.RenameFileOnDisk(photo.FilePath, newPath);
+
         if (result.Success)
         {
             photo.Rename(newPath);
             UpdateFileNameAndDetails();
         }
+
         return result;
     }
 
@@ -556,6 +560,7 @@ internal partial class PhotoDisplayController
     {
         if (_photoList.GetPhoto(_photoSessionState.CurrentPhotoKey) is not { } photo)
             return Task.CompletedTask;
+
         return PhotoClipboard.CopyToClipboardAsync(photo, _photoSessionState.CurrentDisplayLevel);
     }
 

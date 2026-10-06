@@ -1,225 +1,186 @@
-﻿using System;
-using System.Diagnostics;
-using System.IO;
-using FlyPhotos.Infra.Interop;
-using FlyPhotos.Services;
-using Microsoft.UI.Input;
+﻿#nullable enable
+using System;
+using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
+using Windows.UI.Core;
 
 namespace FlyPhotos.UI.Behaviors;
 
 /// <summary>
-/// A custom Grid that exposes the ProtectedCursor property for easy access.
+/// Automatically hides the mouse cursor after a period of inactivity.
+/// Supports two independent modes:
+/// - <see cref="Enabled"/>: user-controlled auto-hide (from settings)
+/// - <see cref="ForceHide"/>: slideshow mode, always hides regardless of <see cref="Enabled"/>
+/// 
+/// Uses Win32 ShowCursor API for reliable cursor hiding in WinUI 3,
+/// since CoreWindow.PointerCursor = null is not available.
 /// </summary>
-public sealed partial class CursorHost : Grid
+internal sealed class MouseAutoHider : IDisposable
 {
-    public InputCursor PublicCursor
-    {
-        get => ProtectedCursor;
-        set => ProtectedCursor = value;
-    }
-}
+    [DllImport("user32.dll")]
+    private static extern int ShowCursor(bool bShow);
 
-/// <summary>
-/// Manages mouse cursor visibility, hiding it after a period of inactivity
-/// and showing it again on any pointer activity.
-/// </summary>
-/// <remarks>
-/// Must be created, used, and disposed on the UI thread. All timers are
-/// <see cref="DispatcherTimer"/>s, so the entire class is single-threaded.
-/// </remarks>
-public partial class MouseAutoHider : IDisposable
-{
-    // The UI element whose cursor is being managed.
-    private readonly CursorHost _host;
-
-    // Triggers when the mouse has been inactive for a set duration.
-    private readonly DispatcherTimer _inActivityTimer;
-    // A short grace period after hiding the cursor, preventing flicker from
-    // the synthetic pointer move that a cursor change can generate.
-    private readonly DispatcherTimer _ignoreActivityTimer;
-
-    // State flags. All accessed only on the UI thread.
-    private bool _isCursorShown = true;
-    private bool _isIgnoringActivity;
-
-    // The pre-loaded invisible cursor resource. May be null if the asset fails to load.
-    private readonly InputCursor _transparentCursor;
-    // The pre-loaded visible cursor resource.
-    private readonly InputCursor _defaultCursor = InputSystemCursor.Create(InputSystemCursorShape.Arrow);
-
-    // Stored handler so it can be unsubscribed in Dispose.
-    private readonly RoutedEventHandler _onHostLoaded;
-
-    // Flag for implementing the IDisposable pattern.
+    private readonly UIElement _target;
+    private readonly DispatcherTimer _hideTimer;
+    private bool _isCursorHidden;
     private bool _disposed;
 
     /// <summary>
-    /// Initializes a new instance of the MouseAutoHider.
+    /// Gets or sets whether the auto-hide feature is enabled based on user settings.
+    /// When true, the cursor hides after the configured delay of inactivity.
     /// </summary>
-    /// <param name="host">The UI element to attach to.</param>
-    /// <param name="enabled">Whether auto-hiding is active from the start.</param>
-    /// <param name="timeout">The duration of inactivity before the cursor is hidden.</param>
-    public MouseAutoHider(CursorHost host, bool enabled, TimeSpan? timeout = null)
+    public bool Enabled
     {
-        _host = host ?? throw new ArgumentNullException(nameof(host));
-
-        var cursorPath = Path.Combine(AppContext.BaseDirectory, "Assets", "transparent.cur");
-        _transparentCursor = Win32CursorMethods.LoadCursor(cursorPath);
-        if (_transparentCursor == null)
-            Debug.WriteLine($"MouseAutoHider: failed to load transparent cursor from '{cursorPath}'. Cursor hiding will be a no-op.");
-
-        _host.PublicCursor = _defaultCursor;
-
-        _inActivityTimer = new DispatcherTimer { Interval = timeout ?? TimeSpan.FromSeconds(1) };
-        _inActivityTimer.Tick += OnInactivityTimeout;
-
-        _ignoreActivityTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _ignoreActivityTimer.Tick += OnIgnoreActivityTimeout;
-
-        _onHostLoaded = (_, _) => ResetInactivityTimer();
-
-        Enabled = enabled;
-    }
-
-    /// <summary>
-    ///     Gets or sets whether auto-hiding is active. When <see langword="false"/>, all pointer
-    ///     event subscriptions and timers are torn down and the cursor is restored.
-    /// </summary>
-    internal bool Enabled
-    {
-        get;
+        get => _enabled;
         set
         {
-            if (field == value) return;
-            field = value;
-            if (value)
+            if (_enabled == value) return;
+            _enabled = value;
+            UpdateTimerState();
+        }
+    }
+    private bool _enabled;
+
+    /// <summary>
+    /// Gets or sets whether the cursor should be forcibly hidden (e.g., during slideshow).
+    /// When true, the cursor is hidden immediately and remains hidden regardless of the
+    /// <see cref="Enabled"/> setting or mouse activity.
+    /// </summary>
+    public bool ForceHide
+    {
+        get => _forceHide;
+        set
+        {
+            if (_forceHide == value) return;
+            _forceHide = value;
+            
+            if (_forceHide)
             {
-                _host.PointerMoved += OnPointerActivity;
-                _host.PointerPressed += OnPointerActivity;
-                _host.PointerReleased += OnPointerActivity;
-                _host.PointerWheelChanged += OnPointerActivity;
-                if (_host.IsLoaded)
-                    ResetInactivityTimer();
-                else
-                    _host.Loaded += _onHostLoaded;
+                // Immediately hide cursor and stop the timer
+                HideCursor();
+                _hideTimer.Stop();
             }
             else
             {
-                _host.PointerMoved -= OnPointerActivity;
-                _host.PointerPressed -= OnPointerActivity;
-                _host.PointerReleased -= OnPointerActivity;
-                _host.PointerWheelChanged -= OnPointerActivity;
-                _host.Loaded -= _onHostLoaded;
-                _inActivityTimer.Stop();
-                _ignoreActivityTimer.Stop();
-                _isIgnoringActivity = false;
-                if (!_isCursorShown)
-                    SetCursorVisible(true);
+                // Show cursor and restart the timer if Enabled is true
+                ShowCursorInternal();
+                UpdateTimerState();
             }
         }
     }
+    private bool _forceHide;
 
     /// <summary>
-    /// Called when the inactivity timer elapses. Hides the cursor and starts the grace period.
+    /// Initializes a new instance of the <see cref="MouseAutoHider"/> class.
     /// </summary>
-    private void OnInactivityTimeout(object sender, object e)
+    /// <param name="target">The UI element to track pointer movement on.</param>
+    /// <param name="enabled">Whether auto-hide is enabled by default (from settings).</param>
+    /// <param name="hideDelay">The delay before hiding the cursor after inactivity.</param>
+    public MouseAutoHider(UIElement target, bool enabled, TimeSpan hideDelay)
     {
-        _inActivityTimer.Stop();
-        if (!_isCursorShown) return;
+        _target = target ?? throw new ArgumentNullException(nameof(target));
+        _enabled = enabled;
 
-        // Raise the ignore flag BEFORE swapping the cursor. The swap makes WinUI
-        // raise a synthetic PointerMoved; setting the flag first guarantees that
-        // move is swallowed whether it's delivered synchronously (re-entrant) or
-        // queued — otherwise it re-shows the cursor the instant we hide it.
-        _isIgnoringActivity = true;
-        _ignoreActivityTimer.Start();
-        SetCursorVisible(false);
+        _hideTimer = new DispatcherTimer { Interval = hideDelay };
+        _hideTimer.Tick += HideTimer_Tick;
+
+        _target.PointerMoved += Target_PointerMoved;
+        _target.PointerEntered += Target_PointerEntered;
+
+        // Start the timer if enabled
+        UpdateTimerState();
     }
 
-    /// <summary>
-    /// Called on any pointer activity. Makes the cursor visible and resets the inactivity timer.
-    /// </summary>
-    private void OnPointerActivity(object sender, PointerRoutedEventArgs e)
+    private void Target_PointerMoved(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (_isIgnoringActivity) return; // Do nothing if we're in the grace period.
-
-        if (!_isCursorShown)
-            SetCursorVisible(true);
-
-        ResetInactivityTimer();
+        if (_forceHide) return; // Ignore mouse movement when forced to hide
+        
+        ShowCursorInternal();
+        ResetTimer();
     }
 
-    /// <summary>
-    /// Called when the grace period timer elapses. Resumes normal pointer activity tracking.
-    /// </summary>
-    private void OnIgnoreActivityTimeout(object sender, object e)
+    private void Target_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        _ignoreActivityTimer.Stop();
-        _isIgnoringActivity = false;
+        if (_forceHide) return; // Ignore mouse movement when forced to hide
+        
+        ShowCursorInternal();
+        ResetTimer();
     }
 
-    /// <summary>
-    /// Sets the cursor to be either the standard arrow (visible) or a transparent cursor (hidden).
-    /// </summary>
-    private void SetCursorVisible(bool visible)
+    private void HideTimer_Tick(object? sender, object e)
     {
-        if (visible)
+        if (_forceHide) return; // Should not happen, but safety check
+        
+        HideCursor();
+        _hideTimer.Stop(); // Stop the timer after hiding
+    }
+
+    private void ResetTimer()
+    {
+        if (!Enabled || _forceHide) return;
+        
+        _hideTimer.Stop();
+        _hideTimer.Start();
+    }
+
+    private void UpdateTimerState()
+    {
+        if (_forceHide)
         {
-            _host.PublicCursor = _defaultCursor;
-            _isCursorShown = true;
+            _hideTimer.Stop();
+            return;
+        }
+
+        if (Enabled)
+        {
+            // Show cursor and start timer
+            ShowCursorInternal();
+            _hideTimer.Start();
         }
         else
         {
-            // If the transparent cursor failed to load, leave the default cursor in place
-            // rather than assigning null (which would show the default cursor anyway).
-            if (_transparentCursor == null) return;
-            _host.PublicCursor = _transparentCursor;
-            _isCursorShown = false;
+            // Stop timer and show cursor
+            _hideTimer.Stop();
+            ShowCursorInternal();
         }
     }
 
-    /// <summary>
-    /// Helper method to restart the inactivity timer countdown.
-    /// </summary>
-    private void ResetInactivityTimer()
+    private void HideCursor()
     {
-        _inActivityTimer.Stop();
-        _inActivityTimer.Start();
+        if (_isCursorHidden) return;
+        
+        // ShowCursor returns the current counter. We call it with FALSE to decrement.
+        // Keep calling until the counter is negative (cursor hidden).
+        while (ShowCursor(false) >= 0) { }
+        
+        _isCursorHidden = true;
+    }
+
+    private void ShowCursorInternal()
+    {
+        if (!_isCursorHidden) return;
+        
+        // ShowCursor returns the current counter. We call it with TRUE to increment.
+        // Keep calling until the counter is non-negative (cursor visible).
+        while (ShowCursor(true) < 0) { }
+        
+        _isCursorHidden = false;
     }
 
     /// <summary>
-    /// Cleans up resources by stopping timers and unsubscribing from events.
-    /// Must be called on the UI thread.
+    /// Releases all resources and ensures the cursor is visible.
     /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
 
-        // Unsubscribe timer handlers and stop timers.
-        _inActivityTimer.Tick -= OnInactivityTimeout;
-        _ignoreActivityTimer.Tick -= OnIgnoreActivityTimeout;
-        _inActivityTimer.Stop();
-        _ignoreActivityTimer.Stop();
+        _hideTimer.Stop();
+        _hideTimer.Tick -= HideTimer_Tick;
+        _target.PointerMoved -= Target_PointerMoved;
+        _target.PointerEntered -= Target_PointerEntered;
 
-        // Unsubscribe from host pointer events.
-        _host.PointerMoved -= OnPointerActivity;
-        _host.PointerPressed -= OnPointerActivity;
-        _host.PointerReleased -= OnPointerActivity;
-        _host.PointerWheelChanged -= OnPointerActivity;
-        _host.Loaded -= _onHostLoaded;
-
-        // Detach our cursor from the host BEFORE disposing the cursor resources,
-        // so the host never holds a disposed InputCursor. null restores the
-        // default (visible) cursor, so no separate "show" step is needed.
-        _host.PublicCursor = null;
-
-        _transparentCursor?.Dispose();
-        _defaultCursor?.Dispose();
-
-        GC.SuppressFinalize(this);
+        // Ensure cursor is visible when disposing
+        ShowCursorInternal();
     }
 }
