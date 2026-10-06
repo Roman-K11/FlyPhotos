@@ -321,7 +321,6 @@
                     <ToggleButton
                         x:Name="ButtonSlideshow"
                         Width="Auto"
-                        Click="ButtonSlideshow_Click"
                         Content="&#xE769;"
                         FontFamily="{StaticResource FluentIcons}"
                         FontSize="16">
