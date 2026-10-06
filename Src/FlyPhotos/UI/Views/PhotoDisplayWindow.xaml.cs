@@ -236,6 +236,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.CloseApp] = HandleCloseOrExitFullScreen,
             [CommandId.FullScreen] = Act(() => _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose)),
             [CommandId.MaximizeRestore] = Act(ToggleMaximizeRestore),
+            [CommandId.ToggleSlideshow] = Act(ToggleSlideshow),
+            [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
             [CommandId.NextPhoto] = () => _photoController.Fly(NavDirection.Next),
@@ -390,6 +392,23 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             _windFullScreenManager.Restore(ButtonFullScreenClose);
         else
             _windFullScreenManager.Maximize();
+    }
+
+    // --- Slideshow stubs (implementation in Stage 3) ---
+
+    private void ToggleSlideshow()
+    {
+        // TODO: Stage 3 — integrate SlideshowEngine
+    }
+
+    private void ToggleSlideshowPause()
+    {
+        // TODO: Stage 3 — integrate SlideshowEngine
+    }
+
+    private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleSlideshow();
     }
 
     /// <summary>

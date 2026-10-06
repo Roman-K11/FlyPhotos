@@ -315,13 +315,12 @@
                                 Placement="Right" />
                         </ToolTipService.ToolTip>
                     </ToggleButton>
-                    <!-- Slideshow toggle button. Uses local resource overrides to suppress the
-                        accent-colored "checked" background, so it visually matches the other
-                        toolbar buttons while still behaving as a ToggleButton. -->
+                    <!-- Slideshow toggle button. Play icon by default. -->
                     <ToggleButton
                         x:Name="ButtonSlideshow"
                         Width="Auto"
-                        Content="&#xE769;"
+                        Click="ButtonSlideshow_Click"
+                        Content="&#xE768;"
                         FontFamily="{StaticResource FluentIcons}"
                         FontSize="16">
                         <ToggleButton.Resources>

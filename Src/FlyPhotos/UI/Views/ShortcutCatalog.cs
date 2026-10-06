@@ -449,7 +449,7 @@ internal static class ShortcutCatalog
             Row(CommandId.PhotoInfoPanel, "\uE946", None, K(VirtualKey.I)),
             Row(CommandId.CloseApp, "\uE8BB", Reserved, K(VirtualKey.Escape)),
             Row(CommandId.MinimizeWindow, "\uE921", Suppress, K(VirtualKey.M, ctrl: true)),
-            Row(CommandId.ToggleSlideshow, "\uE769", None, K(VirtualKey.F5)),
+            Row(CommandId.ToggleSlideshow, "\uE768", None, K(VirtualKey.F5)),
             Row(CommandId.SlideshowPause, "\uE769", None, K(VirtualKey.Space))  
         ]),
 
