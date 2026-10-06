@@ -201,6 +201,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
         _ctrlDragWindowMover.IsOnBackground = pos => !_canvasController.IsPressedOnImage(pos.AdjustForDpi(D2dCanvas));
         _windFullScreenManager.FullScreenToggled += WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;
         InitCommands();
     }
 
@@ -339,6 +341,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.KeyUp -= HandleKeyUp;
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted -= OnWindowTransitionCompleted;
 
         _canvasController.Dispose();
         _thumbNailController.Dispose();
@@ -357,6 +361,27 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         _windPlacementManager.PauseTracking = isFullScreen;
         _captionButtonFader.IsFullScreen = isFullScreen;
+    }
+
+    /// <summary>
+    /// Hides the canvas immediately before a window state transition
+    /// (Maximize, Restore, FullScreen, Minimize) to prevent rendering artifacts
+    /// such as layout lag, misalignment, or viewport jumps during the transition.
+    /// Uses Opacity instead of Visibility to avoid triggering a full layout pass.
+    /// </summary>
+    private void OnWindowTransitionStarted()
+    {
+        D2dCanvas.Opacity = 0;
+    }
+
+    /// <summary>
+    /// Restores the DirectX canvas visibility after the window state transition
+    /// has fully settled. Called via DispatcherQueue to ensure WinUI 3 and DWM
+    /// have completed their layout and presenter swap operations.
+    /// </summary>
+    private void OnWindowTransitionCompleted()
+    {
+        D2dCanvas.Opacity = 1;
     }
 
     private void ToggleMaximizeRestore()
