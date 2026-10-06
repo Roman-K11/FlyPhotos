@@ -181,14 +181,16 @@ internal partial class PhotoDisplayController
     private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching)
     {
         if (_photoList.GetPhoto(key) is not { } photo) return;
-
+        
+        // Стандартная логика: показываем лучшее доступное. 
+        // Когда HQ загрузится в фоне, сработает событие OnHqReady и обновит изображение автоматически.
         if (_cache.IsHqLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Hq);
         else if (_cache.IsPreviewLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Preview);
         else
             await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
-
+            
         _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
     }
 
@@ -210,17 +212,29 @@ internal partial class PhotoDisplayController
 
     // --- Navigation ---
 
-    public async Task Fly(NavDirection direction)
+    public async Task Fly(NavDirection direction, bool wrapAround = false)
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        // A list that can't be navigated must never open a burst: the HQ worker parks on
-        // IsContinuousKeyPress, and only a Brake() would unwind it.
+
         Interlocked.Increment(ref _keyPressCounter);
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
-        if (currentPosition < 0) return; // TODO Should not happen if state is consistent
+        if (currentPosition < 0) return;
+        
         int newPosition = currentPosition + (direction == NavDirection.Next ? 1 : -1);
-        if (newPosition < 0 || newPosition >= keys.Count) return;
+        
+        // Looping only for slideshow mode (called from SlideshowEngine)
+        if (wrapAround)
+        {
+            if (newPosition >= keys.Count) newPosition = 0;
+            else if (newPosition < 0) newPosition = keys.Count - 1;
+        }
+        else
+        {
+            // Regular navigation: stop at boundaries
+            if (newPosition < 0 || newPosition >= keys.Count) return;
+        }
+        
         int newKey = keys[newPosition];
         await FlyTo(newKey, newPosition, false);
     }
@@ -243,9 +257,13 @@ internal partial class PhotoDisplayController
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
+        
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
+        
+        // Bound the position to the list limits (no looping for manual switching)
         int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
+        
         await FlyTo(keys[newPosition], newPosition, true);
     }
 

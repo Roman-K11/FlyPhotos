@@ -119,8 +119,9 @@ internal sealed class SlideshowEngine : IDisposable
 
         try
         {
-            // Navigate to the next photo. PhotoDisplayController handles looping internally.
-            await _photoController.Fly(NavDirection.Next);
+            // Switch to the next photo with looping.
+            // The HQ version will load and display automatically via the existing OnHqReady mechanism.
+            await _photoController.Fly(NavDirection.Next, wrapAround: true);
 
             // Restart the timer for the next slide.
             _slideTimer.Start();

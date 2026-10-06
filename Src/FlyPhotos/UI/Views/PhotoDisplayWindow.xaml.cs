@@ -453,7 +453,23 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         if (!_wasFullScreenBeforeSlideshow)
         {
             _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+            // Wait for the transition to complete before starting the slideshow
+            // This ensures the canvas is properly sized for full-screen
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                await Task.Delay(100); // Give WinUI time to complete the transition
+                StartSlideshowEngine();
+            });
         }
+        else
+        {
+            StartSlideshowEngine();
+        }
+    }
+
+    private void StartSlideshowEngine()
+    {
+        if (_slideshowEngine == null) return;
 
         // Enable slideshow rendering: black background, no checkered pattern.
         _canvasController.SetSlideshowMode(true);
@@ -742,7 +758,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private async void Thumbnail_Clicked(int shiftIndex)
     {
         await _photoController.FlyBy(shiftIndex);
-        // Reset the slideshow timer so the user gets the full delay after manual navigation.
         _slideshowEngine?.ResetTimer();
     }
 
@@ -860,13 +875,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
             case PointerUpdateKind.LeftButtonReleased:
                 if (Environment.TickCount64 - _lastDoubleTappedAt < Win32Methods.GetDoubleClickTime()) break;
-                // Slideshow active: any left-click outside the image exits the slideshow.
-                if (_slideshowEngine is { IsActive: true } &&
-                    !_canvasController.IsPressedOnImage(dpiAdjustedPosition))
+                
+                // Slideshow active: ANY left-click outside the thumbnail panel stops the slideshow
+                if (_slideshowEngine is { IsActive: true })
                 {
                     StopSlideshow();
                     break;
                 }
+                
+                // Normal behavior when slideshow is not active
                 if (currentPoint.Position.Y < AppTitlebar.ActualHeight ||
                     _canvasController.IsPressedOnImage(dpiAdjustedPosition)) break;
                 switch (AppConfig.Settings.ClickOutsideBehavior)
