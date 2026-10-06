@@ -152,6 +152,7 @@ internal sealed class WindowFullScreenManager
     /// </param>
     internal void ToggleFullScreen(UIElement? exitFullScreenButton = null)
     {
+        // 1. Signal UI to hide the canvas BEFORE the presenter changes to prevent artifacts.
         TransitionStarted?.Invoke();
 
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
@@ -176,7 +177,8 @@ internal sealed class WindowFullScreenManager
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
             RestoreWindowGeometry();
         }
-        
+
+        // 2. Signal UI to show the canvas AFTER the layout has settled.
         ScheduleTransitionCompletion();
     }
 
