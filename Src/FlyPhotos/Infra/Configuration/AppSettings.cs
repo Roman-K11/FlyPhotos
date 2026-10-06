@@ -85,7 +85,20 @@ public class AppSettings
 
     public string WindowState { get; set; } = "";
     public bool AllowMultiInstance { get; set; } = false;
+
+    /// <summary>
+    /// When true, opening a new file while the app is already running reuses the existing window
+    /// instead of creating a new one. This enables single-instance behavior for file associations.
+    /// </summary>
+    public bool ReuseExistingWindow { get; set; } = true;
+
     public bool StickyZoomLevels { get; set; } = true;
+
+    /// <summary>
+    /// Delay in seconds between slides during slideshow mode.
+    /// Valid values: 3, 5, 10, 15, 30. Default is 3.
+    /// </summary>
+    public int SlideshowDelaySeconds { get; set; } = 3;
 
     // String serialization for elements is handled by [JsonConverter] on the RawDecoder type,
     // since property-level JsonStringEnumConverter<T> does not apply to collection elements.

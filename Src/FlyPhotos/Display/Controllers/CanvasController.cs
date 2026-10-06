@@ -66,7 +66,10 @@ internal partial class CanvasController : ICanvasController
     // Treated as animating so Draw uses mip-based quality. Cleared 700 ms after the last tick.
     private bool _continuousZoomActive;
     private CancellationTokenSource _continuousZoomCts;
-
+    // Slideshow mode: when true, the canvas clears to black and disables the checkered background
+    // for transparent images, matching Picasa/Windows Photos slideshow behavior.
+    private bool _isSlideshowMode;
+    private CanvasImageBrush? _savedCheckeredBrush;
     private int _latestSetSourceOperationId;
 
     // UI-owned orchestration fields — touched inside SetSource / InstallRenderer, and _imageSize also in
@@ -470,6 +473,10 @@ internal partial class CanvasController : ICanvasController
         // Runs on the W2D thread.
         _checkeredBrush?.Dispose();
         _checkeredBrush = null;
+        // If we're in slideshow mode, the saved brush is also device-bound and must be dropped.
+        // It will be recreated lazily when slideshow mode ends.
+        _savedCheckeredBrush?.Dispose();
+        _savedCheckeredBrush = null;
         _currentRenderer?.HandleScalingMethodChange();
     }
 
@@ -506,7 +513,8 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private void D2dCanvas_Draw(ICanvasAnimatedControl sender, CanvasAnimatedDrawEventArgs args)
     {
-        args.DrawingSession.Clear(Colors.Transparent);
+        // In slideshow mode, clear to black for proper background; otherwise transparent.
+        args.DrawingSession.Clear(_isSlideshowMode ? Colors.Black : Colors.Transparent);
 
         var renderer = _currentRenderer;
         if (renderer == null) return;
@@ -571,6 +579,48 @@ internal partial class CanvasController : ICanvasController
 
     // --- Settings ---
 
+    /// <summary>
+    /// Enables or disables slideshow rendering mode. When enabled:
+    /// - Canvas clears to black instead of transparent (proper background for slideshow).
+    /// - Checkered background for transparent images is temporarily disabled.
+    /// The previous checkered brush is saved and restored when slideshow mode ends.
+    /// Safe to call multiple times; idempotent.
+    /// </summary>
+    public void SetSlideshowMode(bool active)
+    {
+        _pump.Enqueue(() =>
+        {
+            if (_isSlideshowMode == active) return; // Already in desired state
+            _isSlideshowMode = active;
+
+            if (active)
+            {
+                // Save current checkered brush and disable it for slideshow
+                _savedCheckeredBrush = _checkeredBrush;
+                _checkeredBrush = null;
+                if (_currentRenderer != null)
+                    _currentRenderer.CheckeredBrush = null;
+            }
+            else
+            {
+                // Restore checkered brush from saved state
+                _checkeredBrush = _savedCheckeredBrush;
+                _savedCheckeredBrush = null;
+                // The renderer will pick up the restored brush on next InstallRenderer,
+                // or we can force it now if a renderer is active
+                if (_currentRenderer != null && _checkeredBrush != null)
+                    _currentRenderer.CheckeredBrush = _checkeredBrush;
+            }
+
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Returns whether the canvas is currently in slideshow rendering mode.
+    /// </summary>
+    public bool IsSlideshowMode => _isSlideshowMode;    
+    
     public void HandleCheckeredBackgroundChange() => _pump.Wake(); // wake the canvas; Draw() reads the setting live
 
     public void HandleImageScalingQualityChange() => _pump.Enqueue(() => _currentRenderer?.HandleScalingMethodChange());

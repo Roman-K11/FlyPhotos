@@ -80,6 +80,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private bool _loadingStarted;
     private bool _isClosing;
+    // Slideshow state: saved checkered background setting to restore on exit
+    private bool _checkeredBackgroundBeforeSlideshow;
 
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
@@ -201,6 +203,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
         _ctrlDragWindowMover.IsOnBackground = pos => !_canvasController.IsPressedOnImage(pos.AdjustForDpi(D2dCanvas));
         _windFullScreenManager.FullScreenToggled += WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;
         InitCommands();
     }
 
@@ -234,6 +238,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.CloseApp] = HandleCloseOrExitFullScreen,
             [CommandId.FullScreen] = Act(() => _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose)),
             [CommandId.MaximizeRestore] = Act(ToggleMaximizeRestore),
+            [CommandId.ToggleSlideshow] = Act(ToggleSlideshow),
+            [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
             [CommandId.NextPhoto] = () => _photoController.Fly(NavDirection.Next),
@@ -339,6 +345,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.KeyUp -= HandleKeyUp;
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted -= OnWindowTransitionCompleted;
 
         _canvasController.Dispose();
         _thumbNailController.Dispose();
@@ -359,12 +367,112 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _captionButtonFader.IsFullScreen = isFullScreen;
     }
 
+    /// <summary>
+    /// Hides the canvas immediately before a window state transition
+    /// (Maximize, Restore, FullScreen, Minimize) to prevent rendering artifacts
+    /// such as layout lag, misalignment, or viewport jumps during the transition.
+    /// Uses Opacity instead of Visibility to avoid triggering a full layout pass.
+    /// </summary>
+    private void OnWindowTransitionStarted()
+    {
+        D2dCanvas.Opacity = 0;
+    }
+
+    /// <summary>
+    /// Restores the DirectX canvas visibility after the window state transition
+    /// has fully settled. Called via DispatcherQueue to ensure WinUI 3 and DWM
+    /// have completed their layout and presenter swap operations.
+    /// </summary>
+    private void OnWindowTransitionCompleted()
+    {
+        D2dCanvas.Opacity = 1;
+    }
+
     private void ToggleMaximizeRestore()
     {
         if (_windFullScreenManager.IsMaximizedOrFullScreen)
             _windFullScreenManager.Restore(ButtonFullScreenClose);
         else
             _windFullScreenManager.Maximize();
+    }
+
+    // --- Slideshow stubs (implementation in Stage 3) ---
+
+    /// <summary>
+    /// Toggles slideshow mode on/off. When starting, enters full-screen if not already.
+    /// When stopping, restores the window to the state it was in before the slideshow started.
+    /// Ignored silently when only a single photo is loaded.
+    /// </summary>
+    private void ToggleSlideshow()
+    {
+        // TODO: Stage 3 — integrate SlideshowEngine
+        // For now, just toggle the canvas slideshow mode for testing
+        if (_photoController.IsSinglePhoto()) return;
+
+        var isCurrentlySlideshow = _canvasController.IsSlideshowMode;
+
+        if (!isCurrentlySlideshow)
+        {
+            // Starting slideshow
+            _checkeredBackgroundBeforeSlideshow = AppConfig.Settings.CheckeredBackground;
+
+            // Enter full-screen if not already
+            if (!_windFullScreenManager.IsFullScreen)
+            {
+                _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+            }
+
+            // Enable slideshow rendering (black background, no checkered pattern)
+            _canvasController.SetSlideshowMode(true);
+
+            // Hide button panel
+            BorderButtonPanel.Visibility = Visibility.Collapsed;
+
+            // Update button state
+            ButtonSlideshow.IsChecked = true;
+            ButtonSlideshow.Content = "\uE769"; // Pause icon while active
+        }
+        else
+        {
+            // Stopping slideshow
+            _canvasController.SetSlideshowMode(false);
+
+            // Restore button panel
+            BorderButtonPanel.Visibility = Visibility.Visible;
+
+            // Exit full-screen
+            if (_windFullScreenManager.IsFullScreen)
+            {
+                _windFullScreenManager.Restore(ButtonFullScreenClose);
+            }
+
+            // Update button state
+            ButtonSlideshow.IsChecked = false;
+            ButtonSlideshow.Content = "\uE768"; // Play icon
+        }
+    }
+
+    /// <summary>
+    /// Toggles slideshow pause state. Only effective when slideshow is active.
+    /// Shows/hides the pause indicator in the top-right corner.
+    /// </summary>
+    private void ToggleSlideshowPause()
+    {
+        // TODO: Stage 3 — integrate SlideshowEngine
+        // For now, just toggle the pause indicator for testing
+        if (!_canvasController.IsSlideshowMode) return;
+
+        var isPaused = BorderPauseIndicator.Visibility == Visibility.Visible;
+        BorderPauseIndicator.Visibility = isPaused ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Click handler for the slideshow ToggleButton in the toolbar.
+    /// Delegates to the same logic as the F5 hotkey.
+    /// </summary>
+    private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleSlideshow();
     }
 
     /// <summary>
