@@ -21,7 +21,7 @@
         </Style>
     </Window.Resources>
 
-    <Grid
+    <behaviors:CursorHost
         x:Name="MainLayout"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch"
@@ -30,7 +30,7 @@
         DragOver="MainLayout_DragOver"
         DragLeave="MainLayout_DragLeave"
         Drop="MainLayout_Drop">
-        <Grid.Resources>
+        <behaviors:CursorHost.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>
                     <ResourceDictionary x:Key="Light">
@@ -43,7 +43,7 @@
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
             </ResourceDictionary>
-        </Grid.Resources>
+        </behaviors:CursorHost.Resources>
         <!-- ... остальной код Grid без изменений ... -->
         <!-- Overlay strip to mask the DWM non-client artifact (thin line) visible at the top
             of the screen in FullScreen/Maximized modes. Only shown during slideshow where
@@ -482,5 +482,5 @@
             Foreground="White"
             Visibility="Collapsed" />
 
-    </Grid>
+    </behaviors:CursorHost>
 </Window>

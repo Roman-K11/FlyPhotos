@@ -204,9 +204,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _opacityFader = new OpacityFader([BorderButtonPanel, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
 
-        // Track both MainLayout and D2dCanvas to ensure mouse movement over the image resets the hide timer
+        // Track MainLayout (which is now a CursorHost) to manage cursor auto-hide
         _mouseAutoHider = new MouseAutoHider(
-            new FrameworkElement[] { MainLayout, D2dCanvas },
+            new CursorHost[] { MainLayout },
             AppConfig.Settings.AutoHideMouse,
             TimeSpan.FromSeconds(1));
 
@@ -864,6 +864,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void D2dCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
+        // Report activity to prevent cursor from hiding while interacting with the image
+        _mouseAutoHider.ReportActivity();
         if (!_isDragging) return;
         var pp = e.GetCurrentPoint(D2dCanvas);
         if (!pp.Properties.IsLeftButtonPressed) { _isDragging = false; return; }
