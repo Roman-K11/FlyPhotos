@@ -206,7 +206,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
         // Track both MainLayout and D2dCanvas to ensure mouse movement over the image resets the hide timer
         _mouseAutoHider = new MouseAutoHider(
-            new[] { MainLayout, D2dCanvas },
+            new UIElement[] { MainLayout, D2dCanvas },
             AppConfig.Settings.AutoHideMouse,
             TimeSpan.FromSeconds(1));
 
