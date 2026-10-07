@@ -41,6 +41,17 @@
                 </Style>
             </ResourceDictionary>
         </Grid.Resources>
+        <!-- Overlay strip to mask the DWM non-client artifact (thin line) visible at the top
+            of the screen in FullScreen/Maximized modes. Only shown during slideshow where
+            the black background makes it blend seamlessly. -->
+        <Rectangle
+            x:Name="DwmOverlayStrip"
+            Height="3"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Top"
+            Fill="Black"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
         <Grid
             x:Name="AppTitlebar"
             Height="28"

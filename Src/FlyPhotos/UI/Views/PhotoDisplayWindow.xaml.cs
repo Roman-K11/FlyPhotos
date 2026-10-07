@@ -85,6 +85,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     // Tracks whether the window was in full-screen mode before the slideshow started,
     // so we can restore that state when the slideshow ends.
     private bool _wasFullScreenBeforeSlideshow;
+    // Saved state of the mouse auto-hide setting before slideshow started,
+    // so we can restore it when the slideshow ends.
+    private bool _autoHideMouseBeforeSlideshow;
+    // Saved state of the mouse auto-hide setting before slideshow started,
+    // so we can
     // Slideshow state: saved checkered background setting to restore on exit
     private bool _checkeredBackgroundBeforeSlideshow;
 
@@ -198,7 +203,13 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             () => AppConfig.Settings.SwapMouseFwdBack);
         _opacityFader = new OpacityFader([BorderButtonPanel, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
-        _mouseAutoHider = new MouseAutoHider(MainLayout, AppConfig.Settings.AutoHideMouse, TimeSpan.FromSeconds(1));
+
+        // Track both MainLayout and D2dCanvas to ensure mouse movement over the image resets the hide timer
+        _mouseAutoHider = new MouseAutoHider(
+            new[] { MainLayout, D2dCanvas },
+            AppConfig.Settings.AutoHideMouse,
+            TimeSpan.FromSeconds(1));
+
         _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
         _windFullScreenManager = new WindowFullScreenManager(this);
         _captionButtonFader = new WindowCaptionButtonFader(AppWindow.TitleBar, MainLayout, AppConfig.Settings.AutoHideCaptionButtons, ButtonFullScreenClose);
@@ -481,11 +492,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         ButtonSlideshow.Content = "\uE769"; // Pause icon while active
         ButtonSlideshow.IsChecked = true;
 
-        // Hide the pause indicator (it's only shown when paused).
-        BorderPauseIndicator.Visibility = Visibility.Collapsed;
+        // Hide the zoom percentage indicator — zoom is not meaningful during slideshow.
+        BorderTxtZoom.Visibility = Visibility.Collapsed;
 
-        // Force-hide the cursor during slideshow (regardless of user settings)
-        _mouseAutoHider.ForceHide = true;
+        // Mask the DWM non-client artifact at the top of the screen.
+        DwmOverlayStrip.Visibility = Visibility.Visible;
+
+        // Force-enable cursor auto-hide during slideshow (regardless of user settings).
+        _autoHideMouseBeforeSlideshow = _mouseAutoHider.Enabled;
+        _mouseAutoHider.Enabled = true;
         
         // Start the engine (creates ExecutionStateBlock, starts the timer).
         _slideshowEngine.Start();
@@ -502,8 +517,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Stop the engine (stops the timer, disposes ExecutionStateBlock).
         _slideshowEngine.Stop();
 
-        // Restore cursor visibility based on user settings
-        _mouseAutoHider.ForceHide = false;
+        // Restore the original cursor auto-hide setting.
+        _mouseAutoHider.Enabled = _autoHideMouseBeforeSlideshow;
 
         // Restore the canvas rendering mode (transparent background, checkered pattern).
         _canvasController.SetSlideshowMode(false);
@@ -517,6 +532,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
         // Hide the pause indicator.
         BorderPauseIndicator.Visibility = Visibility.Collapsed;
+        
+        // Restore the zoom indicator visibility so InactivityFader can manage it again.
+        BorderTxtZoom.Visibility = Visibility.Visible;
+
+        // Hide the DWM overlay strip — it's only needed during slideshow.
+        DwmOverlayStrip.Visibility = Visibility.Collapsed;
 
         // Exit full-screen only if we were NOT in full-screen before the slideshow started.
         // This implements the requirement: "Esc returns the window to the state it was in
