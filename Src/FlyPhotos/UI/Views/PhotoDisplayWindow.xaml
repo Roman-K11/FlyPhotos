@@ -10,6 +10,17 @@
     xmlns:win2d="using:Microsoft.Graphics.Canvas.UI.Xaml"
     mc:Ignorable="d">
 
+    <Window.Resources>
+        <Style x:Key="EdgeNavButtonStyle" TargetType="RepeatButton">
+            <Setter Property="Margin" Value="12,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+    </Window.Resources>
+
     <Grid
         x:Name="MainLayout"
         HorizontalAlignment="Stretch"
@@ -31,16 +42,9 @@
                         <SolidColorBrush x:Key="FileNameBackgroundBrush" Color="#44000000" />
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
-                <Style x:Key="EdgeNavButtonStyle" TargetType="RepeatButton">
-                    <Setter Property="Margin" Value="12,0" />
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="VerticalAlignment" Value="Center" />
-                    <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="BorderBrush" Value="Transparent" />
-                    <Setter Property="Opacity" Value="0" />
-                </Style>
             </ResourceDictionary>
         </Grid.Resources>
+        <!-- ... остальной код Grid без изменений ... -->
         <!-- Overlay strip to mask the DWM non-client artifact (thin line) visible at the top
             of the screen in FullScreen/Maximized modes. Only shown during slideshow where
             the black background makes it blend seamlessly. -->

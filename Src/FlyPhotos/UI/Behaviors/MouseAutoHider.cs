@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 
@@ -10,15 +10,13 @@ namespace FlyPhotos.UI.Behaviors;
 
 /// <summary>
 /// Automatically hides the mouse cursor after a period of inactivity.
-/// Supports tracking multiple UI elements (e.g., MainLayout and D2dCanvas) 
-/// to ensure cursor auto-hide works even when Win2D intercepts pointer input.
+/// Uses native WinUI 3 ProtectedCursor API (no external .cur files needed).
+/// Supports multiple targets (e.g., MainLayout and D2dCanvas) to ensure 
+/// cursor auto-hide works even when Win2D intercepts pointer input.
 /// </summary>
 internal sealed class MouseAutoHider : IDisposable
 {
-    [DllImport("user32.dll")]
-    private static extern int ShowCursor(bool bShow);
-
-    private readonly List<UIElement> _targets;
+    private readonly List<FrameworkElement> _targets;
     private readonly DispatcherTimer _hideTimer;
     private bool _isCursorHidden;
     private bool _disposed;
@@ -42,7 +40,7 @@ internal sealed class MouseAutoHider : IDisposable
     /// <summary>
     /// Initializes a new instance for a single UI element (backward compatibility).
     /// </summary>
-    public MouseAutoHider(UIElement target, bool enabled, TimeSpan hideDelay)
+    public MouseAutoHider(FrameworkElement target, bool enabled, TimeSpan hideDelay)
         : this(new[] { target }, enabled, hideDelay)
     {
     }
@@ -52,12 +50,12 @@ internal sealed class MouseAutoHider : IDisposable
     /// Pointer events are tracked on all targets, ensuring cursor auto-hide works
     /// even when some elements (e.g., Win2D CanvasAnimatedControl) intercept pointer input.
     /// </summary>
-    public MouseAutoHider(IEnumerable<UIElement> targets, bool enabled, TimeSpan hideDelay)
+    public MouseAutoHider(IEnumerable<FrameworkElement> targets, bool enabled, TimeSpan hideDelay)
     {
         if (targets == null) throw new ArgumentNullException(nameof(targets));
         _targets = targets.ToList();
-        if (_targets.Count == 0) throw new ArgumentException("At least one target is required.", nameof(targets));
-        
+        if (_targets.Count == 0) throw new ArgumentException("At least one valid FrameworkElement target is required.", nameof(targets));
+
         _enabled = enabled;
         _hideTimer = new DispatcherTimer { Interval = hideDelay };
         _hideTimer.Tick += HideTimer_Tick;
@@ -113,18 +111,23 @@ internal sealed class MouseAutoHider : IDisposable
     private void HideCursor()
     {
         if (_isCursorHidden) return;
-        // ShowCursor returns the current counter. We call it with FALSE to decrement.
-        // Keep calling until the counter is negative (cursor hidden).
-        while (ShowCursor(false) >= 0) { }
+        foreach (var target in _targets)
+        {
+            // Native WinUI 3 API: create a standard arrow cursor and make it invisible.
+            target.ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Arrow);
+            target.ProtectedCursor.Visible = false;
+        }
         _isCursorHidden = true;
     }
 
     private void ShowCursorInternal()
     {
         if (!_isCursorHidden) return;
-        // ShowCursor returns the current counter. We call it with TRUE to increment.
-        // Keep calling until the counter is non-negative (cursor visible).
-        while (ShowCursor(true) < 0) { }
+        foreach (var target in _targets)
+        {
+            // Clearing ProtectedCursor restores the default system cursor.
+            target.ProtectedCursor = null;
+        }
         _isCursorHidden = false;
     }
 
@@ -143,7 +146,6 @@ internal sealed class MouseAutoHider : IDisposable
             target.PointerMoved -= Target_PointerMoved;
             target.PointerEntered -= Target_PointerEntered;
         }
-
         ShowCursorInternal();
     }
 }
