@@ -217,12 +217,20 @@ internal partial class PhotoDisplayController
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
 
-        Interlocked.Increment(ref _keyPressCounter);
+        // Only increment the burst counter for manual navigation.
+        // Slideshow auto-advance (wrapAround: true) is not a user burst,
+        // and leaving the counter to grow would keep _isBursting() true
+        // forever (Brake() is never called from the slideshow timer),
+        // which blocks the HQ worker from decoding the next slide.
+        if (!wrapAround)
+        {
+            Interlocked.Increment(ref _keyPressCounter);
+        }
+
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
-        
         int newPosition = currentPosition + (direction == NavDirection.Next ? 1 : -1);
-        
+
         // Looping only for slideshow mode (called from SlideshowEngine)
         if (wrapAround)
         {
@@ -234,9 +242,11 @@ internal partial class PhotoDisplayController
             // Regular navigation: stop at boundaries
             if (newPosition < 0 || newPosition >= keys.Count) return;
         }
-        
+
         int newKey = keys[newPosition];
-        await FlyTo(newKey, newPosition, false);
+        // For slideshow (wrapAround), explicitly signal the HQ worker to wake up
+        // and decode the next slide. Manual navigation relies on Brake() to do this.
+        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround);
     }
 
     public async Task FlyToFirst()

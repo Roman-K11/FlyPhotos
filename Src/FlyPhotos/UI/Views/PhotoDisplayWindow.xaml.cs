@@ -470,20 +470,25 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private void StartSlideshowEngine()
     {
         if (_slideshowEngine == null) return;
-
+        
         // Enable slideshow rendering: black background, no checkered pattern.
         _canvasController.SetSlideshowMode(true);
-
+        
         // Hide the toolbar (button panel) for the slideshow experience.
         BorderButtonPanel.Visibility = Visibility.Collapsed;
-
+        
+        // Hide the zoom-percentage badge; the slideshow is distraction-free.
+        // InactivityFader will take over again once the slideshow ends and
+        // the next zoom change is reported.
+        BorderTxtZoom.Visibility = Visibility.Collapsed;
+        
         // Update the button icon to indicate active slideshow.
         ButtonSlideshow.Content = "\uE769"; // Pause icon while active
         ButtonSlideshow.IsChecked = true;
-
+        
         // Hide the pause indicator (it's only shown when paused).
         BorderPauseIndicator.Visibility = Visibility.Collapsed;
-
+        
         // Start the engine (creates ExecutionStateBlock, starts the timer).
         _slideshowEngine.Start();
     }
@@ -1464,7 +1469,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void CanvasController_OnZoomChanged(int zoomPercent)
     {
-        if (AppConfig.Settings.ShowZoomPercent)
+        // Suppress the zoom-percentage badge during slideshow: the slideshow
+        // experience is meant to be distraction-free, and the badge would flash
+        // on every slide transition as the view refits.
+        if (AppConfig.Settings.ShowZoomPercent && !(_slideshowEngine?.IsActive ?? false))
         {
             TxtZoom.Text = $"{zoomPercent}%";
             _inactivityFader.ReportActivity();
