@@ -88,11 +88,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     // Saved state of the mouse auto-hide setting before slideshow started,
     // so we can restore it when the slideshow ends.
     private bool _autoHideMouseBeforeSlideshow;
-    // Saved state of the mouse auto-hide setting before slideshow started,
-    // so we can
-    // Slideshow state: saved checkered background setting to restore on exit
-    private bool _checkeredBackgroundBeforeSlideshow;
-
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
     private int _horizontalDeltaAccumulator;
@@ -204,10 +199,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _opacityFader = new OpacityFader([BorderButtonPanel, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
 
-        // Track MainLayout (which is now a CursorHost) to manage cursor auto-hide
+        // Track MainLayout for general mouse movement. 
+        // D2dCanvas events are handled manually via ReportActivity() below.
         _mouseAutoHider = new MouseAutoHider(
-            new CursorHost[] { MainLayout },
-            AppConfig.Settings.AutoHideMouse,
+            MainLayout, 
+            AppConfig.Settings.AutoHideMouse, 
             TimeSpan.FromSeconds(1));
 
         _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);

@@ -37,6 +37,7 @@ public sealed class MouseAutoHider : IDisposable
     private bool _isCursorHidden;
     private bool _disposed;
     private bool _enabled;
+    private bool _forceHide;
 
     // The pre-loaded invisible cursor resource.
     private readonly InputCursor? _transparentCursor;
@@ -54,6 +55,31 @@ public sealed class MouseAutoHider : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets or sets whether the cursor should be forcibly hidden (e.g., during slideshow).
+    /// When true, the cursor is hidden immediately and remains hidden regardless of
+    /// the <see cref="Enabled"/> setting or mouse activity.
+    /// </summary>
+    public bool ForceHide
+    {
+        get => _forceHide;
+        set
+        {
+            if (_forceHide == value) return;
+            _forceHide = value;
+
+            if (_forceHide)
+            {
+                HideCursor();
+                _hideTimer.Stop();
+            }
+            else
+            {
+                ShowCursorInternal();
+                UpdateTimerState();
+            }
+        }
+    }   
     public MouseAutoHider(CursorHost target, bool enabled, TimeSpan hideDelay)
         : this(new[] { target }, enabled, hideDelay)
     {
@@ -162,5 +188,15 @@ public sealed class MouseAutoHider : IDisposable
         
         _transparentCursor?.Dispose();
         _defaultCursor?.Dispose();
+    }
+    /// <summary>
+    /// Manually reports user activity to reset the auto-hide timer and show the cursor.
+    /// Used for elements like Win2D Canvas that intercept pointer events and don't bubble them up.
+    /// </summary>
+    public void ReportActivity()
+    {
+        if (_forceHide) return;
+        ShowCursorInternal();
+        ResetTimer();
     }
 }
