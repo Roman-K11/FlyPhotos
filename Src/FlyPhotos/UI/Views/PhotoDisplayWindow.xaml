@@ -41,6 +41,16 @@
                 </Style>
             </ResourceDictionary>
         </behaviors:CursorHost.Resources>
+        <!-- Black strip that masks the 1px DWM / canvas-margin artifact visible
+        along the top edge in Maximized, Windowed (when snapped to top) and
+        FullScreen. Placed first so it sits at the bottom of the Z-order and
+        is covered by the canvas and all overlays. -->
+        <Rectangle
+            Height="3"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Top"
+            Fill="Black"
+            IsHitTestVisible="False" />
         <Grid
             x:Name="AppTitlebar"
             Height="28"

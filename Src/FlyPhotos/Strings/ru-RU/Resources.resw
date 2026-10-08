@@ -1225,4 +1225,19 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Сворачивает приложение в панель задач из любого режима</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Вкл/Выкл слайд-шоу</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Пауза слайд-шоу</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Запуск или остановка слайд-шоу</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Приостановить или возобновить текущее слайд-шоу</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Слайд-шоу</value>
+  </data>
 </root>
