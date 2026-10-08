@@ -324,18 +324,26 @@ internal partial class CanvasController : ICanvasController
                 && ctx.IsNewPhoto
                 && oldRenderer != null)
             {
+                IRenderer actualOldRenderer = oldRenderer;
+
                 // If there's an active crossfade (e.g. from rapid navigation), interrupt it.
+                // InterruptAndGetIncoming safely disposes the old outgoing renderer and returns 
+                // the old incoming renderer to be used as the new outgoing renderer, preventing crashes.
                 if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
                 {
-                    _crossfadeAnimator.Interrupt();
+                    actualOldRenderer = _crossfadeAnimator.InterruptAndGetIncoming();
+                    _crossfadeAnimator.Dispose();
+                    _crossfadeAnimator = null;
                 }
 
-                // Start new crossfade: outgoing = old renderer, incoming = new renderer.
+                // Start new crossfade, passing the CURRENT view state to lock the outgoing photo's geometry.
                 _crossfadeAnimator = new CrossfadeAnimator(
-                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(400));
+                    actualOldRenderer, 
+                    newRenderer, 
+                    TimeSpan.FromMilliseconds(400),
+                    _canvasViewState); // Snapshot of current state before it changes
 
-                // Don't replace _currentRenderer yet — crossfade will handle it on completion.
-                // But we DO need to update view state for the new photo (fit-to-screen in slideshow).
+                // Update view state for the new photo (fit-to-screen in slideshow).
                 _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                     ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
 
