@@ -340,7 +340,7 @@ internal partial class CanvasController : ICanvasController
                 _crossfadeAnimator = new CrossfadeAnimator(
                     actualOldRenderer, 
                     newRenderer, 
-                    TimeSpan.FromMilliseconds(600),
+                    TimeSpan.FromMilliseconds(700),
                     _canvasViewState); // Snapshot of current state before it changes
 
                 // Update view state for the new photo (fit-to-screen in slideshow).
@@ -688,7 +688,8 @@ internal partial class CanvasController : ICanvasController
 
     /// <summary>
     /// Safely interrupts an active crossfade animation if one is running.
-    /// Used when manual navigation occurs to prevent race conditions and crashes.
+    /// Used when manual navigation occurs during a slideshow transition to prevent 
+    /// race conditions and COM object lifetime crashes (Use-After-Free).
     /// </summary>
     public void InterruptCrossfade()
     {
@@ -700,6 +701,10 @@ internal partial class CanvasController : ICanvasController
                 _currentRenderer = _crossfadeAnimator.Complete();
                 _crossfadeAnimator.Dispose();
                 _crossfadeAnimator = null;
+                
+                // Force an immediate redraw of the new current renderer to prevent visual glitches
+                // before the next SetSource action is processed.
+                RequestInvalidate();
             }
         });
     }
