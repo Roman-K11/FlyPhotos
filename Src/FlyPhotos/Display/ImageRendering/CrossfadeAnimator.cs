@@ -62,7 +62,7 @@ internal sealed class CrossfadeAnimator : IDisposable
     }
 
     public void Draw(CanvasDrawingSession session, CanvasViewState currentViewState, 
-                     CanvasImageInterpolation quality, bool isAnimating)
+                    CanvasImageInterpolation quality, bool isAnimating)
     {
         if (_isDisposed) return;
 
@@ -70,9 +70,14 @@ internal sealed class CrossfadeAnimator : IDisposable
         var outgoingOpacity = 1.0f - progress;
         var incomingOpacity = progress;
 
-        // Draw outgoing using its ORIGINAL captured view state to prevent stretching
+        // Save the current transformation matrix (it belongs to the incoming/new frame)
+        var savedTransform = session.Transform;
+
+        // 1. Draw the outgoing frame using its ORIGINAL captured matrix
         if (outgoingOpacity > 0.01f)
         {
+            session.Transform = _outgoingMat;
+            
             var outgoingViewState = new CanvasViewState
             {
                 ImageRect = _outgoingImageRect,
@@ -81,15 +86,21 @@ internal sealed class CrossfadeAnimator : IDisposable
                 Scale = _outgoingScale,
                 ImagePos = _outgoingImagePos,
                 Rotation = _outgoingRotation,
-                SnapTranslation = false // Disable pixel snapping during animation for smoothness
+                SnapTranslation = false // Disable pixel grid snapping for smooth animation
             };
             _outgoingRenderer.Draw(session, outgoingViewState, quality, isAnimating, outgoingOpacity);
         }
 
-        // Draw incoming using the current (new) view state
+        // 2. Draw the incoming frame using the current (new) matrix
         if (incomingOpacity > 0.01f)
         {
+            session.Transform = savedTransform; // Restore the incoming frame matrix
             _incomingRenderer.Draw(session, currentViewState, quality, isAnimating, incomingOpacity);
+        }
+        else
+        {
+            // Ensure matrix restoration even if incoming frame alpha is 0
+            session.Transform = savedTransform;
         }
     }
 

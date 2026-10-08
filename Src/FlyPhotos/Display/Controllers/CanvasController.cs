@@ -340,7 +340,7 @@ internal partial class CanvasController : ICanvasController
                 _crossfadeAnimator = new CrossfadeAnimator(
                     actualOldRenderer, 
                     newRenderer, 
-                    TimeSpan.FromMilliseconds(400),
+                    TimeSpan.FromMilliseconds(600),
                     _canvasViewState); // Snapshot of current state before it changes
 
                 // Update view state for the new photo (fit-to-screen in slideshow).
@@ -683,6 +683,24 @@ internal partial class CanvasController : ICanvasController
             }
 
             RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Safely interrupts an active crossfade animation if one is running.
+    /// Used when manual navigation occurs to prevent race conditions and crashes.
+    /// </summary>
+    public void InterruptCrossfade()
+    {
+        _pump.Enqueue(() =>
+        {
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                // Complete the crossfade immediately: disposes outgoing, promotes incoming to current.
+                _currentRenderer = _crossfadeAnimator.Complete();
+                _crossfadeAnimator.Dispose();
+                _crossfadeAnimator = null;
+            }
         });
     }
 
