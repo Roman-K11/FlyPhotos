@@ -181,14 +181,14 @@ internal partial class PhotoDisplayController
     private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false)
     {
         if (_photoList.GetPhoto(key) is not { } photo) return;
-
+        
         if (_cache.IsHqLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Hq, useCrossfade);
         else if (_cache.IsPreviewLoaded(key))
             await SetSourceAsync(photo, DisplayLevel.Preview, useCrossfade);
         else
             await SetSourceAsync(photo, DisplayLevel.PlaceHolder, useCrossfade);
-
+            
         _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
     }
 
