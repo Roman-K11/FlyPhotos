@@ -1225,4 +1225,19 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimiza la aplicación a la barra de tareas desde cualquier modo</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Alternar presentación</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausar presentación</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Iniciar o detener la presentación</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Pausar o reanudar la presentación actual</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Presentación</value>
+  </data>
 </root>

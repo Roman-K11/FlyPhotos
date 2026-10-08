@@ -1224,4 +1224,19 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>任意のモードからアプリをタスクバーに最小化します</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>スライドショーの切り替え</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>スライドショーの一時停止</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>スライドショーを開始または停止します</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>現在のスライドショーを一時停止または再開します</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>スライドショー</value>
+  </data>
 </root>

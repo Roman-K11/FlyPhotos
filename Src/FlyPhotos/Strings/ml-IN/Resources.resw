@@ -1222,4 +1222,19 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>ഏത് മോഡിൽ നിന്നും ആപ്പ് ടാസ്ക്ബാറിലേക്ക് ചെറുതാക്കുന്നു</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ ടോഗിൾ ചെയ്യുക</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ ആരംഭിക്കുക അല്ലെങ്കിൽ നിർത്തുക</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>നിലവിലെ സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ</value>
+  </data>
 </root>

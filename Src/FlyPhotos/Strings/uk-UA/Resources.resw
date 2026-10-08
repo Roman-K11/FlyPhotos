@@ -1225,4 +1225,19 @@ High Quality Cubic – Масштабування найвищої якості 
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Згортає програму на панель завдань з будь-якого режиму</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Увімк/Вимк слайд-шоу</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Пауза слайд-шоу</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Запуск або зупинка слайд-шоу</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Призупинити або відновити поточне слайд-шоу</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Слайд-шоу</value>
+  </data>
 </root>

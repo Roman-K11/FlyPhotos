@@ -1224,4 +1224,19 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>모든 모드에서 앱을 작업 표시줄로 최소화합니다</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>슬라이드쇼 전환</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>슬라이드쇼 일시 중지</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>슬라이드쇼 시작 또는 중지</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>현재 슬라이드쇼 일시 중지 또는 다시 시작</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>슬라이드쇼</value>
+  </data>
 </root>
