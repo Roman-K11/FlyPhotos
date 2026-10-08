@@ -1239,4 +1239,13 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Diavetítés</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Áttűnési átmenetek engedélyezése</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Sima áttűnés a diák között a diavetítés során</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Diavetítés</value>
+  </data>
 </root>

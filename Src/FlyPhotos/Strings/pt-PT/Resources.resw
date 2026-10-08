@@ -1240,4 +1240,13 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Apresentação de diapositivos</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Ativar transições de fundido cruzado</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Transição suave com fundido entre diapositivos durante a apresentação</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Apresentação de diapositivos</value>
+  </data>
 </root>

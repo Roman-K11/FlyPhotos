@@ -1240,4 +1240,13 @@ High Quality Cubic – Масштабування найвищої якості 
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Слайд-шоу</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Увімкнути переходи з плавним перетіканням</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Плавне перетікання між слайдами під час слайд-шоу</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Слайд-шоу</value>
+  </data>
 </root>

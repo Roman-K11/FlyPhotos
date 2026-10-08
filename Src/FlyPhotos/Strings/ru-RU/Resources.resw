@@ -1240,4 +1240,13 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Слайд-шоу</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Включить плавные переходы</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Плавное затухание между слайдами в режиме слайд-шоу</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Слайд-шоу</value>
+  </data>
 </root>

@@ -1237,4 +1237,13 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>സ്ലൈഡ്ഷോ</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>ക്രോസ്ഫേഡ് ട്രാൻസിഷനുകൾ പ്രവർത്തനക്ഷമമാക്കുക</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ സമയത്ത് സ്ലൈഡുകൾക്കിടയിൽ സുഗമമായി ഫേഡ് ചെയ്യുക</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ</value>
+  </data>
 </root>

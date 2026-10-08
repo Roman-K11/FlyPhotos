@@ -1240,4 +1240,13 @@ High Quality Cubic – 适合照片的最高质量缩放。</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>幻灯片放映</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>启用交叉淡入淡出过渡</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>幻灯片放映期间在幻灯片之间平滑淡入淡出</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>幻灯片放映</value>
+  </data>
 </root>

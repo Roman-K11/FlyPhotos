@@ -1239,4 +1239,13 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>슬라이드쇼</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>크로스페이드 전환 사용</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>슬라이드쇼 중 슬라이드 간 부드럽게 페이드</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>슬라이드쇼</value>
+  </data>
 </root>

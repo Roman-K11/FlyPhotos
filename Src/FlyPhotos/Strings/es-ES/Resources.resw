@@ -1240,4 +1240,13 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Presentación</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Activar transiciones de fundido cruzado</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Fundido suave entre diapositivas durante la presentación</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Presentación</value>
+  </data>
 </root>

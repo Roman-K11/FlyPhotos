@@ -1240,4 +1240,13 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Pokaz slajdów</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Włącz przejścia typu crossfade</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Płynne przenikanie między slajdami podczas pokazu slajdów</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Pokaz slajdów</value>
+  </data>
 </root>

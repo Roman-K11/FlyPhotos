@@ -1240,4 +1240,13 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>عرض الشرائح</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>تمكين انتقالات التلاشي المتقاطع</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>تلاشي سلس بين الشرائح خلال عرض الشرائح</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>عرض الشرائح</value>
+  </data>
 </root>

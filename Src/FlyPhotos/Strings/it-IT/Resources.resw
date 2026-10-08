@@ -1240,4 +1240,13 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Presentazione</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Attiva transizioni in dissolvenza incrociata</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Dissolvenza fluida tra le diapositive durante la presentazione</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
 </root>

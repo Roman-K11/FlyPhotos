@@ -1240,4 +1240,13 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Slideshow</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Enable crossfade transitions</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Smoothly fade between slides during slideshow</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Slideshow</value>
+  </data>
 </root>

@@ -1239,5 +1239,14 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   </data>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Diaesitys</value>
-  </data>s
+  </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Ota käyttöön ristihäivytyssiirtymät</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Häivytä sulavasti kuvien välillä diaesityksen aikana</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Diaesitys</value>
+  </data>
 </root>

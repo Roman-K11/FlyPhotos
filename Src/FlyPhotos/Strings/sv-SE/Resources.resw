@@ -1240,4 +1240,13 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Bildspel</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Aktivera övertoningsövergångar</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Mjuk övertoning mellan bilderna under bildspelet</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Bildspel</value>
+  </data>
 </root>

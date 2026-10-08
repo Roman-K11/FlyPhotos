@@ -1239,4 +1239,13 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>スライドショー</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>クロスフェード遷移を有効にする</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>スライドショー中にスライド間を滑らかにフェードします</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>スライドショー</value>
+  </data>
 </root>

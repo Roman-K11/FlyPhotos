@@ -1240,4 +1240,13 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Diaporama</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Activer les transitions en fondu enchaîné</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Fondu fluide entre les diapositives pendant le diaporama</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Diaporama</value>
+  </data>
 </root>

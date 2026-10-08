@@ -1240,4 +1240,13 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="ButtonSlideshowToolTip" xml:space="preserve">
     <value>Diavoorstelling</value>
   </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Crossfade-overgangen inschakelen</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Vloeiend overvloeien tussen dia's tijdens de diavoorstelling</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Diavoorstelling</value>
+  </data>
 </root>

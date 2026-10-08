@@ -99,6 +99,12 @@ public class AppSettings
     /// Valid values: 3, 5, 10, 15, 30. Default is 3.
     /// </summary>
     public int SlideshowDelaySeconds { get; set; } = 3;
+    
+    /// <summary>
+    /// When true (default), slideshow transitions use a 400 ms crossfade
+    /// between slides. When false, slides switch instantly.
+    /// </summary>
+    public bool EnableCrossfadeTransitions { get; set; } = true;
 
     // String serialization for elements is handled by [JsonConverter] on the RawDecoder type,
     // since property-level JsonStringEnumConverter<T> does not apply to collection elements.
