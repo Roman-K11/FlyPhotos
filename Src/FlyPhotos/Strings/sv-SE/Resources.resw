@@ -1225,4 +1225,19 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimerar appen till aktivitetsfältet från valfritt läge</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Växla bildspel</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausa bildspel</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Starta eller stoppa bildspelet</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Pausa eller återuppta det aktuella bildspelet</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Bildspel</value>
+  </data>
 </root>

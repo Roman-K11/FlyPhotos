@@ -1225,4 +1225,19 @@ High Quality Cubic – Dimensionamento de alta qualidade para fotos.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimiza o aplicativo para a barra de tarefas em qualquer modo</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Alternar apresentação de slides</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausar apresentação de slides</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Iniciar ou parar a apresentação de slides</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Pausar ou retomar a apresentação de slides atual</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Apresentação de slides</value>
+  </data>
 </root>

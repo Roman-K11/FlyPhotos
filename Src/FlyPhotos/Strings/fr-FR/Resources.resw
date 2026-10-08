@@ -1225,4 +1225,19 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Réduit l'application dans la barre des tâches depuis n'importe quel mode</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Activer/désactiver le diaporama</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pause du diaporama</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Démarrer ou arrêter le diaporama</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Suspendre ou reprendre le diaporama en cours</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Diaporama</value>
+  </data>
 </root>

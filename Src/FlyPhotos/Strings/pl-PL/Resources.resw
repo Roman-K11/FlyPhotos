@@ -1225,4 +1225,19 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimalizuje aplikację do paska zadań z każdego trybu</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Przełącz pokaz slajdów</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Wstrzymaj pokaz slajdów</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Uruchom lub zatrzymaj pokaz slajdów</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Wstrzymaj lub wznów bieżący pokaz slajdów</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Pokaz slajdów</value>
+  </data>
 </root>

@@ -1225,4 +1225,19 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>يصغر التطبيق إلى شريط المهام من أي وضع</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>تبديل عرض الشرائح</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>إيقاف عرض الشرائح مؤقتًا</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>بدء أو إيقاف عرض الشرائح</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>إيقاف مؤقت أو استئناف عرض الشرائح الحالي</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>عرض الشرائح</value>
+  </data>
 </root>

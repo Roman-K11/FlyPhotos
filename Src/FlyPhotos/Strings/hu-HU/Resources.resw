@@ -1224,4 +1224,19 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Kis méretbe állítja az alkalmazást bármely módból</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Diavetítés be/ki</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Diavetítés szüneteltetése</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Diavetítés indítása vagy leállítása</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>A jelenlegi diavetítés szüneteltetése vagy folytatása</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Diavetítés</value>
+  </data>
 </root>

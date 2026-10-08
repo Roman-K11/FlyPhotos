@@ -1225,4 +1225,19 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>從任何模式將應用程式最小化到工作列</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>切換幻燈片放映</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>暫停幻燈片放映</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>開始或停止幻燈片放映</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>暫停或繼續目前幻燈片放映</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>幻燈片放映</value>
+  </data>
 </root>

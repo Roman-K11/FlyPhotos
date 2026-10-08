@@ -1225,4 +1225,19 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimizza l'app nella barra delle applicazioni da qualsiasi modalità</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Attiva/disattiva presentazione</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausa presentazione</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Avvia o interrompi la presentazione</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Metti in pausa o riprendi la presentazione corrente</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
 </root>

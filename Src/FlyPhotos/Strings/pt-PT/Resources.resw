@@ -1225,4 +1225,19 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimiza a aplicação para a barra de tarefas em qualquer modo</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Alternar apresentação de diapositivos</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausar apresentação de diapositivos</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Iniciar ou parar a apresentação de diapositivos</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Pausar ou retomar a apresentação de diapositivos atual</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Apresentação de diapositivos</value>
+  </data>
 </root>
