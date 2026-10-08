@@ -8,7 +8,7 @@ namespace FlyPhotos.Display.Controllers;
 
 internal interface ICanvasController : IDisposable
 {
-    Task SetSource(Photo photo, DisplayLevel displayLevel);
+    Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false);
     Task WaitForPanZoomAnimationAsync(int timeoutMs);
 }
 

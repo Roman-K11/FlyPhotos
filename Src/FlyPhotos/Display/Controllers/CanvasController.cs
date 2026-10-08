@@ -131,41 +131,34 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     /// <param name="photo">The Photo object containing image data and metadata.</param>
     /// <param name="displayLevel">The quality level to display (e.g., PlaceHolder, Preview, Hq).</param>
-    public async Task SetSource(Photo photo, DisplayLevel displayLevel)
+    public async Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false)
     {
-        // Read the canvas size on the (UI) calling thread; the install action runs on the W2D thread.
         var canvasSize = _d2dCanvas.GetSize();
-
         var currentOperationId = Interlocked.Increment(ref _latestSetSourceOperationId);
         var isFirstPhotoEver = string.IsNullOrEmpty(_currentPhotoPath);
         var previousPhotoPath = _currentPhotoPath;
         var isNewPhoto = photo.FilePath != _currentPhotoPath;
-
+        
         if (isNewPhoto)
         {
             _currentPhotoPath = photo.FilePath;
             _realImageDisplayedForCurrentPhoto = false;
         }
-
+        
         var isUpgradeFromPlaceholder = !_realImageDisplayedForCurrentPhoto && displayLevel > DisplayLevel.PlaceHolder;
-
         _photoSessionState.CurrentDisplayLevel = displayLevel;
         var displayItem = photo.GetDisplayItemBasedOn(displayLevel);
-
         var size = photo.GetActualSize();
         _imageSize = new Size(size.Item1, size.Item2);
-
-        Debug.WriteLine($"Displaying {photo.FilePath} at level {displayLevel} with size {_imageSize.Width}x{_imageSize.Height}");
-
+        
         if (displayItem == null) return;
-
         if (displayLevel > DisplayLevel.PlaceHolder)
             _realImageDisplayedForCurrentPhoto = true;
 
+        // Передаем флаг useCrossfade в контекст установки
         var ctx = new PhotoInstallContext(_currentPhotoPath, previousPhotoPath, canvasSize,
-            isFirstPhotoEver, isNewPhoto, isUpgradeFromPlaceholder);
+            isFirstPhotoEver, isNewPhoto, isUpgradeFromPlaceholder, useCrossfade);
 
-        // Handle the specific type of display item (Animated, HQ Static, Preview, MultiPage, Tiled)
         switch (displayItem)
         {
             case AnimatedHqDisplayItem animDispItem:
@@ -274,11 +267,11 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private readonly record struct PhotoInstallContext(
         string PhotoPath, string PreviousPhotoPath, Size CanvasSize,
-        bool IsFirstPhotoEver, bool IsNewPhoto, bool IsUpgradeFromPlaceholder)
+        bool IsFirstPhotoEver, bool IsNewPhoto, bool IsUpgradeFromPlaceholder, bool UseCrossfade)
     {
-        /// <summary>A follow-up install for the same photo (e.g. animator after its static first frame) that must not reset the view.</summary>
+        /// <summary>A follow-up install for the same photo that must not reset the view or start a crossfade.</summary>
         public PhotoInstallContext AsFollowUp() =>
-            this with { IsFirstPhotoEver = false, IsNewPhoto = false, IsUpgradeFromPlaceholder = false };
+            this with { IsFirstPhotoEver = false, IsNewPhoto = false, IsUpgradeFromPlaceholder = false, UseCrossfade = false };
     }
 
     /// <summary>
@@ -289,9 +282,6 @@ internal partial class CanvasController : ICanvasController
     private void InstallRenderer(IRenderer newRenderer, Size imageSize,
         int imageRotation, PhotoInstallContext ctx, bool forceThumbNailRedraw)
     {
-        // InstallRenderer is always called on the UI thread, so we can fire the event directly here
-        // without a DispatcherQueue.TryEnqueue. Only notify when the multipage state actually changes
-        // to avoid redundant button-visibility updates on every photo navigation.
         var isMultiPage = newRenderer is MultiPageRenderer;
         if (isMultiPage != _isMultiPageActive)
         {
@@ -299,8 +289,6 @@ internal partial class CanvasController : ICanvasController
             OnMutliPagePhotoLoaded?.Invoke(isMultiPage);
         }
 
-        // Publish (or clear) the page label for the filename bar. Unlike the event above this must be
-        // written on every install, since the path and page count change from photo to photo.
         _photoSessionState.CurrentPage = newRenderer is MultiPageRenderer multiPage
             ? new MultiPagePosition(ctx.PhotoPath, 0, multiPage.PageCount,
                 (int)imageSize.Width, (int)imageSize.Height)
@@ -311,39 +299,53 @@ internal partial class CanvasController : ICanvasController
             _checkeredBrush ??= Util.CreateCheckeredBrush(_d2dCanvas, Constants.CheckerSize);
             newRenderer.CheckeredBrush = _checkeredBrush;
 
-            // Cache the OLD photo's view state before applying the new one. _canvasViewState still
-            // holds the previous photo's state at this point, so this reads it race-free.
             if (ctx.IsNewPhoto && !string.IsNullOrEmpty(ctx.PreviousPhotoPath))
                 _canvasViewManager.CacheCurrentViewState(ctx.PreviousPhotoPath, ctx.CanvasSize);
 
             var oldRenderer = _currentRenderer;
 
-            // Crossfade logic for slideshow mode: only when transitioning to a new photo.
+            // 1. If crossfade is active (remaining from a timer tick) but the current navigation is manual (UseCrossfade == false),
+            // we must safely terminate it to avoid a COM object race condition.
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                if (!ctx.UseCrossfade)
+                {
+                    // Manual navigation: instantly complete the crossfade.
+                    // Complete() removes the outgoing renderer and returns the incoming one, which becomes _currentRenderer.
+                    _currentRenderer = _crossfadeAnimator.Complete();
+                    _crossfadeAnimator.Dispose();
+                    _crossfadeAnimator = null;
+                    
+                    // Update oldRenderer since _currentRenderer now contains what was the incoming one.
+                    // This ensures that the old incoming renderer will be correctly disposed of in the next step.
+                    oldRenderer = _currentRenderer; 
+                }
+                else if (!ctx.IsNewPhoto)
+                {
+                    // Quality update (Preview -> HQ) during active crossfade: replace the incoming renderer.
+                    var replaced = _crossfadeAnimator.ReplaceIncoming(newRenderer);
+                    if (replaced is AnimatedImageRenderer animReplaced)
+                        _ = Task.Run(animReplaced.Dispose);
+                    else
+                        replaced?.Dispose();
+
+                    _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
+                        ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
+                    RequestInvalidate();
+                    return;
+                }
+            }
+
+            // 2. Start a NEW crossfade ONLY if allowed (automatic transition by timer).
             if (_isSlideshowMode
                 && AppConfig.Settings.EnableCrossfadeTransitions
                 && ctx.IsNewPhoto
+                && ctx.UseCrossfade
                 && oldRenderer != null)
             {
-                IRenderer actualOldRenderer = oldRenderer;
-
-                // If there's an active crossfade (e.g. from rapid navigation), interrupt it.
-                // InterruptAndGetIncoming safely disposes the old outgoing renderer and returns 
-                // the old incoming renderer to be used as the new outgoing renderer, preventing crashes.
-                if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
-                {
-                    actualOldRenderer = _crossfadeAnimator.InterruptAndGetIncoming();
-                    _crossfadeAnimator.Dispose();
-                    _crossfadeAnimator = null;
-                }
-
-                // Start new crossfade, passing the CURRENT view state to lock the outgoing photo's geometry.
                 _crossfadeAnimator = new CrossfadeAnimator(
-                    actualOldRenderer, 
-                    newRenderer, 
-                    TimeSpan.FromMilliseconds(700),
-                    _canvasViewState); // Snapshot of current state before it changes
+                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(800), _canvasViewState);
 
-                // Update view state for the new photo (fit-to-screen in slideshow).
                 _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                     ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
 
@@ -351,25 +353,15 @@ internal partial class CanvasController : ICanvasController
                     _thumbNailController.RequestThumbnailRedraw();
 
                 RequestInvalidate();
-                return;
+                return; // _currentRenderer остается outgoing renderer до завершения анимации
             }
 
-            // Preview→HQ upgrade during crossfade: replace the incoming renderer.
-            // The crossfade continues with the higher-quality version.
-            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive && !ctx.IsNewPhoto)
-            {
-                _crossfadeAnimator.ReplaceIncoming(newRenderer);
-                oldRenderer = null; // Don't dispose — it's managed by crossfade
-            }
+            // 3. Normal path: instant replacement.
+            _currentRenderer = newRenderer;
+            if (oldRenderer is AnimatedImageRenderer)
+                _ = Task.Run(oldRenderer.Dispose);
             else
-            {
-                // Normal path: replace current renderer and dispose the old one.
-                _currentRenderer = newRenderer;
-                if (oldRenderer is AnimatedImageRenderer)
-                    _ = Task.Run(oldRenderer.Dispose); // drain in-flight UpdateFrameAsync off the W2D thread
-                else
-                    oldRenderer?.Dispose();
-            }
+                oldRenderer?.Dispose();
 
             _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                 ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
