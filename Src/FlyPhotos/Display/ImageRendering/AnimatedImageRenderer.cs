@@ -39,7 +39,7 @@ internal partial class AnimatedImageRenderer : IRenderer
         // No CompositionTarget.Rendering subscription — the Update loop in CanvasController drives us.
     }
 
-    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating)
+    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f)
     {
         session.Units = CanvasUnits.Pixels;
         if (_animator?.Surface == null) return;
@@ -53,7 +53,7 @@ internal partial class AnimatedImageRenderer : IRenderer
             session.FillRectangle(viewState.ImageRect, _checkeredBrush);
         }
 
-        session.DrawImage(_animator.Surface, viewState.ImageRect, _animator.Surface.GetBounds(_canvas), 1.0f, quality);
+        session.DrawImage(_animator.Surface, viewState.ImageRect, _animator.Surface.GetBounds(_canvas), opacity, quality);
     }
 
     /// <summary>

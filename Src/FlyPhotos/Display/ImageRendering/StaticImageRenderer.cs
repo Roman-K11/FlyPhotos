@@ -129,7 +129,7 @@ internal partial class StaticImageRenderer : IRenderer
     }
 
 
-    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating)
+    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f)
     {
         session.Units = CanvasUnits.Pixels;
         var drawCheckeredBackground = AppConfig.Settings.CheckeredBackground && _supportsTransparency;
@@ -145,7 +145,7 @@ internal partial class StaticImageRenderer : IRenderer
         CanvasBitmap src;
         lock (_mipChainLock)
             src = SelectBitmapForScale(viewState.Scale);
-        session.DrawImage(src, viewState.ImageRect, src.Bounds, 1f, quality);
+        session.DrawImage(src, viewState.ImageRect, src.Bounds, opacity, quality);
 
     }
 

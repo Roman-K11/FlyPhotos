@@ -63,7 +63,7 @@ internal partial class TiledImageRenderer : IRenderer
     /// <see cref="MaxUploadsPerFrame"/> missing tiles, fills the rest from the overview, and requests another
     /// frame while any remain. When zoomed out to the top level, draws just the overview.
     /// </summary>
-    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating)
+    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f)
     {
         _frame++;
         session.Units = CanvasUnits.Pixels;
@@ -83,7 +83,7 @@ internal partial class TiledImageRenderer : IRenderer
         k = Math.Clamp(k, 0, pyramid.Levels.Length - 1);
         if (k == pyramid.Levels.Length - 1) // the top level is the overview itself
         {
-            session.DrawImage(overview, viewState.ImageRect, overview.Bounds, 1f, quality);
+            session.DrawImage(overview, viewState.ImageRect, overview.Bounds, opacity, quality);
             return;
         }
 
@@ -109,7 +109,7 @@ internal partial class TiledImageRenderer : IRenderer
                 }
                 entry.LastUsed = _frame;
                 var (dest, src) = TileRects(level, f, c, r);
-                session.DrawImage(entry.Bitmap, dest, src, 1f, quality);
+                session.DrawImage(entry.Bitmap, dest, src, opacity, quality);
             }
 
         // Upload a few missing tiles; stand in for the rest with the matching patch of the overview.
@@ -125,13 +125,13 @@ internal partial class TiledImageRenderer : IRenderer
                 var bmp = CanvasBitmap.CreateFromBytes(session.Device, level.Tile(c, r),
                     TileLevel.Stride, TileLevel.Stride, pyramid.Format, 96f);
                 _gpuTiles[(k, c, r)] = (bmp, _frame);
-                session.DrawImage(bmp, dest, src, 1f, quality);
+                session.DrawImage(bmp, dest, src, opacity, quality);
             }
             else
             {
                 var ovSrc = new Rect(dest.X * overviewScale, dest.Y * overviewScale,
                     dest.Width * overviewScale, dest.Height * overviewScale);
-                session.DrawImage(overview, dest, ovSrc, 1f, quality);
+                session.DrawImage(overview, dest, ovSrc, opacity, quality);
             }
         }
 
