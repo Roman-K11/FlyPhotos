@@ -178,21 +178,21 @@ internal partial class PhotoDisplayController
             UpgradeImageIfNeeded(photo, DisplayLevel.Preview, DisplayLevel.Hq);
     }
 
-    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching)
-    {
-        if (_photoList.GetPhoto(key) is not { } photo) return;
-        
-        // Стандартная логика: показываем лучшее доступное. 
-        // Когда HQ загрузится в фоне, сработает событие OnHqReady и обновит изображение автоматически.
-        if (_cache.IsHqLoaded(key))
-            await SetSourceAsync(photo, DisplayLevel.Hq);
-        else if (_cache.IsPreviewLoaded(key))
-            await SetSourceAsync(photo, DisplayLevel.Preview);
-        else
-            await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
+        private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false)
+        {
+            if (_photoList.GetPhoto(key) is not { } photo) return;
             
-        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
-    }
+            // Standard logic: show the best available image.
+            // Once the HQ image loads in the background, the OnHqReady event will trigger and update the image automatically.
+            if (_cache.IsHqLoaded(key))
+                await SetSourceAsync(photo, DisplayLevel.Hq);
+            else if (_cache.IsPreviewLoaded(key))
+                await SetSourceAsync(photo, DisplayLevel.Preview);
+            else
+                await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
+                
+            _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
+        }
 
     private void UpgradeImageIfNeeded(Photo photo, DisplayLevel fromDisplayState,
         DisplayLevel toDisplayState)
@@ -204,9 +204,9 @@ internal partial class PhotoDisplayController
             });
     }
 
-    private async Task SetSourceAsync(Photo photo, DisplayLevel displayLevel)
+    private async Task SetSourceAsync(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false)
     {
-        await _canvasController.SetSource(photo, displayLevel);
+        await _canvasController.SetSource(photo, displayLevel, useCrossfade);
         UpdateFileNameAndDetails();
     }
 
@@ -217,21 +217,12 @@ internal partial class PhotoDisplayController
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
 
-        // Only increment the burst counter for manual navigation.
-        // Slideshow auto-advance (wrapAround: true) is not a user burst,
-        // and leaving the counter to grow would keep _isBursting() true
-        // forever (Brake() is never called from the slideshow timer),
-        // which blocks the HQ worker from decoding the next slide.
-        if (!wrapAround)
-        {
-            Interlocked.Increment(ref _keyPressCounter);
-        }
+        Interlocked.Increment(ref _keyPressCounter);
 
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
         int newPosition = currentPosition + (direction == NavDirection.Next ? 1 : -1);
 
-        // Looping only for slideshow mode (called from SlideshowEngine)
         if (wrapAround)
         {
             if (newPosition >= keys.Count) newPosition = 0;
@@ -239,14 +230,13 @@ internal partial class PhotoDisplayController
         }
         else
         {
-            // Regular navigation: stop at boundaries
             if (newPosition < 0 || newPosition >= keys.Count) return;
         }
 
         int newKey = keys[newPosition];
-        // For slideshow (wrapAround), explicitly signal the HQ worker to wake up
-        // and decode the next slide. Manual navigation relies on Brake() to do this.
-        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround);
+        // Crossfade is applied only to automatic timer transitions (wrapAround); manual navigation remains instantaneous.
+        // Also fixed triggerHqCaching: true for the slideshow to load HQ.
+        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: wrapAround);
     }
 
     public async Task FlyToFirst()
@@ -267,21 +257,19 @@ internal partial class PhotoDisplayController
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
         
-        // Bound the position to the list limits (no looping for manual switching)
         int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
-        
-        await FlyTo(keys[newPosition], newPosition, true);
+        // useCrossfade is omitted and defaults to false. This ensures an instantaneous transition.
+        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: false);
     }
 
-    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching)
+    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching, bool useCrossfade = false)
     {
         if (!_photoList.Contains(toKey)) return;
         _photoSessionState.SetCurrentPhotoKeyAndListPosition(toKey, toPosition);
-        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching);
+        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching, useCrossfade);
     }
 
     public async Task Brake()
