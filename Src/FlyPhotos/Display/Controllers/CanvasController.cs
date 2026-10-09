@@ -310,23 +310,18 @@ internal partial class CanvasController : ICanvasController
 
             var oldRenderer = _currentRenderer;
 
-            // 1. SAFE ABORT: If a crossfade is active and the current navigation is manual (UseCrossfade == false)
+            // 1. Safe abort: if an animation is in progress and this is manual navigation (useCrossfade == false)
             if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
             {
                 if (!ctx.UseCrossfade)
                 {
-                    // Immediately terminate the crossfade: the old outgoing is removed, and the incoming becomes _currentRenderer.
                     _currentRenderer = _crossfadeAnimator.Complete();
                     _crossfadeAnimator.Dispose();
                     _crossfadeAnimator = null;
-                    
-                    // CRITICAL: oldRenderer must now point to the former incoming
-                    // to ensure it is correctly cleaned up in the next step, preventing leaks or Use-After-Free.
                     oldRenderer = _currentRenderer; 
                 }
                 else if (!ctx.IsNewPhoto)
                 {
-                    // Quality update (Preview -> HQ) during an active crossfade
                     var replaced = _crossfadeAnimator.ReplaceIncoming(newRenderer);
                     if (replaced is AnimatedImageRenderer animReplaced)
                         _ = Task.Run(animReplaced.Dispose);
@@ -340,7 +335,7 @@ internal partial class CanvasController : ICanvasController
                 }
             }
 
-            // 2. START NEW CROSSFADE: Only for automatic timer-based transitions
+            // 2. Start a NEW crossfade ONLY for automatic timer-based transitions
             if (_isSlideshowMode
                 && AppConfig.Settings.EnableCrossfadeTransitions
                 && ctx.IsNewPhoto
@@ -357,10 +352,11 @@ internal partial class CanvasController : ICanvasController
                     _thumbNailController.RequestThumbnailRedraw();
 
                 RequestInvalidate();
-                return; // _currentRenderer remains the outgoing renderer until the animation completes
+                return; // _currentRenderer remains the old one until the animation completes
             }
 
-            // 3. NORMAL PATH: Instant replacement (for manual navigation or when crossfade is not needed)
+            // 3. Normal path: instant replacement (for manual navigation)
+
             _currentRenderer = newRenderer;
             if (oldRenderer is AnimatedImageRenderer)
                 _ = Task.Run(oldRenderer.Dispose);
@@ -531,18 +527,13 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private void D2dCanvas_Update(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
     {
-        // ① Apply all queued UI-thread requests. Every view-state / renderer change happens here.
         _pump.Drain();
-
-        // ② Drive pan/zoom/shrug animation ticks.
         _canvasViewManager.OnUpdate();
 
-        // ③ Update crossfade animation if active.
+        // Update crossfade progress
         if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
         {
             _crossfadeAnimator.Update(args.Timing.ElapsedTime);
-
-            // Check if crossfade completed.
             if (!_crossfadeAnimator.IsActive)
             {
                 _currentRenderer = _crossfadeAnimator.Complete();
@@ -551,19 +542,16 @@ internal partial class CanvasController : ICanvasController
             }
         }
 
-        // ④ Drive animated image frame advancement.
         var animatedFrameReady = _currentRenderer is AnimatedImageRenderer animRenderer && animRenderer.OnUpdate();
 
-        // ⑤ Publish the current transform for UI-thread hit-testing (IsPressedOnImage).
         lock (_hitTestLock)
         {
             _hitTestMatInv = _canvasViewState.MatInv;
             _hitTestImageRect = _canvasViewState.ImageRect;
         }
 
-        // ⑥ Pause when there is nothing to do. Keep running during crossfade.
-        _pump.PauseIfIdle(_canvasViewManager.PanZoomAnimationOnGoing
-            || animatedFrameReady
+        _pump.PauseIfIdle(_canvasViewManager.PanZoomAnimationOnGoing 
+            || animatedFrameReady 
             || (_crossfadeAnimator != null && _crossfadeAnimator.IsActive));
     }
 
@@ -572,14 +560,12 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private void D2dCanvas_Draw(ICanvasAnimatedControl sender, CanvasAnimatedDrawEventArgs args)
     {
-        // In slideshow mode, clear to black for proper background; otherwise transparent.
         args.DrawingSession.Clear(_isSlideshowMode ? Colors.Black : Colors.Transparent);
 
         var isAnimating = _canvasViewManager.PanZoomAnimationOnGoing || _continuousZoomActive;
         var drawingQuality = AppConfig.Settings.ImageScalingQuality.ToCanvasInterpolation(isAnimating);
         args.DrawingSession.Transform = _canvasViewState.Mat;
 
-        // Draw crossfade if active.
         if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
         {
             _crossfadeAnimator.Draw(args.DrawingSession, _canvasViewState, drawingQuality, isAnimating);

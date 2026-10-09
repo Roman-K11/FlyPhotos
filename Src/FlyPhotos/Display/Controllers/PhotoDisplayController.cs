@@ -178,21 +178,19 @@ internal partial class PhotoDisplayController
             UpgradeImageIfNeeded(photo, DisplayLevel.Preview, DisplayLevel.Hq);
     }
 
-        private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false)
-        {
-            if (_photoList.GetPhoto(key) is not { } photo) return;
-            
-            // Standard logic: show the best available image.
-            // Once the HQ image loads in the background, the OnHqReady event will trigger and update the image automatically.
-            if (_cache.IsHqLoaded(key))
-                await SetSourceAsync(photo, DisplayLevel.Hq);
-            else if (_cache.IsPreviewLoaded(key))
-                await SetSourceAsync(photo, DisplayLevel.Preview);
-            else
-                await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
-                
-            _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
-        }
+    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false)
+    {
+        if (_photoList.GetPhoto(key) is not { } photo) return;
+
+        if (_cache.IsHqLoaded(key))
+            await SetSourceAsync(photo, DisplayLevel.Hq, useCrossfade);
+        else if (_cache.IsPreviewLoaded(key))
+            await SetSourceAsync(photo, DisplayLevel.Preview, useCrossfade);
+        else
+            await SetSourceAsync(photo, DisplayLevel.PlaceHolder, useCrossfade);
+
+        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
+    }
 
     private void UpgradeImageIfNeeded(Photo photo, DisplayLevel fromDisplayState,
         DisplayLevel toDisplayState)
@@ -234,8 +232,7 @@ internal partial class PhotoDisplayController
         }
 
         int newKey = keys[newPosition];
-        // Crossfade is applied only to automatic timer transitions (wrapAround); manual navigation remains instantaneous.
-        // Also fixed triggerHqCaching: true for the slideshow to load HQ.
+        // Key change: pass useCrossfade: wrapAround
         await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: wrapAround);
     }
 
