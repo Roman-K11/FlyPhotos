@@ -345,6 +345,7 @@ internal partial class CanvasController : ICanvasController
             if (_isSlideshowMode
                 && AppConfig.Settings.EnableCrossfadeTransitions
                 && ctx.IsNewPhoto
+                && ctx.UseCrossfade
                 && oldRenderer != null)
             {
                 _crossfadeAnimator = new CrossfadeAnimator(
