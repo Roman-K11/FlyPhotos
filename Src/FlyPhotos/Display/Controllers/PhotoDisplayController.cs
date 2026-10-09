@@ -215,7 +215,13 @@ internal partial class PhotoDisplayController
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
 
-        Interlocked.Increment(ref _keyPressCounter);
+        // Slideshow auto-advance is not a user burst: Brake() is never called by the timer,
+        // so an unconditional increment keeps IsContinuousKeyPress() true forever and parks
+        // the HQ worker (PrefetchCache.HqImageCacheBuilderDoWork).
+        if (!wrapAround)
+        {
+            Interlocked.Increment(ref _keyPressCounter);
+        }
 
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
@@ -232,7 +238,6 @@ internal partial class PhotoDisplayController
         }
 
         int newKey = keys[newPosition];
-        // Key change: pass useCrossfade: wrapAround
         await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: wrapAround);
     }
 
@@ -256,10 +261,14 @@ internal partial class PhotoDisplayController
         if (keys.Count <= 1) return;
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
-        
+
+        // A thumbnail click is a discrete action, not a burst continuation.
+        // Clear any leftover burst state and kick the HQ worker.
+        Interlocked.Exchange(ref _keyPressCounter, 0);
+        _cache.SignalHqLoading();
+
         int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
-        // useCrossfade is omitted and defaults to false. This ensures an instantaneous transition.
-        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: false);
+        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: true);
     }
 
     private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching, bool useCrossfade = false)

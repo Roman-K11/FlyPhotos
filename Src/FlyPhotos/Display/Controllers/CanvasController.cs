@@ -310,18 +310,23 @@ internal partial class CanvasController : ICanvasController
 
             var oldRenderer = _currentRenderer;
 
-            // 1. Safe abort: if an animation is in progress and this is manual navigation (useCrossfade == false)
+            // --- Handle an in-flight crossfade ---
             if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
             {
-                if (!ctx.UseCrossfade)
+                if (ctx.IsNewPhoto)
                 {
-                    _currentRenderer = _crossfadeAnimator.Complete();
+                    // New photo arrives while a crossfade is running (manual nav, thumbnail click,
+                    // or rapid slideshow): chain via Complete(). Complete() disposes only the
+                    // outgoing renderer and returns the incoming — no double-dispose, no UAF.
+                    // _currentRenderer intentionally stays stale (unused while the animator draws).
+                    oldRenderer = _crossfadeAnimator.Complete();
                     _crossfadeAnimator.Dispose();
                     _crossfadeAnimator = null;
-                    oldRenderer = _currentRenderer; 
                 }
-                else if (!ctx.IsNewPhoto)
+                else
                 {
+                    // Same photo, higher quality (HQ upgrade): replace the incoming renderer
+                    // and let the crossfade continue seamlessly, matching v1 semantics.
                     var replaced = _crossfadeAnimator.ReplaceIncoming(newRenderer);
                     if (replaced is AnimatedImageRenderer animReplaced)
                         _ = Task.Run(animReplaced.Dispose);
@@ -335,11 +340,11 @@ internal partial class CanvasController : ICanvasController
                 }
             }
 
-            // 2. Start a NEW crossfade ONLY for automatic timer-based transitions
+            // --- Start a crossfade for any new-photo transition while slideshow mode is active ---
+            // No UseCrossfade gate: manual navigation (hotkey, thumbnail) crossfades as well.
             if (_isSlideshowMode
                 && AppConfig.Settings.EnableCrossfadeTransitions
                 && ctx.IsNewPhoto
-                && ctx.UseCrossfade
                 && oldRenderer != null)
             {
                 _crossfadeAnimator = new CrossfadeAnimator(
@@ -352,11 +357,10 @@ internal partial class CanvasController : ICanvasController
                     _thumbNailController.RequestThumbnailRedraw();
 
                 RequestInvalidate();
-                return; // _currentRenderer remains the old one until the animation completes
+                return; // _currentRenderer intentionally remains oldRenderer until the crossfade completes
             }
 
-            // 3. Normal path: instant replacement (for manual navigation)
-
+            // --- Normal path: instant replacement (non-slideshow, or first-photo load) ---
             _currentRenderer = newRenderer;
             if (oldRenderer is AnimatedImageRenderer)
                 _ = Task.Run(oldRenderer.Dispose);

@@ -762,14 +762,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private async void Thumbnail_Clicked(int shiftIndex)
     {
-        // 1. Safely interrupt any active crossfade on the W2D thread.
-        // This ensures the new image opens instantly without crossfade, preventing crashes.
-        _canvasController.InterruptCrossfade();
-        
-        // 2. Navigate to the selected photo.
         await _photoController.FlyBy(shiftIndex);
-        
-        // 3. Reset the slideshow timer (does NOT stop the slideshow).
         _slideshowEngine?.ResetTimer();
     }
 
