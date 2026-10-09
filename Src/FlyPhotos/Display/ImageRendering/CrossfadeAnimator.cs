@@ -106,11 +106,15 @@ internal sealed class CrossfadeAnimator : IDisposable
 
     /// <summary>
     /// Replaces the incoming renderer (e.g., when HQ version loads during crossfade).
+    /// Returns the old incoming renderer so the caller can dispose it.
     /// </summary>
-    public void ReplaceIncoming(IRenderer newIncoming)
+    public IRenderer? ReplaceIncoming(IRenderer newIncoming)
     {
-        if (_isDisposed || newIncoming == null) return;
+        if (_isDisposed || newIncoming == null) return null;
+        
+        var old = _incomingRenderer;
         _incomingRenderer = newIncoming;
+        return old;
     }
 
     /// <summary>
