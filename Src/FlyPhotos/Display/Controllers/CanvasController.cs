@@ -133,39 +133,32 @@ internal partial class CanvasController : ICanvasController
     /// <param name="displayLevel">The quality level to display (e.g., PlaceHolder, Preview, Hq).</param>
     public async Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false)
     {
-        // Read the canvas size on the (UI) calling thread; the install action runs on the W2D thread.
         var canvasSize = _d2dCanvas.GetSize();
-
         var currentOperationId = Interlocked.Increment(ref _latestSetSourceOperationId);
         var isFirstPhotoEver = string.IsNullOrEmpty(_currentPhotoPath);
         var previousPhotoPath = _currentPhotoPath;
         var isNewPhoto = photo.FilePath != _currentPhotoPath;
-
+        
         if (isNewPhoto)
         {
             _currentPhotoPath = photo.FilePath;
             _realImageDisplayedForCurrentPhoto = false;
         }
-
+        
         var isUpgradeFromPlaceholder = !_realImageDisplayedForCurrentPhoto && displayLevel > DisplayLevel.PlaceHolder;
-
         _photoSessionState.CurrentDisplayLevel = displayLevel;
         var displayItem = photo.GetDisplayItemBasedOn(displayLevel);
-
         var size = photo.GetActualSize();
         _imageSize = new Size(size.Item1, size.Item2);
-
-        Debug.WriteLine($"Displaying {photo.FilePath} at level {displayLevel} with size {_imageSize.Width}x{_imageSize.Height}");
-
+        
         if (displayItem == null) return;
-
         if (displayLevel > DisplayLevel.PlaceHolder)
             _realImageDisplayedForCurrentPhoto = true;
 
+        // Передаем флаг useCrossfade в контекст установки
         var ctx = new PhotoInstallContext(_currentPhotoPath, previousPhotoPath, canvasSize,
             isFirstPhotoEver, isNewPhoto, isUpgradeFromPlaceholder, useCrossfade);
 
-        // Handle the specific type of display item (Animated, HQ Static, Preview, MultiPage, Tiled)
         switch (displayItem)
         {
             case AnimatedHqDisplayItem animDispItem:
