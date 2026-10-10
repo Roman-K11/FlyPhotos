@@ -119,7 +119,8 @@ internal sealed class PrefetchCache : IDisposable
     /// <c>if (triggerHqCaching) _hqTier.Signal.Set()</c> — it decides whether to kick the HQ worker;
     /// whether the worker then proceeds is decided separately by the burst predicate.
     /// </summary>
-    public void MoveWindow(int centrePosition, IReadOnlyList<int> keys, bool signalHqLoading)
+    public void MoveWindow(int centrePosition, IReadOnlyList<int> keys, bool signalHqLoading,
+        HashSet<int>? protectKeys = null)
     {
         _windowKeys   = keys;
         _windowCentre = centrePosition;
@@ -149,8 +150,8 @@ internal sealed class PrefetchCache : IDisposable
 
         var desiredHqKeys      = FindNeighborKeys(centrePosition, AppConfig.Settings.CacheSizeOneSideHqImages);
         var desiredPreviewKeys = FindNeighborKeys(centrePosition, AppConfig.Settings.CacheSizeOneSidePreviews);
-        SyncCacheTier(desiredHqKeys,      _hqTier,      p => p.DisposeHqOnly());
-        SyncCacheTier(desiredPreviewKeys, _previewTier, p => p.DisposePreviewOnly());
+        SyncCacheTier(desiredHqKeys,      _hqTier,      p => p.DisposeHqOnly(),      protectKeys);
+        SyncCacheTier(desiredPreviewKeys, _previewTier, p => p.DisposePreviewOnly(), protectKeys);
 
         FireProgress();
         _previewTier.Signal.Set();
@@ -366,18 +367,24 @@ internal sealed class PrefetchCache : IDisposable
     // Window maintenance
     // -------------------------------------------------------------------------
 
-    private void SyncCacheTier(List<int> desiredKeys, PhotoCacheTier tier, Action<Photo> disposeAction)
+    private void SyncCacheTier(List<int> desiredKeys, PhotoCacheTier tier, Action<Photo> disposeAction,
+        HashSet<int>? protectKeys)
     {
         _syncKeysToKeep.Clear();
         _syncKeysToKeep.UnionWith(desiredKeys);
 
         foreach (int key in tier.Done.Keys)
-            if (!_syncKeysToKeep.Contains(key))
-            {
-                if (_getPhoto(key) is { } photo)
-                    disposeAction(photo);
-                tier.Done.TryRemove(key, out _);
-            }
+        {
+            if (_syncKeysToKeep.Contains(key)) continue;
+            // One-shot protection: this key's bitmap may still be referenced by an
+            // in-flight CrossfadeAnimator on the W2D thread. Skip eviction for this pass;
+            // the next MoveWindow without this key in the protect set will evict it normally.
+            if (protectKeys != null && protectKeys.Contains(key)) continue;
+
+            if (_getPhoto(key) is { } photo)
+                disposeAction(photo);
+            tier.Done.TryRemove(key, out _);
+        }
 
         tier.Queue.Clear();
         foreach (int key in desiredKeys)

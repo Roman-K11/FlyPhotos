@@ -27,6 +27,11 @@ internal partial class PhotoDisplayController
     private readonly TaskCompletionSource<bool> _firstPhotoLoadedTcs = new();
 
     private volatile int _keyPressCounter;
+    // Outgoing key of the last navigation. Its bitmap may still be referenced by an in-flight
+    // crossfade animator (chaining A→B followed by B→C keeps A alive until the second animator's
+    // first tick), so it must be protected for one MoveWindow pass. Overwritten each navigation;
+    // one slot is sufficient because chains collapse to "current + one previous".
+    private int _lastCrossfadeOutgoingKey = -1;
     private const int ContinuousPressThreshold = 1;
 
     // The photo collection: Photo objects + the sorted-key snapshot. Its concurrency model (a
@@ -178,7 +183,8 @@ internal partial class PhotoDisplayController
             UpgradeImageIfNeeded(photo, DisplayLevel.Preview, DisplayLevel.Hq);
     }
 
-    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false)
+    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false,
+        HashSet<int>? protectKeys = null)
     {
         if (_photoList.GetPhoto(key) is not { } photo) return;
 
@@ -189,7 +195,8 @@ internal partial class PhotoDisplayController
         else
             await SetSourceAsync(photo, DisplayLevel.PlaceHolder, useCrossfade);
 
-        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
+        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys,
+            signalHqLoading: triggerHqCaching, protectKeys: protectKeys);
     }
 
     private void UpgradeImageIfNeeded(Photo photo, DisplayLevel fromDisplayState,
@@ -215,9 +222,6 @@ internal partial class PhotoDisplayController
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
 
-        // Slideshow auto-advance is not a user burst: Brake() is never called by the timer,
-        // so an unconditional increment keeps IsContinuousKeyPress() true forever and parks
-        // the HQ worker (PrefetchCache.HqImageCacheBuilderDoWork).
         if (!wrapAround)
         {
             Interlocked.Increment(ref _keyPressCounter);
@@ -237,28 +241,22 @@ internal partial class PhotoDisplayController
             if (newPosition < 0 || newPosition >= keys.Count) return;
         }
 
-        // Distance is positional, not parameter-based: a wrap (last -> first) is a large jump in the
-        // list even though it originates from a +/-1 direction, and such a jump evicts the outgoing
-        // bitmap exactly like a distant thumbnail click would.
-        int actualDistance = Math.Abs(newPosition - currentPosition);
-        bool useCrossfade = actualDistance <= SafeCrossfadeRadius();
-
         int newKey = keys[newPosition];
-        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: useCrossfade);
+        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: true);
     }
 
     public async Task FlyToFirst()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[0], 0, true);
+        await FlyTo(keys[0], 0, true, useCrossfade: true);
     }
 
     public async Task FlyToLast()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[^1], keys.Count - 1, true);
+        await FlyTo(keys[^1], keys.Count - 1, true, useCrossfade: true);
     }
 
     public async Task FlyBy(int shiftBy)
@@ -271,21 +269,38 @@ internal partial class PhotoDisplayController
         Interlocked.Exchange(ref _keyPressCounter, 0);
         _cache.SignalHqLoading();
 
-        int newPosition    = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
-        int actualDistance = Math.Abs(newPosition - currentPosition);
-        int radius         = SafeCrossfadeRadius();
-        bool useCrossfade  = actualDistance <= radius;
-
-        Logger.Info($"FlyBy: shift={shiftBy} pos={currentPosition}->{newPosition} " +
-                    $"distance={actualDistance} radius={radius} crossfade={useCrossfade}");
-
-        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: useCrossfade);
+        int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
+        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: true);
     }
     private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching, bool useCrossfade = false)
     {
         if (!_photoList.Contains(toKey)) return;
+
+        // Capture before mutating position: the previous centre is the outgoing renderer of the
+        // upcoming crossfade; _lastCrossfadeOutgoingKey is the outgoing of a possibly still-active
+        // prior animator (chained navigation). Both bitmaps must survive the imminent MoveWindow.
+        var keys = _photoList.Keys;
+        int prevPos = _photoSessionState.CurrentPhotoListPosition;
+        int prevKey = (prevPos >= 0 && prevPos < keys.Count) ? keys[prevPos] : -1;
+        int chainedKey = _lastCrossfadeOutgoingKey;
+
         _photoSessionState.SetCurrentPhotoKeyAndListPosition(toKey, toPosition);
-        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching, useCrossfade);
+        _lastCrossfadeOutgoingKey = prevKey;
+
+        var protectKeys = BuildProtectSet(prevKey, chainedKey);
+
+        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching, useCrossfade,
+            protectKeys);
+    }
+
+    private static HashSet<int>? BuildProtectSet(int prevKey, int chainedKey)
+    {
+        if (prevKey < 0 && chainedKey < 0) return null;
+
+        var set = new HashSet<int>();
+        if (prevKey >= 0) set.Add(prevKey);
+        if (chainedKey >= 0) set.Add(chainedKey);
+        return set.Count > 0 ? set : null;
     }
 
     public async Task Brake()
@@ -578,21 +593,6 @@ internal partial class PhotoDisplayController
     private bool IsContinuousKeyPress() => _keyPressCounter > ContinuousPressThreshold;
 
     public bool IsSinglePhoto() => _photoList.Count <= 1;
-
-    /// <summary>
-    /// Maximum navigation distance (in list positions) at which starting a crossfade is safe.
-    /// Beyond this, the outgoing photo may be evicted from the HQ or Preview cache window by
-    /// PrefetchCache.MoveWindow -> SyncCacheTier before the animator installs, and the first
-    /// Draw would then touch a disposed CanvasBitmap (Win2D -> STATUS_STOWED_EXCEPTION 0xc000027b).
-    /// Bounded by the tighter of the two cache windows, with a floor of 1 so adjacent navigation
-    /// always animates even if the user configures zero-sided caches.
-    /// </summary>
-    private static int SafeCrossfadeRadius()
-    {
-        var hq      = AppConfig.Settings.CacheSizeOneSideHqImages;
-        var preview = AppConfig.Settings.CacheSizeOneSidePreviews;
-        return Math.Max(1, Math.Min(hq, preview));
-    }
 
     // Before the initial file listing completes, CurrentPhotoKey is still its default (0), which
     // does not necessarily correspond to the first photo's real position in the sorted list (e.g.
