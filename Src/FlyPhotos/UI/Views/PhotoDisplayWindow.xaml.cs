@@ -474,6 +474,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Enable slideshow rendering: black background, no checkered pattern.
         _canvasController.SetSlideshowMode(true);
         
+        // Force the current photo (and every subsequent slide) to contain view immediately,
+        // so the first slide is already correct — no need to navigate away and back.
+        _canvasController.SetSlideshowView(true, resetView: true);
+
         // Hide the toolbar (button panel) for the slideshow experience.
         BorderButtonPanel.Visibility = Visibility.Collapsed;
         
@@ -507,6 +511,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Restore the canvas rendering mode (transparent background, checkered pattern).
         _canvasController.SetSlideshowMode(false);
 
+        // Clear the slideshow view flag only. Do NOT reset the view here: the subsequent
+        // Restore() (when leaving fullscreen) resizes the window, and HandleSizeChange will
+        // re-fit the image to the new window size (Shrink to Fit) because IsFittedToScreen
+        // is still true from the slideshow's contain view.
+        _canvasController.SetSlideshowView(false, resetView: false);
+        
         // Restore the toolbar.
         BorderButtonPanel.Visibility = Visibility.Visible;
 

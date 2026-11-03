@@ -674,6 +674,21 @@ internal partial class CanvasController : ICanvasController
     }
 
     /// <summary>
+    /// Enters or exits slideshow view mode (contain for all photos, per-photo store bypassed).
+    /// Captures canvas size on the UI thread; the reset itself runs on the W2D thread via the pump,
+    /// strictly ordered with subsequent InstallRenderer / SetScaleAndPosition actions.
+    /// </summary>
+    public void SetSlideshowView(bool active, bool resetView)
+    {
+        var canvasSize = _d2dCanvas.GetSize();
+        _pump.Enqueue(() =>
+        {
+            _canvasViewManager.SetSlideshowView(active, resetView, canvasSize);
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
     /// Safely interrupts an active crossfade animation if one is running.
     /// Used when manual navigation occurs during a slideshow transition to prevent 
     /// race conditions and COM object lifetime crashes (Use-After-Free).
