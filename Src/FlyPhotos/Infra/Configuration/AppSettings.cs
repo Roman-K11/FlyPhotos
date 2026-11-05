@@ -106,6 +106,14 @@ public class AppSettings
     /// </summary>
     public bool EnableCrossfadeTransitions { get; set; } = true;
 
+    /// <summary>
+    /// When true, the slideshow waits for animated images to finish their current loop
+    /// before advancing. Delay is honored fully for static images; for animations the slide
+    /// stays until the current cycle ends (one full loop after the crossfade finishes).
+    /// Hard cap: 60 seconds. Default false (animation does not extend the slide).
+    /// </summary>
+    public bool WaitForAnimationEnd { get; set; } = false;
+
     // String serialization for elements is handled by [JsonConverter] on the RawDecoder type,
     // since property-level JsonStringEnumConverter<T> does not apply to collection elements.
     public ObservableCollection<RawDecoder> RawDecoderPriority { get; set; } =

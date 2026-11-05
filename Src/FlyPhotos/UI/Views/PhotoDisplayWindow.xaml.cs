@@ -213,6 +213,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _slideshowEngine = new SlideshowEngine(
             DispatcherQueue,
             _photoController,
+            _canvasController,
             OnSlideshowStateChanged);
         _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
         _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;

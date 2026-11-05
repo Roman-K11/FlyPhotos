@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace FlyPhotos.Core;
@@ -24,6 +25,13 @@ internal static class Constants
     public const int PanZoomAnimationDurationNormal = 600;
     public const int OffScreenDrawDelayMs = 400;
 
+    /// <summary>
+    /// Maximum wait for "wait for animation end". Longer animations are not honored —
+    /// the slideshow falls back to the standard delay, capping a pathological file from
+    /// stalling the show.
+    /// </summary>
+    public static readonly TimeSpan SlideshowAnimationHardCap = TimeSpan.FromSeconds(60);
+    
     // ── Spring physics (damped harmonic oscillator): accel = -Stiffness*displacement - Damping*velocity ──
     // The two that govern *feel* are the derived quantities, not the raw numbers:
     //   natural frequency  ω0 = sqrt(Stiffness)         → how fast it wants to move   (=22.4 rad/s here)
