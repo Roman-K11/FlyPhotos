@@ -19,4 +19,11 @@ internal interface IRenderer : IDisposable
     /// GPU resources (e.g. mip chains) should rebuild them with the new quality.
     /// </summary>
     void HandleScalingMethodChange();
+    
+    /// <summary>
+    /// Called when the renderer becomes the visible one (installed directly, or promoted
+    /// from a crossfade that just completed). Animated renderers should start or restart
+    /// playback here; static renderers ignore it.
+    /// </summary>
+    void OnBecameVisible() { }
 }

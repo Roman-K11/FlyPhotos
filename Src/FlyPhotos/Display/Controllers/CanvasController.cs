@@ -72,6 +72,10 @@ internal partial class CanvasController : ICanvasController
     private CanvasImageBrush? _savedCheckeredBrush;
     // Crossfade animator for slideshow transitions. W2D-owned: created and updated on the W2D thread.
     private CrossfadeAnimator? _crossfadeAnimator;
+    // UI-owned: set by PauseAnimations/ResumeAnimations, read inside pump actions to decide
+    // whether OnBecameVisible should start an incoming animation. Slideshow pause uses this
+    // to keep incoming AnimatedImageRenderers parked until the user resumes.
+    private bool _animationsPaused;
     private int _latestSetSourceOperationId;
 
     // UI-owned orchestration fields — touched inside SetSource / InstallRenderer, and _imageSize also in
@@ -335,6 +339,11 @@ internal partial class CanvasController : ICanvasController
 
                     _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                         ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
+                    // HQ upgrade may swap a StaticImageRenderer (preview first frame) for an
+                    // AnimatedImageRenderer. In that case the animation starts here, matching
+                    // the behavior of a direct install. Static renderers ignore the call.
+                    if (!_animationsPaused)
+                        newRenderer.OnBecameVisible();
                     RequestInvalidate();
                     return;
                 }
@@ -373,6 +382,10 @@ internal partial class CanvasController : ICanvasController
 
             if (forceThumbNailRedraw)
                 _thumbNailController.RequestThumbnailRedraw();
+            // Renderer is now the visible one: start any animation it owns, unless the user
+            // paused the slideshow (a crossfade finishing during pause must not auto-start).
+            if (!_animationsPaused)
+                newRenderer.OnBecameVisible();
         });
     }
 
@@ -544,6 +557,8 @@ internal partial class CanvasController : ICanvasController
                 _currentRenderer = _crossfadeAnimator.Complete();
                 _crossfadeAnimator.Dispose();
                 _crossfadeAnimator = null;
+                if (!_animationsPaused)
+                _currentRenderer.OnBecameVisible();
             }
         }
 
@@ -687,6 +702,88 @@ internal partial class CanvasController : ICanvasController
             RequestInvalidate();
         });
     }
+    
+    /// <summary>
+    /// Returns the time remaining until the end of the current animation loop, or <c>null</c>
+    /// when the current renderer is not animated. Reads W2D-owned state via the pump, so the
+    /// returned Task completes on the calling thread. During a crossfade the outgoing renderer
+    /// is not representative, so this returns <c>null</c> — the slideshow uses the standard delay.
+    /// </summary>
+    public Task<TimeSpan?> GetCurrentAnimationTimeToCycleEnd()
+    {
+        var tcs = new TaskCompletionSource<TimeSpan?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pump.Enqueue(() =>
+        {
+            try
+            {
+                if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                if (_currentRenderer is not AnimatedImageRenderer anim)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                var duration = anim.AnimationDuration;
+                if (!duration.HasValue || duration.Value <= TimeSpan.Zero)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                var elapsed = anim.ElapsedTime;
+                var elapsedTicks = elapsed.Ticks % duration.Value.Ticks;
+                var toEnd = duration.Value - TimeSpan.FromTicks(elapsedTicks);
+                tcs.TrySetResult(toEnd);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                tcs.TrySetResult(null);
+            }
+        });
+        return tcs.Task;
+    }
+
+    /// <summary>
+    /// Pauses the animation on the current renderer (if it is animated) and marks the canvas
+    /// so a crossfade completing during the pause does not auto-start the incoming animation.
+    /// </summary>
+    public void PauseAnimations()
+    {
+        _pump.Enqueue(() =>
+        {
+            _animationsPaused = true;
+            if (_currentRenderer is AnimatedImageRenderer anim)
+                anim.PauseAnimation();
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Resumes the animation on the current renderer. If the animation had never started
+    /// (e.g. the slideshow paused during the crossfade that was about to reveal it),
+    /// the full playback is started from the beginning.
+    /// </summary>
+    public void ResumeAnimations()
+    {
+        _pump.Enqueue(() =>
+        {
+            _animationsPaused = false;
+            if (_currentRenderer is AnimatedImageRenderer anim)
+            {
+                if (anim.HasStarted)
+                    anim.ResumeAnimation();
+                else
+                    anim.OnBecameVisible();
+            }
+            RequestInvalidate();
+        });
+    }
 
     /// <summary>
     /// Safely interrupts an active crossfade animation if one is running.
@@ -706,6 +803,8 @@ internal partial class CanvasController : ICanvasController
                 
                 // Force an immediate redraw of the new current renderer to prevent visual glitches
                 // before the next SetSource action is processed.
+                if (!_animationsPaused)
+                _currentRenderer.OnBecameVisible();
                 RequestInvalidate();
             }
         });

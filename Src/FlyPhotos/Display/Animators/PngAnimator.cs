@@ -130,6 +130,9 @@ public partial class PngAnimator : IAnimator
     /// <inheritdoc />
     public ICanvasImage Surface => _compositedSurface;
 
+    /// <inheritdoc />
+    public TimeSpan? TotalDuration => _totalAnimationDuration;
+
     /// <summary>
     ///     Stream wrapping the raw APNG bytes. Kept alive for the lifetime of the animator
     ///     because the parser may seek it during construction, and the stream must outlive

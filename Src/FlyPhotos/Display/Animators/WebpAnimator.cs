@@ -119,6 +119,8 @@ public partial class WebpAnimator : IAnimator
     /// <inheritdoc />
     public ICanvasImage Surface => _compositedSurface;
 
+    /// <inheritdoc />
+    public TimeSpan? TotalDuration => _totalAnimationDuration;
     // -------------------------------------------------------------------------
     // Private fields
     // -------------------------------------------------------------------------

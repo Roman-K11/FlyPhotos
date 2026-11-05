@@ -25,8 +25,43 @@ internal partial class AnimatedImageRenderer : IRenderer
     public CanvasImageBrush CheckeredBrush { set => _checkeredBrush = value; }
     // Read on the W2D thread (OnUpdate) and the ThreadPool decode continuation; written in Dispose.
     private volatile bool _isDisposed;
+    // True until OnBecameVisible is called. Keeps the animation parked while a crossfade
+    // is in flight (so the viewer sees the first frame, not a mid-loop frame) and while
+    // the slideshow is paused.
+    private bool _paused = true;
+    private bool _hasStarted;
 
     public Rect SourceBounds => _animator.Surface.GetBounds(_canvas);
+    /// <summary>True once the animation has started playing (via OnBecameVisible).</summary>
+    public bool HasStarted => _hasStarted;
+
+    /// <inheritdoc />
+    public void OnBecameVisible()
+    {
+        if (_isDisposed) return;
+        _paused = false;
+        _hasStarted = true;
+        _stopwatch.Restart();
+        _requestInvalidate();
+    }
+
+    /// <summary>Pauses the animation; no-op if already paused.</summary>
+    public void PauseAnimation()
+    {
+        if (_isDisposed || _paused) return;
+        _paused = true;
+        _stopwatch.Stop();
+        _requestInvalidate();
+    }
+
+    /// <summary>Resumes a paused animation; no-op if not started or already running.</summary>
+    public void ResumeAnimation()
+    {
+        if (_isDisposed || !_paused || !_hasStarted) return;
+        _paused = false;
+        _stopwatch.Start();
+        _requestInvalidate();
+    }
 
     public AnimatedImageRenderer(CanvasAnimatedControl canvas, IAnimator animator, bool supportsTransparency,
         Action requestInvalidate)
@@ -37,8 +72,23 @@ internal partial class AnimatedImageRenderer : IRenderer
         _requestInvalidate = requestInvalidate;
         _stopwatch.Start();
         // No CompositionTarget.Rendering subscription — the Update loop in CanvasController drives us.
+        // Park until the renderer becomes visible. Without this the stopwatch runs during
+        // the crossfade and the first visible frame is mid-loop.
+        _stopwatch.Stop();
     }
 
+    /// <summary>
+    /// Duration of one animation loop, or <c>null</c> when the underlying animator does not
+    /// expose timing.
+    /// </summary>
+    public TimeSpan? AnimationDuration => _animator.TotalDuration;
+    
+    /// <summary>
+    /// Wall-clock time since the animation started. <see cref="System.Diagnostics.Stopwatch.Elapsed"/>
+    /// is safe to read from any thread. Callers use it to compute the time remaining in the
+    /// current loop.
+    /// </summary>
+    public TimeSpan ElapsedTime => _stopwatch.Elapsed;
     public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f)
     {
         session.Units = CanvasUnits.Pixels;
@@ -65,6 +115,7 @@ internal partial class AnimatedImageRenderer : IRenderer
     {
         if (_isDisposed) 
             return false;
+        if (_paused) return false;
         if (_animatorLock.Wait(0))
             _ = UpdateFrameAsync();
         return true;
