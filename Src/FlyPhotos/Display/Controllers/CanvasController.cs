@@ -358,7 +358,7 @@ internal partial class CanvasController : ICanvasController
                 && oldRenderer != null)
             {
                 _crossfadeAnimator = new CrossfadeAnimator(
-                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(700), _canvasViewState);
+                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs), _canvasViewState);
 
                 _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                     ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
@@ -704,14 +704,15 @@ internal partial class CanvasController : ICanvasController
     }
     
     /// <summary>
-    /// Returns the time remaining until the end of the current animation loop, or <c>null</c>
-    /// when the current renderer is not animated. Reads W2D-owned state via the pump, so the
-    /// returned Task completes on the calling thread. During a crossfade the outgoing renderer
-    /// is not representative, so this returns <c>null</c> — the slideshow uses the standard delay.
+    /// Snapshot of the current animation state, or <c>null</c> when the current renderer is
+    /// not animated or a crossfade is in flight. Reads W2D-owned state via the pump, so the
+    /// Task completes on the calling thread. Used by SlideshowEngine to compute the number of
+    /// full animation cycles that fit into the configured delay.
     /// </summary>
-    public Task<TimeSpan?> GetCurrentAnimationTimeToCycleEnd()
+    public Task<CurrentAnimationState?> GetCurrentAnimationState()
     {
-        var tcs = new TaskCompletionSource<TimeSpan?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tcs = new TaskCompletionSource<CurrentAnimationState?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
         _pump.Enqueue(() =>
         {
             try
@@ -735,10 +736,8 @@ internal partial class CanvasController : ICanvasController
                     return;
                 }
 
-                var elapsed = anim.ElapsedTime;
-                var elapsedTicks = elapsed.Ticks % duration.Value.Ticks;
-                var toEnd = duration.Value - TimeSpan.FromTicks(elapsedTicks);
-                tcs.TrySetResult(toEnd);
+                tcs.TrySetResult(new CurrentAnimationState(
+                    duration.Value, anim.ElapsedTime, !anim.IsPaused));
             }
             catch (Exception ex)
             {
@@ -758,8 +757,17 @@ internal partial class CanvasController : ICanvasController
         _pump.Enqueue(() =>
         {
             _animationsPaused = true;
-            if (_currentRenderer is AnimatedImageRenderer anim)
-                anim.PauseAnimation();
+
+            if (_currentRenderer is AnimatedImageRenderer currentAnim)
+                currentAnim.PauseAnimation();
+
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                _crossfadeAnimator.Pause();
+                if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+                    incomingAnim.PauseAnimation();
+            }
+
             RequestInvalidate();
         });
     }
@@ -774,13 +782,27 @@ internal partial class CanvasController : ICanvasController
         _pump.Enqueue(() =>
         {
             _animationsPaused = false;
-            if (_currentRenderer is AnimatedImageRenderer anim)
+
+            if (_currentRenderer is AnimatedImageRenderer currentAnim)
             {
-                if (anim.HasStarted)
-                    anim.ResumeAnimation();
+                if (currentAnim.HasStarted)
+                    currentAnim.ResumeAnimation();
                 else
-                    anim.OnBecameVisible();
+                    currentAnim.OnBecameVisible();
             }
+
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                _crossfadeAnimator.Resume(); // restarts crossfade progress from 0%
+                if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+                {
+                    if (incomingAnim.HasStarted)
+                        incomingAnim.ResumeAnimation();
+                    else
+                        incomingAnim.OnBecameVisible();
+                }
+            }
+
             RequestInvalidate();
         });
     }

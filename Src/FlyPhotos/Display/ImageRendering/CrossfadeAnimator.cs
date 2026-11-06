@@ -17,6 +17,7 @@ internal sealed class CrossfadeAnimator : IDisposable
     private IRenderer _incomingRenderer;
     private readonly TimeSpan _duration;
     private TimeSpan _elapsed;
+    private bool _paused;
     private bool _isDisposed;
 
     // Snapshot of the outgoing renderer's view state to prevent stretching/shrinking 
@@ -56,9 +57,25 @@ internal sealed class CrossfadeAnimator : IDisposable
 
     public void Update(TimeSpan delta)
     {
-        if (_isDisposed) return;
+        if (_isDisposed || _paused) return;
         _elapsed += delta;
         if (_elapsed > _duration) _elapsed = _duration;
+    }
+    /// <summary>
+    /// Freezes crossfade progress. Update() becomes a no-op until Resume() is called.
+    /// Used when the slideshow is paused mid-transition.
+    /// </summary>
+    public void Pause() => _paused = true;
+
+    /// <summary>
+    /// Unfreezes crossfade progress and restarts it from the beginning (Q19: crossfade
+    /// restarts on resume; the incoming animation resumes separately from its own paused
+    /// frame via AnimatedImageRenderer.ResumeAnimation).
+    /// </summary>
+    public void Resume()
+    {
+        _paused = false;
+        _elapsed = TimeSpan.Zero;
     }
 
     public void Draw(CanvasDrawingSession session, CanvasViewState currentViewState, 

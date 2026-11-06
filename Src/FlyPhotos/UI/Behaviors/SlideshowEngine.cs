@@ -13,19 +13,26 @@ using NLog;
 namespace FlyPhotos.UI.Behaviors;
 
 /// <summary>
-/// State machine for slideshow mode. Manages the timer, pause/resume logic,
-/// and coordinates with the photo controller for navigation.
+/// State machine for slideshow mode. Manages the timer, pause/resume, and coordinates
+/// with the photo controller for navigation.
 ///
-/// Timing model (WaitForAnimationEnd = true):
-///   - On each tick, the engine asks the canvas for the time remaining in the current
-///     animation's cycle. If the animation is short enough to fit under the hard cap,
-///     that time becomes the wait before the next slide; otherwise the standard delay
-///     is used. Static photos and crossfades return null -> standard delay.
-///   - The wait is cancellable: Pause/Stop/ResetTimer cancel the current tick so a
-///     pending wait does not advance the slideshow afterwards.
-///   - The timer is one-shot (IsRepeating = false); OnSlideTimerTick re-arms it after
-///     each navigation. Relying on IsRepeating together with Start() in the tick did
-///     not reliably reschedule on WinRT, so the explicit re-arm is intentional.
+/// Timing model:
+///   - WaitForAnimationEnd = false: one-shot timer at <c>delay</c> per slide.
+///   - WaitForAnimationEnd = true: full animation cycles that fit into <c>delay</c> are
+///     played before advancing (formula below). HardCap = 60s; animations longer than the
+///     cap are treated as static. Crossfades and static photos also behave like static.
+///
+/// Pause: freezes the countdown. Resume continues from the saved remaining time, clamped
+/// to SlideshowMinResumeIntervalSeconds. Animations freeze with the slideshow.
+///
+/// Formula for WaitForAnimationEnd = true (CrossfadeAnimator restarts on resume, so the
+/// interval to the next slide = T_actual + crossfade):
+///   baseCycles     = floor(delay / duration)
+///   delayRemain    = delay − baseCycles × duration
+///   threshold      = P × duration  (P = SlideshowAnimationCycleThresholdRatio)
+///   finalCycles    = delayRemain >= threshold ? baseCycles + 1 : max(1, baseCycles)
+///   T_actual       = finalCycles × duration
+///   nextInterval   = T_actual + crossfade
 /// </summary>
 internal sealed class SlideshowEngine : IDisposable
 {
@@ -47,6 +54,8 @@ internal sealed class SlideshowEngine : IDisposable
     private ExecutionStateBlock? _executionStateBlock;
     private SlideshowState _state = SlideshowState.Stopped;
     private CancellationTokenSource? _tickCts;
+    private DateTime _tickStartUtc;
+    private TimeSpan _currentInterval = TimeSpan.Zero;
     private bool _disposed;
 
     public SlideshowState State => _state;
@@ -77,8 +86,9 @@ internal sealed class SlideshowEngine : IDisposable
         Logger.Info("Starting slideshow");
         _executionStateBlock = new ExecutionStateBlock();
 
-        var delaySeconds = AppConfig.Settings.SlideshowDelaySeconds;
-        _slideTimer.Interval = TimeSpan.FromSeconds(delaySeconds);
+        _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        _tickStartUtc = DateTime.UtcNow;
+        _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
 
         SetState(SlideshowState.Playing);
@@ -92,6 +102,15 @@ internal sealed class SlideshowEngine : IDisposable
 
         Logger.Info("Pausing slideshow");
         _tickCts?.Cancel();
+
+        // Freeze the countdown at the moment of pause so Resume() continues from here
+        // instead of restarting delay from zero. Minimum prevents an instant slide if
+        // the user paused right before the tick.
+        var elapsedSinceTick = DateTime.UtcNow - _tickStartUtc;
+        var remaining = _currentInterval - elapsedSinceTick;
+        var min = TimeSpan.FromSeconds(Constants.SlideshowMinResumeIntervalSeconds);
+        _currentInterval = remaining < min ? min : remaining;
+
         _slideTimer.Stop();
         _canvasController.PauseAnimations();
         SetState(SlideshowState.Paused);
@@ -105,6 +124,8 @@ internal sealed class SlideshowEngine : IDisposable
 
         Logger.Info("Resuming slideshow");
         _canvasController.ResumeAnimations();
+        _tickStartUtc = DateTime.UtcNow;
+        _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
         SetState(SlideshowState.Playing);
     }
@@ -134,6 +155,9 @@ internal sealed class SlideshowEngine : IDisposable
 
         _tickCts?.Cancel();
         _slideTimer.Stop();
+        _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        _tickStartUtc = DateTime.UtcNow;
+        _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
     }
 
@@ -145,32 +169,38 @@ internal sealed class SlideshowEngine : IDisposable
 
         try
         {
-            TimeSpan effectiveWait = TimeSpan.Zero;
+            var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+            TimeSpan nextInterval = delay;
 
             if (AppConfig.Settings.WaitForAnimationEnd)
             {
-                var toEnd = await _canvasController.GetCurrentAnimationTimeToCycleEnd();
+                var state = await _canvasController.GetCurrentAnimationState();
 
                 if (_disposed || _state != SlideshowState.Playing) return;
 
-                if (toEnd.HasValue && toEnd.Value > TimeSpan.Zero &&
-                    toEnd.Value <= Constants.SlideshowAnimationHardCap)
+                if (state.HasValue)
                 {
-                    effectiveWait = toEnd.Value;
-                }
-            }
+                    var duration = state.Value.Duration;
 
-            if (effectiveWait > TimeSpan.Zero)
-            {
-                _tickCts?.Dispose();
-                _tickCts = new CancellationTokenSource();
-                try
-                {
-                    await Task.Delay(effectiveWait, _tickCts.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
+                    if (duration <= Constants.SlideshowAnimationHardCap)
+                    {
+                        long totalTicks = delay.Ticks;
+                        long durationTicks = duration.Ticks;
+
+                        long baseCycles = totalTicks / durationTicks;
+                        long delayRemainTicks = totalTicks - baseCycles * durationTicks;
+
+                        long thresholdTicks =
+                            (long)(durationTicks * Constants.SlideshowAnimationCycleThresholdRatio);
+
+                        long finalCycles = delayRemainTicks >= thresholdTicks
+                            ? baseCycles + 1
+                            : Math.Max(1, baseCycles);
+
+                        var tActual = TimeSpan.FromTicks(finalCycles * durationTicks);
+                        nextInterval = tActual + TimeSpan.FromMilliseconds(
+                            Constants.SlideshowCrossfadeDurationMs);
+                    }
                 }
             }
 
@@ -179,7 +209,12 @@ internal sealed class SlideshowEngine : IDisposable
             await _photoController.Fly(NavDirection.Next, wrapAround: true);
 
             if (_state == SlideshowState.Playing)
+            {
+                _currentInterval = nextInterval;
+                _tickStartUtc = DateTime.UtcNow;
+                _slideTimer.Interval = _currentInterval;
                 _slideTimer.Start();
+            }
         }
         catch (Exception ex)
         {

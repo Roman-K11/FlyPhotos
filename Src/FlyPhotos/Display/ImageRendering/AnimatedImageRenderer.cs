@@ -34,6 +34,8 @@ internal partial class AnimatedImageRenderer : IRenderer
     public Rect SourceBounds => _animator.Surface.GetBounds(_canvas);
     /// <summary>True once the animation has started playing (via OnBecameVisible).</summary>
     public bool HasStarted => _hasStarted;
+    /// <summary>True while the animation is paused (by slideshow pause or crossfade parking).</summary>
+    public bool IsPaused => _paused;
 
     /// <inheritdoc />
     public void OnBecameVisible()
