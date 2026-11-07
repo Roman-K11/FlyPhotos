@@ -488,6 +488,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // AutoFade = false leaves Enabled = false.
         _opacityFader.ForceAutoHide = true;
         _opacityFader.Enabled = true;
+        _opacityFader.ForceHide();
         
         // Hide the zoom-percentage badge; the slideshow is distraction-free.
         // InactivityFader will take over again once the slideshow ends and

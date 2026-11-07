@@ -281,13 +281,27 @@ public partial class OpacityFader : IDisposable
         }
         else if (!_isFaded && !isPointerInHotZone)
         {
-            // If not faded and pointer left the hot zone, fade controls out.
-            var targetOpacity = (100 - AppConfig.Settings.FadeIntensity) / 100f;
+            // FadeIntensity is a user preference for normal mode. In slideshow
+            // (ForceAutoHide) the panels must disappear completely, not dim.
+            var targetOpacity = ForceAutoHide
+                ? 0.0f
+                : (100 - AppConfig.Settings.FadeIntensity) / 100f;
             FadeTo(targetOpacity);
             _isFaded = true;
         }
     }
 
+    /// <summary>
+    /// Immediately fades all visuals to fully hidden and marks the state as faded.
+    /// Used when entering slideshow so the bottom panels do not linger visible
+    /// while the initial fade timer is still pending.
+    /// </summary>
+    internal void ForceHide()
+    {
+        _initialFadeTimer.Stop();
+        FadeTo(0.0f, TimeSpan.Zero);
+        _isFaded = true;
+    }
 
     /// <summary>
     /// Initiates a Composition animation to change the opacity of all managed UI elements

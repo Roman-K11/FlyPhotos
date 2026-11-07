@@ -150,12 +150,54 @@ internal sealed class SlideshowEngine : IDisposable
 
     public void ResetTimer()
     {
-        if (_disposed) throw new ObjectDisposedException(nameof(SlideshowEngine));
+        if (_disposed) return;
         if (_state != SlideshowState.Playing) return;
 
+        // Fire-and-forget: the caller is on the UI thread and ResetTimer is called
+        // from navigation handlers that are already async. Ordering with any
+        // in-flight tick is preserved via _tickCts cancellation below.
+        _ = ResetTimerAsync();
+    }
+
+    private async Task ResetTimerAsync()
+    {
         _tickCts?.Cancel();
         _slideTimer.Stop();
-        _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+
+        var cts = new CancellationTokenSource();
+        _tickCts = cts;
+
+        // After manual navigation, the crossfade is still in flight and the incoming
+        // animation has not started yet. Wait for it to settle so the state we query
+        // below describes the photo that is actually on screen, not the outgoing one.
+        var waitMs = AppConfig.Settings.EnableCrossfadeTransitions
+            ? Constants.SlideshowCrossfadeDurationMs + 100
+            : 150;
+        try
+        {
+            await Task.Delay(waitMs, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_disposed || _state != SlideshowState.Playing) return;
+
+        var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        var interval = delay;
+
+        if (AppConfig.Settings.WaitForAnimationEnd)
+        {
+            var state = await _canvasController.GetCurrentAnimationState();
+            if (_disposed || _state != SlideshowState.Playing) return;
+            if (state.HasValue)
+                interval = ComputeIntervalFromState(state.Value, delay);
+        }
+
+        if (_disposed || _state != SlideshowState.Playing) return;
+
+        _currentInterval = interval;
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
@@ -179,29 +221,7 @@ internal sealed class SlideshowEngine : IDisposable
                 if (_disposed || _state != SlideshowState.Playing) return;
 
                 if (state.HasValue)
-                {
-                    var duration = state.Value.Duration;
-
-                    if (duration <= Constants.SlideshowAnimationHardCap)
-                    {
-                        long totalTicks = delay.Ticks;
-                        long durationTicks = duration.Ticks;
-
-                        long baseCycles = totalTicks / durationTicks;
-                        long delayRemainTicks = totalTicks - baseCycles * durationTicks;
-
-                        long thresholdTicks =
-                            (long)(durationTicks * Constants.SlideshowAnimationCycleThresholdRatio);
-
-                        long finalCycles = delayRemainTicks >= thresholdTicks
-                            ? baseCycles + 1
-                            : Math.Max(1, baseCycles);
-
-                        var tActual = TimeSpan.FromTicks(finalCycles * durationTicks);
-                        nextInterval = tActual + TimeSpan.FromMilliseconds(
-                            Constants.SlideshowCrossfadeDurationMs);
-                    }
-                }
+                    nextInterval = ComputeIntervalFromState(state.Value, delay);
             }
 
             if (_disposed || _state != SlideshowState.Playing) return;
@@ -240,5 +260,25 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Stop();
         _slideTimer.Tick -= OnSlideTimerTick;
         _executionStateBlock?.Dispose();
+    }
+    private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay)
+    {
+        var duration = state.Duration;
+        if (duration <= TimeSpan.Zero || duration > Constants.SlideshowAnimationHardCap)
+            return delay;
+
+        long totalTicks = delay.Ticks;
+        long durationTicks = duration.Ticks;
+
+        long baseCycles = totalTicks / durationTicks;
+        long delayRemainTicks = totalTicks - baseCycles * durationTicks;
+        long thresholdTicks = (long)(durationTicks * Constants.SlideshowAnimationCycleThresholdRatio);
+
+        long finalCycles = delayRemainTicks >= thresholdTicks
+            ? baseCycles + 1
+            : Math.Max(1, baseCycles);
+
+        var tActual = TimeSpan.FromTicks(finalCycles * durationTicks);
+        return tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
     }
 }
