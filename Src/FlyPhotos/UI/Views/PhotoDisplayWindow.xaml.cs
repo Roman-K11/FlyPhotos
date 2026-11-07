@@ -1155,8 +1155,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_photoController.IsSinglePhoto()) return;
 
-        ref int accumulator = ref isHorizontalScroll ? ref _horizontalDeltaAccumulator : ref _verticalDeltaAccumulator;
-        accumulator += delta;
+        if (isHorizontalScroll)
+            _horizontalDeltaAccumulator += delta;
+        else
+            _verticalDeltaAccumulator += delta;
+
+        int accumulator = isHorizontalScroll
+            ? _horizontalDeltaAccumulator
+            : _verticalDeltaAccumulator;
 
         if (Math.Abs(accumulator) < AppConfig.Settings.ScrollThreshold) return;
 
@@ -1164,10 +1170,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             (accumulator > 0 ? NavDirection.Next : NavDirection.Prev) :
             (accumulator > 0 ? NavDirection.Prev : NavDirection.Next);
 
-        accumulator = 0;
-        await _photoController.Fly(direction);
-        RestartBrakeTimer();
-        accumulator = 0;
+        // Reset the accumulator before awaiting (a ref local cannot cross an await boundary).
+        if (isHorizontalScroll)
+            _horizontalDeltaAccumulator = 0;
+        else
+            _verticalDeltaAccumulator = 0;
+
         await _photoController.Fly(direction);
         RestartBrakeTimer();
         _slideshowEngine?.ResetTimer();
