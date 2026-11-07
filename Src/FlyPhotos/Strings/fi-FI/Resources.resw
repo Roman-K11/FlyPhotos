@@ -1291,4 +1291,7 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Diaesityksessä animoidut kuvat (GIF, WebP, APNG, AVIF) toistetaan vähintään yhden kokonaisen kierron verran ennen siirtymistä eteenpäin. Pidemmät animaatiot toistavat täyden määrän syklejä. Staattiset kuvat käyttävät edelleen määritettyä viivettä.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Keskeytä diaesitys tai jatka sitä</value>
+  </data>
 </root>

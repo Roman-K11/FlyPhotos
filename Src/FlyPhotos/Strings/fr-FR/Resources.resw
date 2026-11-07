@@ -1291,4 +1291,7 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Dans le diaporama, les images animées (GIF, WebP, APNG, AVIF) effectuent au moins une boucle complète avant de passer à la suite. Les animations plus longues sont lues sur un nombre entier de cycles. Les images statiques utilisent toujours le délai configuré.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Mettre en pause ou reprendre le diaporama</value>
+  </data>
 </root>

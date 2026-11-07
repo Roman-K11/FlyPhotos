@@ -1290,4 +1290,7 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>슬라이드 쇼에서 움직이는 이미지(GIF, WebP, APNG, AVIF)는 다음으로 넘어가기 전에 최소 한 번은 전체 루프를 재생합니다. 더 긴 애니메이션은 정수 횟수의 주기로 재생됩니다. 정지 이미지는 여전히 설정된 지연 시간을 사용합니다.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>슬라이드 쇼 일시 중지 또는 재개</value>
+  </data>
 </root>

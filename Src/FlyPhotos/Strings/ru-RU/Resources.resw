@@ -1291,4 +1291,7 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>В слайд-шоу анимированные изображения (GIF, WebP, APNG, AVIF) проигрывают как минимум один полный цикл перед переходом. Длинные анимации проигрывают целое число циклов. Статические изображения используют настроенную задержку.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Пауза или продолжение слайд-шоу</value>
+  </data>
 </root>

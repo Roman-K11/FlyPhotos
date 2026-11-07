@@ -1291,4 +1291,7 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Durante la presentazione, le immagini animate (GIF, WebP, APNG, AVIF) riproducono almeno un ciclo completo prima di avanzare. Le animazioni più lunghe riproducono un numero intero di cicli. Le immagini statiche utilizzano comunque il ritardo configurato.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Metti in pausa o riprendi la presentazione</value>
+  </data>
 </root>

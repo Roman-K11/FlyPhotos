@@ -1291,4 +1291,7 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>I bildspel spelas animerade bilder (GIF, WebP, APNG, AVIF) upp minst en hel loop innan nästa visas. Längre animationer spelas upp ett helt antal cykler. Statiska bilder använder fortfarande den konfigurerade tidsfördröjningen.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Pausa eller återuppta bildspelet</value>
+  </data>
 </root>

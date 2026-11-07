@@ -196,7 +196,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             () => _photoController.Brake(),
             () => AppConfig.Settings.MouseFwdBackBehavior == MouseFwdBackBehavior.StepZoom,
             () => AppConfig.Settings.SwapMouseFwdBack);
-        _opacityFader = new OpacityFader([BorderButtonPanel, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
+        _opacityFader = new OpacityFader([BorderButtonPanel, SlideshowToolbar, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
         _mouseAutoHider = new MouseAutoHider(MainLayout, AppConfig.Settings.AutoHideMouse, TimeSpan.FromSeconds(1));
         _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
@@ -479,8 +479,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // so the first slide is already correct — no need to navigate away and back.
         _canvasController.SetSlideshowView(true, resetView: true);
 
-        // Hide the toolbar (button panel) for the slideshow experience.
+        // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
         BorderButtonPanel.Visibility = Visibility.Collapsed;
+        SlideshowToolbar.Visibility = Visibility.Visible;
         
         // Hide the zoom-percentage badge; the slideshow is distraction-free.
         // InactivityFader will take over again once the slideshow ends and
@@ -518,7 +519,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // is still true from the slideshow's contain view.
         _canvasController.SetSlideshowView(false, resetView: false);
         
-        // Restore the toolbar.
+        // Restore the normal toolbar and hide the slideshow-specific one.
+        SlideshowToolbar.Visibility = Visibility.Collapsed;
         BorderButtonPanel.Visibility = Visibility.Visible;
 
         // Reset the button icon.
@@ -561,10 +563,17 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     /// </summary>
     private void OnSlideshowStateChanged(SlideshowEngine.SlideshowState state)
     {
+        bool isPaused = state == SlideshowEngine.SlideshowState.Paused;
+
         // The pause indicator is only visible when the slideshow is paused.
-        BorderPauseIndicator.Visibility = state == SlideshowEngine.SlideshowState.Paused
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        BorderPauseIndicator.Visibility = isPaused ? Visibility.Visible : Visibility.Collapsed;
+
+        // Sync the slideshow toolbar's pause button (icon and checked state).
+        if (SlideshowToolbar != null)
+        {
+            ButtonSlideshowPause.Content = isPaused ? "\uE768" : "\uE769"; // Play if paused, Pause if playing
+            ButtonSlideshowPause.IsChecked = isPaused;
+        }
     }
 
     /// <summary>
@@ -574,6 +583,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
     {
         ToggleSlideshow();
+    }
+
+    private void ButtonSlideshowPause_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleSlideshowPause();
     }
 
     /// <summary>
@@ -716,7 +730,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private async void ButtonBackNext_OnClick(object sender, RoutedEventArgs e)
     {
         if (_photoController.IsSinglePhoto()) return;
-        var isPrev = ReferenceEquals(sender, ButtonBack) || ReferenceEquals(sender, EdgeButtonPrev);
+        var isPrev = ReferenceEquals(sender, ButtonBack) || 
+                     ReferenceEquals(sender, EdgeButtonPrev) || 
+                     ReferenceEquals(sender, ButtonSlideshowPrev);
         await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
     }
 

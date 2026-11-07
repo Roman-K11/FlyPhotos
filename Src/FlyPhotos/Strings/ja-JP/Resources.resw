@@ -1290,4 +1290,7 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>スライドショーにおいて、アニメーション画像（GIF、WebP、APNG、AVIF）は、次のスライドに進む前に少なくとも1回は完全にループ再生されます。長めのアニメーションは整数回のサイクルで再生されます。静止画像には、設定された間隔が引き続き適用されます。</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>スライドショーの一時停止または再開</value>
+  </data>
 </root>

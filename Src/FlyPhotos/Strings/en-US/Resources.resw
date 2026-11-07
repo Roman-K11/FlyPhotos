@@ -1291,4 +1291,7 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>In slideshow, animated images (GIF, WebP, APNG, AVIF) play at least one full loop before advancing. Longer animations play a whole number of cycles. Static images still use the configured delay.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Pause or resume slideshow</value>
+  </data>
 </root>

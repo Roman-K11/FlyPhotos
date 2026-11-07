@@ -1291,4 +1291,7 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Animierte Bilder (GIF, WebP, APNG, AVIF) werden in der Diashow mindestens einmal vollständig in einer Schleife abgespielt, bevor es weitergeht. Längere Animationen werden für eine ganze Anzahl von Zyklen abgespielt. Statische Bilder nutzen weiterhin die konfigurierte Verzögerung.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Diashow anhalten oder fortsetzen</value>
+  </data>
 </root>

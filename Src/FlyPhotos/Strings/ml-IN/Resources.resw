@@ -1288,4 +1288,7 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>സ്ലൈഡ്ഷോയിൽ, അനിമേറ്റഡ് ചിത്രങ്ങൾ (GIF, WebP, APNG, AVIF) അടുത്തതിലേക്ക് പോകുന്നതിന് മുൻപ് കുറഞ്ഞത് ഒരു തവണയെങ്കിലും പൂർണ്ണമായി പ്ലേ ചെയ്യും. ദൈർഘ്യമേറിയ ആനിമേഷനുകൾ പൂർണ്ണമായ സൈക്കിളുകളായി പ്ലേ ചെയ്യും. സ്റ്റാറ്റിക് ചിത്രങ്ങൾ നിശ്ചയിച്ചിട്ടുള്ള സമയം തന്നെ ഉപയോഗിക്കും.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക</value>
+  </data>
 </root>

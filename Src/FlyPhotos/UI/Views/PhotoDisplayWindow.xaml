@@ -150,6 +150,72 @@
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
             </Border>
+            <!-- Slide show control panel (visible in slide show only) -->
+            <Border
+                x:Name="SlideshowToolbar"
+                Padding="5"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Background="{ThemeResource ButtonPanelBackgroundBrush}"
+                CornerRadius="5"
+                Visibility="Collapsed">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <RepeatButton
+                        x:Name="ButtonSlideshowPrev"
+                        Width="Auto"
+                        Click="ButtonBackNext_OnClick"
+                        Content="&#xE96f;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16">
+                        <ToolTipService.ToolTip>
+                            <ToolTip
+                                x:Uid="ButtonBackToolTip"
+                                Content="Previous Photo"
+                                Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </RepeatButton>
+                    
+                    <!-- Кнопка паузы -->
+                    <ToggleButton
+                        x:Name="ButtonSlideshowPause"
+                        Width="Auto"
+                        Click="ButtonSlideshowPause_Click"
+                        Content="&#xE769;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16">
+                        <ToggleButton.Resources>
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="Transparent" />
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#22FFFFFF" />
+                            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#33FFFFFF" />
+                            <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ToggleButtonBackgroundChecked" />
+                        </ToggleButton.Resources>
+                        <ToolTipService.ToolTip>
+                            <ToolTip
+                                x:Uid="ButtonSlideshowPauseToolTip"
+                                Content="Pause Slideshow"
+                                Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </ToggleButton>
+                    
+                    <RepeatButton
+                        x:Name="ButtonSlideshowNext"
+                        Width="Auto"
+                        Click="ButtonBackNext_OnClick"
+                        Content="&#xE970;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16">
+                        <ToolTipService.ToolTip>
+                            <ToolTip
+                                x:Uid="ButtonNextToolTip"
+                                Content="Next Photo"
+                                Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </RepeatButton>
+                </StackPanel>
+            </Border>
             <Border
                 x:Name="BorderButtonPanel"
                 Padding="5"

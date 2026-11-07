@@ -1291,4 +1291,7 @@ High Quality Cubic – Dimensionamento de alta qualidade para fotos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Na apresentação de slides, imagens animadas (GIF, WebP, APNG, AVIF) são reproduzidas por pelo menos um loop completo antes de avançar. Animações mais longas reproduzem um número inteiro de ciclos. Imagens estáticas continuam usando o atraso configurado.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Pausar ou retomar a apresentação de slides</value>
+  </data>
 </root>

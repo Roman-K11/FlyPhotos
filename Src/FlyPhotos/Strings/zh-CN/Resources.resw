@@ -1291,4 +1291,10 @@ High Quality Cubic – 适合照片的最高质量缩放。</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>在幻灯片放映中，动图（GIF、WebP、APNG、AVIF）在切换前会至少完整播放一个循环。较长的动画将播放完整的周期数。静态图片仍将使用配置的延迟时间。</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>暂停或 resume 恢复幻灯片放映</value>
+  </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>暫停或恢復投影片放映</value>
+  </data>
 </root>

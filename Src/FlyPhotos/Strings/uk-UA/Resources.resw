@@ -1291,4 +1291,7 @@ High Quality Cubic – Масштабування найвищої якості 
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>У режимі слайд-шоу анімовані зображення (GIF, WebP, APNG, AVIF) програються щонайменше один повний цикл перед переходом далі. Довші анімації програють цілу кількість циклів. Для статичних зображень використовується налаштована затримка.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Призупинити або відновити слайд-шоу</value>
+  </data>
 </root>

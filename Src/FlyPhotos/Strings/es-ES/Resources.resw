@@ -1291,4 +1291,7 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>En la presentación, las imágenes animadas (GIF, WebP, APNG, AVIF) se reproducen al menos un bucle completo antes de avanzar. Las animaciones más largas se reproducen un número entero de ciclos. Las imágenes estáticas siguen utilizando el retraso configurado.</value>
   </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Pausar o reanudar la presentación</value>
+  </data>
 </root>
