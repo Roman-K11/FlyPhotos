@@ -250,39 +250,30 @@ public partial class OpacityFader : IDisposable
     /// position relative to the <see cref="_trackingElement"/>.</param>
     private void ApplyFadeLogic(Point pos)
     {
-        // If auto-fade is disabled, ensure controls are fully visible and exit.
-        if (!AppConfig.Settings.AutoFade)
+        // Panels stay fully visible when auto-hide is off for this mode.
+        // AutoHideActive = AutoFade || ForceAutoHide, so slideshow forces it on
+        // even if the user disabled AutoFade.
+        if (!AutoHideActive)
         {
-            if (!AutoHideActive)
-            {
-                if (_isFaded) { FadeTo(1.0f); _isFaded = false; }
-                return;
-            }
+            if (_isFaded) { FadeTo(1.0f); _isFaded = false; }
             return;
         }
 
         var windowHeight = _trackingElement.ActualHeight;
-
-        // The hot zone is the strip occupied by the bottom panel plus a small approach buffer,
-        // so the controls light up just before the pointer reaches them (Ref #216).
         var bottomThreshold = _hotZoneElement.ActualHeight + HotZoneBuffer;
-
-        // Before the first layout pass either height can be 0 — leave the current state alone.
         if (windowHeight <= 0 || bottomThreshold <= 0) return;
 
         var isPointerInHotZone = pos.Y >= windowHeight - bottomThreshold;
 
-
         if (_isFaded && isPointerInHotZone)
         {
-            // If currently faded and pointer entered the hot zone, fade controls in.
             FadeTo(1.0f);
             _isFaded = false;
         }
         else if (!_isFaded && !isPointerInHotZone)
         {
-            // FadeIntensity is a user preference for normal mode. In slideshow
-            // (ForceAutoHide) the panels must disappear completely, not dim.
+            // ForceAutoHide = slideshow: intensity is effectively 100%, panels fully hidden.
+            // Otherwise respect the user's FadeIntensity preference.
             var targetOpacity = ForceAutoHide
                 ? 0.0f
                 : (100 - AppConfig.Settings.FadeIntensity) / 100f;
