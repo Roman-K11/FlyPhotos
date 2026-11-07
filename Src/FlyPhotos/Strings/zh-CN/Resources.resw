@@ -1294,7 +1294,4 @@ High Quality Cubic – 适合照片的最高质量缩放。</value>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>暂停或 resume 恢复幻灯片放映</value>
   </data>
-  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
-    <value>暫停或恢復投影片放映</value>
-  </data>
 </root>
