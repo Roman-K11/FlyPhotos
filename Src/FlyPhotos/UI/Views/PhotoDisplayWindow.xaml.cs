@@ -482,6 +482,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
         BorderButtonPanel.Visibility = Visibility.Collapsed;
         SlideshowToolbar.Visibility = Visibility.Visible;
+
+        // Force auto-hide for the bottom panels during slideshow, regardless of the
+        // user's AutoFade setting. Subscribing PointerMoved is required because
+        // AutoFade = false leaves Enabled = false.
+        _opacityFader.ForceAutoHide = true;
+        _opacityFader.Enabled = true;
         
         // Hide the zoom-percentage badge; the slideshow is distraction-free.
         // InactivityFader will take over again once the slideshow ends and
@@ -522,6 +528,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Restore the normal toolbar and hide the slideshow-specific one.
         SlideshowToolbar.Visibility = Visibility.Collapsed;
         BorderButtonPanel.Visibility = Visibility.Visible;
+
+        // Restore the user's AutoFade preference.
+        _opacityFader.ForceAutoHide = false;
+        _opacityFader.Enabled = AppConfig.Settings.AutoFade;
 
         // Reset the button icon.
         ButtonSlideshow.Content = "\uE768"; // Play icon
@@ -731,9 +741,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_photoController.IsSinglePhoto()) return;
         var isPrev = ReferenceEquals(sender, ButtonBack) || 
-                     ReferenceEquals(sender, EdgeButtonPrev) || 
-                     ReferenceEquals(sender, ButtonSlideshowPrev);
+                    ReferenceEquals(sender, EdgeButtonPrev) || 
+                    ReferenceEquals(sender, ButtonSlideshowPrev);
         await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
+        _slideshowEngine?.ResetTimer();
     }
 
     /// <summary>Secondary instances hide the toolbar nav buttons, so they get no edge arrows either.</summary>
@@ -1156,6 +1167,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         accumulator = 0;
         await _photoController.Fly(direction);
         RestartBrakeTimer();
+        accumulator = 0;
+        await _photoController.Fly(direction);
+        RestartBrakeTimer();
+        _slideshowEngine?.ResetTimer();
     }
 
     private void HandleMouseWheelZoom(int delta, Point point)
@@ -1450,7 +1465,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 _captionButtonFader.Enabled = AppConfig.Settings.AutoHideCaptionButtons;
                 break;
             case Setting.AutoFadeToggle:
-                _opacityFader.Enabled = AppConfig.Settings.AutoFade;
+                _opacityFader.Enabled = AppConfig.Settings.AutoFade || _opacityFader.ForceAutoHide;
                 break;
             case Setting.AutoHideMouseToggle:
                 _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;

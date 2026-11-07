@@ -112,6 +112,15 @@ public partial class OpacityFader : IDisposable
     }
 
     /// <summary>
+    /// When true, the fade logic runs even if <c>AppConfig.Settings.AutoFade</c> is off.
+    /// Used by the slideshow so the bottom panels auto-hide regardless of the user's
+    /// general auto-fade preference. Must be paired with <see cref="Enabled"/> = true.
+    /// </summary>
+    internal bool ForceAutoHide { get; set; }
+
+    private bool AutoHideActive => AppConfig.Settings.AutoFade || ForceAutoHide;
+
+    /// <summary>
     ///     When <see langword="false"/>, the tracking element's <c>PointerMoved</c> is unsubscribed and the elements
     ///     are restored to full opacity. When toggled back to <see langword="true"/>, pointer tracking
     ///     and the initial-fade timer restart.
@@ -162,8 +171,7 @@ public partial class OpacityFader : IDisposable
     /// </summary>
     private void InitializeFadeState()
     {
-        if (!AppConfig.Settings.AutoFade)
-            return; // If auto-fade is disabled, no initial fading is needed.
+        if (!AutoHideActive) return;
 
         if (!_trackingElement.IsLoaded)
             _trackingElement.Loaded += TrackingElement_Loaded;
@@ -245,10 +253,10 @@ public partial class OpacityFader : IDisposable
         // If auto-fade is disabled, ensure controls are fully visible and exit.
         if (!AppConfig.Settings.AutoFade)
         {
-            if (_isFaded)
+            if (!AutoHideActive)
             {
-                FadeTo(1.0f);
-                _isFaded = false;
+                if (_isFaded) { FadeTo(1.0f); _isFaded = false; }
+                return;
             }
             return;
         }
