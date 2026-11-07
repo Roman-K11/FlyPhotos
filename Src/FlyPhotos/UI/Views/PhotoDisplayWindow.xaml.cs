@@ -1445,6 +1445,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             case Setting.EdgeNavArrowsShowHide:
                 _edgeNavArrowFader.Enabled = EdgeNavArrowsWanted();
                 break;
+            case Setting.SlideshowDelayChange:
+                _slideshowEngine?.ResetTimer();
+                break;
         }
     }
 

@@ -1249,4 +1249,46 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="SlideshowSectionHeader" xml:space="preserve">
     <value>Slideshow</value>
   </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Slideshow delay</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Time each slide is shown before advancing to the next.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 seconds</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 seconds</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Crossfade transitions</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Smoothly fade between slides during slideshow.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Wait for animation to finish</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>In slideshow, animated images (GIF, WebP, APNG, AVIF) play at least one full loop before advancing. Longer animations play a whole number of cycles. Static images still use the configured delay.</value>
+  </data>
 </root>

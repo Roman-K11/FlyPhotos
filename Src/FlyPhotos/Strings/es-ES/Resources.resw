@@ -1249,4 +1249,46 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="SlideshowSectionHeader" xml:space="preserve">
     <value>Presentación</value>
   </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Retraso de la presentación</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Tiempo que se muestra cada diapositiva antes de avanzar a la siguiente.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 segundos</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Transiciones de fundido cruzado</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Desvanecimiento suave entre diapositivas durante la presentación.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Esperar a que termine la animación</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>En la presentación, las imágenes animadas (GIF, WebP, APNG, AVIF) se reproducen al menos un bucle completo antes de avanzar. Las animaciones más largas se reproducen un número entero de ciclos. Las imágenes estáticas siguen utilizando el retraso configurado.</value>
+  </data>
 </root>

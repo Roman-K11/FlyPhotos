@@ -1249,4 +1249,46 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="SlideshowSectionHeader" xml:space="preserve">
     <value>Diaporama</value>
   </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Délai du diaporama</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Durée d'affichage de chaque diapositive avant de passer à la suivante.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 secondes</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 secondes</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Transitions en fondu enchaîné</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Passer en douceur d'une diapositive à l'autre par un fondu enchaîné pendant le diaporama.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Attendre la fin de l'animation</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>Dans le diaporama, les images animées (GIF, WebP, APNG, AVIF) effectuent au moins une boucle complète avant de passer à la suite. Les animations plus longues sont lues sur un nombre entier de cycles. Les images statiques utilisent toujours le délai configuré.</value>
+  </data>
 </root>

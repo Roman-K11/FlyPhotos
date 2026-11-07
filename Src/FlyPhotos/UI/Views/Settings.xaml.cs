@@ -37,7 +37,7 @@ namespace FlyPhotos.UI.Views;
 /// <summary>
 /// An empty window that can be used on its own or navigated to within a Frame.
 /// </summary>
-internal sealed partial class Settings
+internal sealed partial class Settings : Window
 {
     public event Action<Setting>? SettingChanged;
 
@@ -117,6 +117,9 @@ internal sealed partial class Settings
         ButtonEnableAutoHideCaptionButtons.IsOn = AppConfig.Settings.AutoHideCaptionButtons;
         ButtonEnableExternalShortcut.IsOn = AppConfig.Settings.ShowExternalAppShortcuts;
         ButtonDecodeRawData.IsOn = AppConfig.Settings.DecodeRawData;
+        ComboSlideshowDelay.SelectedIndex = GetIndexForSlideshowDelay(AppConfig.Settings.SlideshowDelaySeconds);
+        ButtonEnableCrossfadeTransitions.IsOn = AppConfig.Settings.EnableCrossfadeTransitions;
+        ButtonWaitForAnimationEnd.IsOn = AppConfig.Settings.WaitForAnimationEnd;
 
         MainLayout.KeyDown += MainLayout_OnKeyDown;
         SliderHighResCacheSize.ValueChanged += SliderHighResCacheSize_OnValueChanged;
@@ -150,6 +153,9 @@ internal sealed partial class Settings
         ButtonEnableAutoHideCaptionButtons.Toggled += ButtonEnableAutoHideCaptionButtons_OnToggled;
         ButtonEnableExternalShortcut.Toggled += ButtonEnableExternalShortcut_OnToggled;
         ButtonDecodeRawData.Toggled += ButtonDecodeRawData_OnToggled;
+        ComboSlideshowDelay.SelectionChanged += ComboSlideshowDelay_OnSelectionChanged;
+        ButtonEnableCrossfadeTransitions.Toggled += ButtonEnableCrossfadeTransitions_OnToggled;
+        ButtonWaitForAnimationEnd.Toggled += ButtonWaitForAnimationEnd_OnToggled;
         AppConfig.Settings.RawDecoderPriority.CollectionChanged += RawDecoderPriority_CollectionChanged;
 
         // Initialize codec list view
@@ -390,6 +396,46 @@ internal sealed partial class Settings
     {
         AppConfig.Settings.TwoStageEsc = ButtonTwoStageEsc.IsOn;
         SettingChanged?.Invoke(Setting.TwoStageEscToggle);
+        await AppConfig.SaveAsync();
+    }
+
+    // ─────────────── Slideshow settings ───────────────
+
+    // Values the ComboBox offers, in display order. Must match the ComboBoxItems in Settings.xaml.
+    private static readonly int[] SlideshowDelayValues = [3, 4, 5, 7, 10, 15, 30, 60];
+
+    private static int GetIndexForSlideshowDelay(int seconds)
+    {
+        var idx = Array.IndexOf(SlideshowDelayValues, seconds);
+        return idx >= 0 ? idx : 0; // fall back to the first item (3s) if the stored value is not in the list
+    }
+
+    private static int GetSlideshowDelayForIndex(int index)
+    {
+        if (index < 0 || index >= SlideshowDelayValues.Length) return SlideshowDelayValues[0];
+        return SlideshowDelayValues[index];
+    }
+
+    private async void ComboSlideshowDelay_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var seconds = GetSlideshowDelayForIndex(ComboSlideshowDelay.SelectedIndex);
+        if (AppConfig.Settings.SlideshowDelaySeconds == seconds) return;
+        AppConfig.Settings.SlideshowDelaySeconds = seconds;
+        SettingChanged?.Invoke(Setting.SlideshowDelayChange);
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonEnableCrossfadeTransitions_OnToggled(object sender, RoutedEventArgs e)
+    {
+        if (AppConfig.Settings.EnableCrossfadeTransitions == ButtonEnableCrossfadeTransitions.IsOn) return;
+        AppConfig.Settings.EnableCrossfadeTransitions = ButtonEnableCrossfadeTransitions.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonWaitForAnimationEnd_OnToggled(object sender, RoutedEventArgs e)
+    {
+        if (AppConfig.Settings.WaitForAnimationEnd == ButtonWaitForAnimationEnd.IsOn) return;
+        AppConfig.Settings.WaitForAnimationEnd = ButtonWaitForAnimationEnd.IsOn;
         await AppConfig.SaveAsync();
     }
 

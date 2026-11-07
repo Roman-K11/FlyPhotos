@@ -93,7 +93,8 @@ public enum Setting
     RawDecodingChange,
     KeyBindingsChanged,
     EdgeNavArrowsShowHide,
-    TwoStageEscToggle
+    TwoStageEscToggle,
+    SlideshowDelayChange
 }
 
 public enum ScrollDirection

@@ -1249,4 +1249,46 @@ High Quality Cubic – Dimensionamento de alta qualidade para fotos.</value>
   <data name="SlideshowSectionHeader" xml:space="preserve">
     <value>Apresentação de slides</value>
   </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Atraso da apresentação de slides</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Tempo que cada slide é exibido antes de avançar para o próximo.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 segundos</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 segundos</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Transições em esmaecimento cruzado</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Transição suave com esmaecimento entre os slides durante a apresentação.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Aguardar o término da animação</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>Na apresentação de slides, imagens animadas (GIF, WebP, APNG, AVIF) são reproduzidas por pelo menos um loop completo antes de avançar. Animações mais longas reproduzem um número inteiro de ciclos. Imagens estáticas continuam usando o atraso configurado.</value>
+  </data>
 </root>

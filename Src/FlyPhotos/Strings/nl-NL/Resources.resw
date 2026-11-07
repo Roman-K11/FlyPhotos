@@ -1249,4 +1249,46 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="SlideshowSectionHeader" xml:space="preserve">
     <value>Diavoorstelling</value>
   </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Vertraging diavoorstelling</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Tijd dat elke dia wordt weergegeven voordat naar de volgende wordt gegaan.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 seconden</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 seconden</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Crossfade-overgangen</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Vloeiend overvloeien tussen dia's tijdens de diavoorstelling.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Wachten tot animatie is voltooid</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>In de diavoorstelling spelen geanimeerde afbeeldingen (GIF, WebP, APNG, AVIF) ten minste één volledige lus af alvorens verder te gaan. Langere animaties spelen een geheel aantal cycli af. Statische afbeeldingen gebruiken nog steeds de geconfigureerde vertraging.</value>
+  </data>
 </root>
