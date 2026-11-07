@@ -299,7 +299,8 @@ public partial class OpacityFader : IDisposable
     internal void ForceHide()
     {
         _initialFadeTimer.Stop();
-        FadeTo(0.0f, TimeSpan.Zero);
+        foreach (var visual in _visuals)
+            visual.Opacity = 0f;
         _isFaded = true;
     }
 

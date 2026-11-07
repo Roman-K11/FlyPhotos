@@ -458,8 +458,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             // This ensures the canvas is properly sized for full-screen
             DispatcherQueue.TryEnqueue(async () =>
             {
-                await Task.Delay(100); // Give WinUI time to complete the transition
-                StartSlideshowEngine();
+                await Task.Delay(100);
+                try { StartSlideshowEngine(); }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "StartSlideshowEngine failed");
+                    // Roll back the UI to non-slideshow state so the user is not stuck
+                    // with the slideshow toolbar and a frozen photo.
+                    try { StopSlideshow(); } catch (Exception inner) { Logger.Error(inner, "Rollback failed"); }
+                }
             });
         }
         else
@@ -593,7 +600,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     /// </summary>
     private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
     {
-        ToggleSlideshow();
+        try { ToggleSlideshow(); }
+        catch (Exception ex) { Logger.Error(ex, "ToggleSlideshow failed"); }
     }
 
     private void ButtonSlideshowPause_Click(object sender, RoutedEventArgs e)
@@ -920,10 +928,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             case PointerUpdateKind.LeftButtonReleased:
                 if (Environment.TickCount64 - _lastDoubleTappedAt < Win32Methods.GetDoubleClickTime()) break;
                 
-                // Slideshow active: ANY left-click outside the thumbnail panel stops the slideshow
                 if (_slideshowEngine is { IsActive: true })
                 {
-                    StopSlideshow();
+                    try { StopSlideshow(); }
+                    catch (Exception ex) { Logger.Error(ex, "StopSlideshow failed from click-outside"); }
                     break;
                 }
                 
