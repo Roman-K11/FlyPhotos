@@ -32,16 +32,12 @@
                     </ResourceDictionary>
                 </ResourceDictionary.ThemeDictionaries>
                 <Style x:Key="EdgeNavButtonStyle" TargetType="RepeatButton">
-                    <Setter Property="AllowFocusOnInteraction" Value="False" />
                     <Setter Property="Margin" Value="12,0" />
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="VerticalAlignment" Value="Center" />
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="BorderBrush" Value="Transparent" />
                     <Setter Property="Opacity" Value="0" />
-                </Style>
-                <Style x:Key="ToolbarButtonStyle" TargetType="ButtonBase">
-                    <Setter Property="AllowFocusOnInteraction" Value="False" />
                 </Style>
             </ResourceDictionary>
         </behaviors:CursorHost.Resources>
@@ -167,9 +163,6 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
-                    <StackPanel.Resources>
-                        <Style TargetType="ButtonBase" BasedOn="{StaticResource ToolbarButtonStyle}" />
-                    </StackPanel.Resources>
                     <RepeatButton
                         x:Name="ButtonSlideshowPrev"
                         Width="Auto"
@@ -185,7 +178,7 @@
                         </ToolTipService.ToolTip>
                     </RepeatButton>
                     
-                    <!-- Pause button -->
+                    <!-- Кнопка паузы -->
                     <ToggleButton
                         x:Name="ButtonSlideshowPause"
                         Width="Auto"
@@ -239,7 +232,6 @@
                     Orientation="Horizontal">
                     <StackPanel.Resources>
                         <MenuFlyout x:Name="ButtonMoreMenuFlyout" Placement="Top">
-                            <Style TargetType="ButtonBase" BasedOn="{StaticResource ToolbarButtonStyle}" />
                             <MenuFlyoutSeparator x:Name="SeparatorAfterOpenWith" Padding="12,8,12,8" />
                             <MenuFlyoutItem
                                 x:Uid="MenuItemPrint"
@@ -536,7 +528,6 @@
 
         <Button
             x:Name="ButtonFullScreenClose"
-            AllowFocusOnInteraction="False"
             Width="30"
             Height="30"
             Padding="0"
