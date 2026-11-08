@@ -49,6 +49,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private readonly SingleFlightGate _shortcutsGate = new();
     private readonly SingleFlightGate _moreMenuGate = new();
     private readonly IntPtr _hwnd;
+    private readonly PointerEventHandler _pointerReleasedHandler;
     private ShortcutsFlyoutControl? _shortcutsControl;
     private FileActionDelete? _fileActionDelete;
     private FileActionRename? _fileActionRename;
@@ -182,6 +183,13 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.Loaded += MainLayout_Loaded;
         MainLayout.KeyDown += HandleKeyDown;
         MainLayout.KeyUp += HandleKeyUp;
+        // ButtonBase marks PointerReleased as handled before bubbling, so a plain
+        // XAML += subscription on MainLayout never fires. Register with
+        // handledEventsToo: true to see it anyway.
+        _pointerReleasedHandler = MainLayout_PointerReleased;
+        MainLayout.AddHandler(UIElement.PointerReleasedEvent,
+            _pointerReleasedHandler,
+            handledEventsToo: true);
 
         _backIsPressedToken = ButtonBack.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
         _nextIsPressedToken = ButtonNext.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
@@ -357,6 +365,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.Loaded -= MainLayout_Loaded;
         MainLayout.KeyDown -= HandleKeyDown;
         MainLayout.KeyUp -= HandleKeyUp;
+        MainLayout.RemoveHandler(UIElement.PointerReleasedEvent,
+            _pointerReleasedHandler);
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
         _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
