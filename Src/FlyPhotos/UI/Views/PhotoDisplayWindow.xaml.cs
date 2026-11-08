@@ -48,6 +48,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private readonly SingleFlightGate _shortcutsGate = new();
     private readonly SingleFlightGate _moreMenuGate = new();
+    private readonly IntPtr _hwnd;
     private ShortcutsFlyoutControl? _shortcutsControl;
     private FileActionDelete? _fileActionDelete;
     private FileActionRename? _fileActionRename;
@@ -114,6 +115,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     public PhotoDisplayWindow(IReadOnlyList<string> firstPhotoPaths, bool extLaunch)
     {
         InitializeComponent();
+        _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         D2dCanvasThumbNail.Height = AppConfig.Settings.ThumbnailSize;
 
         Title = "FlyPhotos";
@@ -704,6 +706,39 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     #endregion
 
     #region Keyboard Input
+
+    /// <summary>
+    /// Redirects focus to the canvas after a toolbar button is clicked (FocusState.Pointer)
+    /// or after WinUI restores focus to a button once the Settings window closes
+    /// (FocusState.Programmatic). Without this, ButtonBase's built-in class handler
+    /// swallows Enter and Space, so those hotkeys never reach HandleKeyDown while the
+    /// button holds focus.
+    ///
+    /// Keyboard focus (Tab) is deliberately left alone, so keyboard navigation and
+    /// screen-reader activation of buttons continue to work.
+    /// </summary>
+    private void MainLayout_GotFocus(object sender, RoutedEventArgs e)
+    {
+        // Canvas already has focus — nothing to do (also prevents recursion).
+        if (ReferenceEquals(e.OriginalSource, D2dCanvas)) return;
+
+        // Only Pointer (mouse/tap on a button) and Programmatic (WinUI restore after a
+        // window closes) should be overridden. Keyboard is intentional navigation.
+        if (e.OriginalSource is not Control control ||
+            control.FocusState is not (FocusState.Pointer or FocusState.Programmatic))
+            return;
+
+        // WinUI finalizes its own focus bookkeeping after this handler returns;
+        // any Focus() issued now would be overwritten. Defer to the next tick.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            // If another window (Settings, a system dialog) took the foreground
+            // by the time this runs, focus belongs there — do not steal it back.
+            if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+
+            D2dCanvas.Focus(FocusState.Programmatic);
+        });
+    }
 
     private async void HandleKeyDown(object sender, KeyRoutedEventArgs e)
     {
