@@ -708,36 +708,46 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     #region Keyboard Input
 
     /// <summary>
-    /// Redirects focus to the canvas after a toolbar button is clicked (FocusState.Pointer)
-    /// or after WinUI restores focus to a button once the Settings window closes
-    /// (FocusState.Programmatic). Without this, ButtonBase's built-in class handler
-    /// swallows Enter and Space, so those hotkeys never reach HandleKeyDown while the
-    /// button holds focus.
-    ///
-    /// Keyboard focus (Tab) is deliberately left alone, so keyboard navigation and
-    /// screen-reader activation of buttons continue to work.
+    /// Restores focus to the canvas when WinUI restores it to a button after a dialog
+    /// closes (FocusState.Programmatic). Mouse-driven focus is handled in
+    /// MainLayout_PointerReleased so it does not race with ButtonBase's click pipeline.
     /// </summary>
     private void MainLayout_GotFocus(object sender, RoutedEventArgs e)
     {
-        // Canvas already has focus — nothing to do (also prevents recursion).
         if (ReferenceEquals(e.OriginalSource, D2dCanvas)) return;
 
-        // Only Pointer (mouse/tap on a button) and Programmatic (WinUI restore after a
-        // window closes) should be overridden. Keyboard is intentional navigation.
-        if (e.OriginalSource is not Control control ||
-            control.FocusState is not (FocusState.Pointer or FocusState.Programmatic))
-            return;
-
-        // WinUI finalizes its own focus bookkeeping after this handler returns;
-        // any Focus() issued now would be overwritten. Defer to the next tick.
-        DispatcherQueue.TryEnqueue(() =>
+        if (e.OriginalSource is Control control &&
+            control.FocusState == FocusState.Programmatic)
         {
-            // If another window (Settings, a system dialog) took the foreground
-            // by the time this runs, focus belongs there — do not steal it back.
-            if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+                D2dCanvas.Focus(FocusState.Programmatic);
+            });
+        }
+    }
 
-            D2dCanvas.Focus(FocusState.Programmatic);
-        });
+    /// <summary>
+    /// Restores focus to the canvas after a toolbar button is clicked. PointerReleased
+    /// fires after ButtonBase has already raised Click, so clearing focus here cannot
+    /// cancel the click. The FocusManager check avoids enqueueing work on every click
+    /// that lands on the canvas, a thumbnail, or empty space.
+    /// </summary>
+    private void MainLayout_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        var xamlRoot = D2dCanvas.XamlRoot;
+        if (xamlRoot is null) return;
+
+        if (FocusManager.GetFocusedElement(xamlRoot) is Control control &&
+            !ReferenceEquals(control, D2dCanvas) &&
+            control.FocusState == FocusState.Pointer)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+                D2dCanvas.Focus(FocusState.Programmatic);
+            });
+        }
     }
 
     private async void HandleKeyDown(object sender, KeyRoutedEventArgs e)

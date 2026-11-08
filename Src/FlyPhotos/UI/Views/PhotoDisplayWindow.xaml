@@ -16,6 +16,7 @@
         VerticalAlignment="Stretch"
         AllowDrop="True"
         GotFocus="MainLayout_GotFocus"
+        PointerReleased="MainLayout_PointerReleased"
         DragEnter="MainLayout_DragEnter"
         DragOver="MainLayout_DragOver"
         DragLeave="MainLayout_DragLeave"
