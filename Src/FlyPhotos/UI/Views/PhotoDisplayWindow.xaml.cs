@@ -714,16 +714,33 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     /// </summary>
     private void MainLayout_GotFocus(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(e.OriginalSource, D2dCanvas)) return;
+        Logger.Info($"[Focus] GotFocus: src={e.OriginalSource?.GetType().Name ?? "null"} " +
+                    $"srcFocusState={(e.OriginalSource as Control)?.FocusState.ToString() ?? "n/a"}");
+
+        if (ReferenceEquals(e.OriginalSource, D2dCanvas))
+        {
+            Logger.Info("[Focus] GotFocus: canvas itself, skip");
+            return;
+        }
 
         if (e.OriginalSource is Control control &&
             control.FocusState == FocusState.Programmatic)
         {
+            Logger.Info("[Focus] GotFocus: Programmatic path → enqueue focus restore");
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
-                D2dCanvas.Focus(FocusState.Programmatic);
+                var fg = Win32Methods.GetForegroundWindow();
+                Logger.Info($"[Focus] GotFocus: deferred, hwndMatch={fg == _hwnd}, " +
+                            $"canvasTabStop={D2dCanvas.IsTabStop}, canvasXamlRoot={D2dCanvas.XamlRoot != null}");
+                if (fg != _hwnd) return;
+                var ok = D2dCanvas.Focus(FocusState.Programmatic);
+                Logger.Info($"[Focus] GotFocus: D2dCanvas.Focus returned {ok}, " +
+                            $"state={D2dCanvas.FocusState}");
             });
+        }
+        else
+        {
+            Logger.Info($"[Focus] GotFocus: not Programmatic (isControl={e.OriginalSource is Control}), skip");
         }
     }
 
@@ -736,17 +753,40 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private void MainLayout_PointerReleased(object sender, PointerRoutedEventArgs e)
     {
         var xamlRoot = D2dCanvas.XamlRoot;
-        if (xamlRoot is null) return;
+        var focused = xamlRoot != null ? FocusManager.GetFocusedElement(xamlRoot) : null;
 
-        if (FocusManager.GetFocusedElement(xamlRoot) is Control control &&
+        Logger.Info($"[Focus] PointerReleased: src={e.OriginalSource?.GetType().Name ?? "null"}, " +
+                    $"focused={focused?.GetType().Name ?? "null"}, " +
+                    $"focusedState={(focused as Control)?.FocusState.ToString() ?? "n/a"}, " +
+                    $"xamlRoot={xamlRoot != null}");
+
+        if (xamlRoot is null)
+        {
+            Logger.Info("[Focus] PointerReleased: no XamlRoot, skip");
+            return;
+        }
+
+        if (focused is Control control &&
             !ReferenceEquals(control, D2dCanvas) &&
             control.FocusState == FocusState.Pointer)
         {
+            Logger.Info("[Focus] PointerReleased: enqueue focus restore");
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
-                D2dCanvas.Focus(FocusState.Programmatic);
+                var fg = Win32Methods.GetForegroundWindow();
+                Logger.Info($"[Focus] PointerReleased deferred: hwndMatch={fg == _hwnd}, " +
+                            $"canvasTabStop={D2dCanvas.IsTabStop}, canvasIsLoaded={D2dCanvas.IsLoaded}, " +
+                            $"canvasFocusState={D2dCanvas.FocusState}");
+                if (fg != _hwnd) return;
+                var ok = D2dCanvas.Focus(FocusState.Programmatic);
+                Logger.Info($"[Focus] PointerReleased: D2dCanvas.Focus returned {ok}, " +
+                            $"state={D2dCanvas.FocusState}");
             });
+        }
+        else
+        {
+            Logger.Info("[Focus] PointerReleased: guard rejected " +
+                        $"(isControl={focused is Control}, isCanvas={ReferenceEquals(focused, D2dCanvas)})");
         }
     }
 
