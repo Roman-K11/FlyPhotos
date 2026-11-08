@@ -274,6 +274,42 @@
                             <ToggleSwitch x:Name="ButtonShowCheckeredBackground" />
                         </controls:SettingsCard>
 
+                        <controls:SettingsCard
+                            x:Name="SettingsCardSlideshowDelay"
+                            x:Uid="SettingsCardSlideshowDelay"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE916;, FontFamily={StaticResource FluentIcons}}">
+                            <ComboBox
+                                x:Name="ComboSlideshowDelay"
+                                MinWidth="150"
+                                HorizontalAlignment="Right">
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem3" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem4" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem5" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem7" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem10" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem15" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem30" />
+                                <ComboBoxItem x:Uid="ComboSlideshowDelayItem60" />
+                            </ComboBox>
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard
+                            x:Name="SettingsCardEnableCrossfadeTransitions"
+                            x:Uid="SettingsCardEnableCrossfadeTransitions"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE7C1;, FontFamily={StaticResource FluentIcons}}">
+                            <ToggleSwitch x:Name="ButtonEnableCrossfadeTransitions" />
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard
+                            x:Name="SettingsCardWaitForAnimationEnd"
+                            x:Uid="SettingsCardWaitForAnimationEnd"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE768;, FontFamily={StaticResource FluentIcons}}">
+                            <ToggleSwitch x:Name="ButtonWaitForAnimationEnd" />
+                        </controls:SettingsCard>
+
                         <!--  *****************  -->
 
                         <TextBlock

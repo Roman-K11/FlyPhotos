@@ -109,38 +109,17 @@ public partial class App
     {
         const string appName = "FlyPhotosFlyPhotosWinUI";
         _mutex = new Mutex(true, appName, out var createdNew);
-
+        
         if (AppConfig.Settings.AllowMultiInstance)
         {
-            // Multi-instance mode: first instance is primary, others are secondary.
             AppConfig.Volatile.IsSecondaryInstance = !createdNew;
         }
         else
         {
-            // Single-instance mode (default): kill any other running instances.
-            if (!createdNew)
-            {
-	                // If a Fly launches a packaged instance of Fly and if the child kills the parent too quickly,
-	                // the launch broker may consider the launch "Failed" and kill the child itself. 
-	                // Instead, we delay the kill by 0.5 second so that Windows considers the launch "Successful" first.
-                // In unpackaged mode, we can kill other instances immediately since there's no launch broker to worry about.
-                if (PathResolver.IsPackagedApp)
-                    Task.Run(async () => { await Task.Delay(500); KillOtherFlys(); });
-                else
-                    KillOtherFlys();
-            }
-
+            // Single-instance mode: do NOT kill other instances here.
+            // Let OnLaunched decide whether to redirect or kill based on ReuseExistingWindow.
             AppConfig.Volatile.IsSecondaryInstance = false;
         }
-    }
-
-    private static void KillOtherFlys()
-    {
-        var current = Process.GetCurrentProcess();
-        foreach (var process in Process.GetProcessesByName(current.ProcessName))
-            if (process.Id != current.Id)
-                try { process.Kill(); }
-                catch (Exception ex) { Debug.WriteLine($"Failed to kill previous instance {process.Id} {ex.Message}"); }
     }
 
     private static IReadOnlyList<string> GetFilePathsFromCommandLine() => 

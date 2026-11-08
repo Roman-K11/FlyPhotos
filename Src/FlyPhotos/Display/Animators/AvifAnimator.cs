@@ -154,19 +154,30 @@ public partial class AvifAnimator : IAnimator
     /// <inheritdoc />
     public ICanvasImage Surface => _compositedSurface;
 
+    /// <inheritdoc />
+    public TimeSpan? TotalDuration => _totalAnimationDuration;
+
     // -------------------------------------------------------------------------
     // Construction
     // -------------------------------------------------------------------------
 
     /// <summary>
+    /// Total duration of one animation loop, read from the ISOBMFF <c>moov/mvhd</c> box.
+    /// <c>null</c> when the file is a still AVIF, fragmented (fMP4), or malformed.
+    /// </summary>
+    private readonly TimeSpan? _totalAnimationDuration;
+    
+    /// <summary>
     ///     Private constructor. Use <see cref="CreateAsync" /> to instantiate.
     ///     Performs only GPU resource creation � no native decode work happens here.
     ///     Must be called on the Win2D device thread (not inside <c>Task.Run</c>).
     /// </summary>
-    private AvifAnimator(IntPtr handle, IntPtr unmanagedFileData, ICanvasResourceCreatorWithDpi canvas)
+    private AvifAnimator(IntPtr handle, IntPtr unmanagedFileData, TimeSpan? totalDuration, ICanvasResourceCreatorWithDpi canvas)
     {
         _nativeHandle = handle;
         _unmanagedFileData = unmanagedFileData;
+
+        _totalAnimationDuration = totalDuration;
 
         PixelWidth = (uint)NativeAvifBridge.GetAvifCanvasWidth(handle);
         PixelHeight = (uint)NativeAvifBridge.GetAvifCanvasHeight(handle);
@@ -204,6 +215,10 @@ public partial class AvifAnimator : IAnimator
     /// <returns>A fully initialised <see cref="AvifAnimator" /> ready for <see cref="UpdateAsync" /> calls.</returns>
     public static async Task<AvifAnimator> CreateAsync(byte[] fileData, ICanvasResourceCreatorWithDpi canvas)
     {
+        // Read the total animation duration from the ISOBMFF container before opening the
+        // native decoder. Pure managed parsing; no dependency on the bridge.
+        var totalDuration = AvifDurationReader.Read(fileData);
+                
         // Phase 1 (threadpool): native allocation and decoder open � CPU-only work.
         // The file bytes are copied into unmanaged memory so the native decoder can hold a
         // raw pointer without pinning the managed array, allowing the GC to compact the heap.
@@ -233,7 +248,7 @@ public partial class AvifAnimator : IAnimator
         // cleaned up here; there is no other scope that holds a copy of the pointer.
         try
         {
-            return new AvifAnimator(handle, unmanagedMemory, canvas);
+            return new AvifAnimator(handle, unmanagedMemory, totalDuration, canvas);
         }
         catch
         {

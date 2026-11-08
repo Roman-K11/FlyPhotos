@@ -66,7 +66,16 @@ internal partial class CanvasController : ICanvasController
     // Treated as animating so Draw uses mip-based quality. Cleared 700 ms after the last tick.
     private bool _continuousZoomActive;
     private CancellationTokenSource _continuousZoomCts;
-
+    // Slideshow mode: when true, the canvas clears to black and disables the checkered background
+    // for transparent images, matching Picasa/Windows Photos slideshow behavior.
+    private bool _isSlideshowMode;
+    private CanvasImageBrush? _savedCheckeredBrush;
+    // Crossfade animator for slideshow transitions. W2D-owned: created and updated on the W2D thread.
+    private CrossfadeAnimator? _crossfadeAnimator;
+    // UI-owned: set by PauseAnimations/ResumeAnimations, read inside pump actions to decide
+    // whether OnBecameVisible should start an incoming animation. Slideshow pause uses this
+    // to keep incoming AnimatedImageRenderers parked until the user resumes.
+    private bool _animationsPaused;
     private int _latestSetSourceOperationId;
 
     // UI-owned orchestration fields — touched inside SetSource / InstallRenderer, and _imageSize also in
@@ -126,7 +135,7 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     /// <param name="photo">The Photo object containing image data and metadata.</param>
     /// <param name="displayLevel">The quality level to display (e.g., PlaceHolder, Preview, Hq).</param>
-    public async Task SetSource(Photo photo, DisplayLevel displayLevel)
+    public async Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false)
     {
         // Read the canvas size on the (UI) calling thread; the install action runs on the W2D thread.
         var canvasSize = _d2dCanvas.GetSize();
@@ -158,7 +167,7 @@ internal partial class CanvasController : ICanvasController
             _realImageDisplayedForCurrentPhoto = true;
 
         var ctx = new PhotoInstallContext(_currentPhotoPath, previousPhotoPath, canvasSize,
-            isFirstPhotoEver, isNewPhoto, isUpgradeFromPlaceholder);
+            isFirstPhotoEver, isNewPhoto, isUpgradeFromPlaceholder, useCrossfade);
 
         // Handle the specific type of display item (Animated, HQ Static, Preview, MultiPage, Tiled)
         switch (displayItem)
@@ -269,11 +278,10 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private readonly record struct PhotoInstallContext(
         string PhotoPath, string PreviousPhotoPath, Size CanvasSize,
-        bool IsFirstPhotoEver, bool IsNewPhoto, bool IsUpgradeFromPlaceholder)
+        bool IsFirstPhotoEver, bool IsNewPhoto, bool IsUpgradeFromPlaceholder, bool UseCrossfade) // <-- Added
     {
-        /// <summary>A follow-up install for the same photo (e.g. animator after its static first frame) that must not reset the view.</summary>
         public PhotoInstallContext AsFollowUp() =>
-            this with { IsFirstPhotoEver = false, IsNewPhoto = false, IsUpgradeFromPlaceholder = false };
+            this with { IsFirstPhotoEver = false, IsNewPhoto = false, IsUpgradeFromPlaceholder = false, UseCrossfade = false };
     }
 
     /// <summary>
@@ -284,9 +292,6 @@ internal partial class CanvasController : ICanvasController
     private void InstallRenderer(IRenderer newRenderer, Size imageSize,
         int imageRotation, PhotoInstallContext ctx, bool forceThumbNailRedraw)
     {
-        // InstallRenderer is always called on the UI thread, so we can fire the event directly here
-        // without a DispatcherQueue.TryEnqueue. Only notify when the multipage state actually changes
-        // to avoid redundant button-visibility updates on every photo navigation.
         var isMultiPage = newRenderer is MultiPageRenderer;
         if (isMultiPage != _isMultiPageActive)
         {
@@ -294,8 +299,6 @@ internal partial class CanvasController : ICanvasController
             OnMutliPagePhotoLoaded?.Invoke(isMultiPage);
         }
 
-        // Publish (or clear) the page label for the filename bar. Unlike the event above this must be
-        // written on every install, since the path and page count change from photo to photo.
         _photoSessionState.CurrentPage = newRenderer is MultiPageRenderer multiPage
             ? new MultiPagePosition(ctx.PhotoPath, 0, multiPage.PageCount,
                 (int)imageSize.Width, (int)imageSize.Height)
@@ -306,16 +309,71 @@ internal partial class CanvasController : ICanvasController
             _checkeredBrush ??= Util.CreateCheckeredBrush(_d2dCanvas, Constants.CheckerSize);
             newRenderer.CheckeredBrush = _checkeredBrush;
 
-            // Cache the OLD photo's view state before applying the new one. _canvasViewState still
-            // holds the previous photo's state at this point, so this reads it race-free.
             if (ctx.IsNewPhoto && !string.IsNullOrEmpty(ctx.PreviousPhotoPath))
                 _canvasViewManager.CacheCurrentViewState(ctx.PreviousPhotoPath, ctx.CanvasSize);
 
             var oldRenderer = _currentRenderer;
-            _currentRenderer = newRenderer;
 
+            // --- Handle an in-flight crossfade ---
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                if (ctx.IsNewPhoto)
+                {
+                    // New photo arrives while a crossfade is running (manual nav, thumbnail click,
+                    // or rapid slideshow): chain via Complete(). Complete() disposes only the
+                    // outgoing renderer and returns the incoming — no double-dispose, no UAF.
+                    // _currentRenderer intentionally stays stale (unused while the animator draws).
+                    oldRenderer = _crossfadeAnimator.Complete();
+                    _crossfadeAnimator.Dispose();
+                    _crossfadeAnimator = null;
+                }
+                else
+                {
+                    // Same photo, higher quality (HQ upgrade): replace the incoming renderer
+                    // and let the crossfade continue seamlessly, matching v1 semantics.
+                    var replaced = _crossfadeAnimator.ReplaceIncoming(newRenderer);
+                    if (replaced is AnimatedImageRenderer animReplaced)
+                        _ = Task.Run(animReplaced.Dispose);
+                    else
+                        replaced?.Dispose();
+
+                    _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
+                        ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
+                    // HQ upgrade may swap a StaticImageRenderer (preview first frame) for an
+                    // AnimatedImageRenderer. In that case the animation starts here, matching
+                    // the behavior of a direct install. Static renderers ignore the call.
+                    if (!_animationsPaused)
+                        newRenderer.OnBecameVisible();
+                    RequestInvalidate();
+                    return;
+                }
+            }
+
+            // --- Start a crossfade for any new-photo transition while slideshow mode is active ---
+            // No UseCrossfade gate: manual navigation (hotkey, thumbnail) crossfades as well.
+            if (_isSlideshowMode
+                && AppConfig.Settings.EnableCrossfadeTransitions
+                && ctx.IsNewPhoto
+                && ctx.UseCrossfade
+                && oldRenderer != null)
+            {
+                _crossfadeAnimator = new CrossfadeAnimator(
+                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs), _canvasViewState);
+
+                _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
+                    ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
+
+                if (forceThumbNailRedraw)
+                    _thumbNailController.RequestThumbnailRedraw();
+
+                RequestInvalidate();
+                return; // _currentRenderer intentionally remains oldRenderer until the crossfade completes
+            }
+
+            // --- Normal path: instant replacement (non-slideshow, or first-photo load) ---
+            _currentRenderer = newRenderer;
             if (oldRenderer is AnimatedImageRenderer)
-                _ = Task.Run(oldRenderer.Dispose); // drain in-flight UpdateFrameAsync off the W2D thread
+                _ = Task.Run(oldRenderer.Dispose);
             else
                 oldRenderer?.Dispose();
 
@@ -323,7 +381,11 @@ internal partial class CanvasController : ICanvasController
                 ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
 
             if (forceThumbNailRedraw)
-                _thumbNailController.RequestThumbnailRedraw(); // just flags the strip's own W2D loop; thread-safe
+                _thumbNailController.RequestThumbnailRedraw();
+            // Renderer is now the visible one: start any animation it owns, unless the user
+            // paused the slideshow (a crossfade finishing during pause must not auto-start).
+            if (!_animationsPaused)
+                newRenderer.OnBecameVisible();
         });
     }
 
@@ -470,6 +532,10 @@ internal partial class CanvasController : ICanvasController
         // Runs on the W2D thread.
         _checkeredBrush?.Dispose();
         _checkeredBrush = null;
+        // If we're in slideshow mode, the saved brush is also device-bound and must be dropped.
+        // It will be recreated lazily when slideshow mode ends.
+        _savedCheckeredBrush?.Dispose();
+        _savedCheckeredBrush = null;
         _currentRenderer?.HandleScalingMethodChange();
     }
 
@@ -479,26 +545,34 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private void D2dCanvas_Update(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
     {
-        // ① Apply all queued UI-thread requests. Every view-state / renderer change happens here.
         _pump.Drain();
-
-        // ② Drive pan/zoom/shrug animation ticks.
         _canvasViewManager.OnUpdate();
 
-        // ③ Drive animated image frame advancement.
+        // Update crossfade progress
+        if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+        {
+            _crossfadeAnimator.Update(args.Timing.ElapsedTime);
+            if (!_crossfadeAnimator.IsActive)
+            {
+                _currentRenderer = _crossfadeAnimator.Complete();
+                _crossfadeAnimator.Dispose();
+                _crossfadeAnimator = null;
+                if (!_animationsPaused)
+                _currentRenderer.OnBecameVisible();
+            }
+        }
+
         var animatedFrameReady = _currentRenderer is AnimatedImageRenderer animRenderer && animRenderer.OnUpdate();
 
-        // ④ Publish the current transform for UI-thread hit-testing (IsPressedOnImage).
         lock (_hitTestLock)
         {
             _hitTestMatInv = _canvasViewState.MatInv;
             _hitTestImageRect = _canvasViewState.ImageRect;
         }
 
-        // ⑤ Pause when there is nothing to do. Re-check the queue after pausing: an item enqueued
-        //    during the pause decision stays in the queue until drained, so this closes the
-        //    enqueue/pause lost-wakeup race without a lock.
-        _pump.PauseIfIdle(_canvasViewManager.PanZoomAnimationOnGoing || animatedFrameReady);
+        _pump.PauseIfIdle(_canvasViewManager.PanZoomAnimationOnGoing 
+            || animatedFrameReady 
+            || (_crossfadeAnimator != null && _crossfadeAnimator.IsActive));
     }
 
     /// <summary>
@@ -506,16 +580,22 @@ internal partial class CanvasController : ICanvasController
     /// </summary>
     private void D2dCanvas_Draw(ICanvasAnimatedControl sender, CanvasAnimatedDrawEventArgs args)
     {
-        args.DrawingSession.Clear(Colors.Transparent);
-
-        var renderer = _currentRenderer;
-        if (renderer == null) return;
+        args.DrawingSession.Clear(_isSlideshowMode ? Colors.Black : Colors.Transparent);
 
         var isAnimating = _canvasViewManager.PanZoomAnimationOnGoing || _continuousZoomActive;
         var drawingQuality = AppConfig.Settings.ImageScalingQuality.ToCanvasInterpolation(isAnimating);
-
         args.DrawingSession.Transform = _canvasViewState.Mat;
-        renderer.Draw(args.DrawingSession, _canvasViewState, drawingQuality, isAnimating);
+
+        if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+        {
+            _crossfadeAnimator.Draw(args.DrawingSession, _canvasViewState, drawingQuality, isAnimating);
+        }
+        else
+        {
+            var renderer = _currentRenderer;
+            if (renderer == null) return;
+            renderer.Draw(args.DrawingSession, _canvasViewState, drawingQuality, isAnimating);
+        }
     }
 
     private void D2dCanvas_SizeChanged(object sender, SizeChangedEventArgs args)
@@ -571,6 +651,192 @@ internal partial class CanvasController : ICanvasController
 
     // --- Settings ---
 
+    /// <summary>
+    /// Enables or disables slideshow rendering mode. When enabled:
+    /// - Canvas clears to black instead of transparent (proper background for slideshow).
+    /// - Checkered background for transparent images is temporarily disabled.
+    /// The previous checkered brush is saved and restored when slideshow mode ends.
+    /// Safe to call multiple times; idempotent.
+    /// </summary>
+    public void SetSlideshowMode(bool active)
+    {
+        _pump.Enqueue(() =>
+        {
+            if (_isSlideshowMode == active) return; // Already in desired state
+            _isSlideshowMode = active;
+
+            if (active)
+            {
+                // Save current checkered brush and disable it for slideshow
+                _savedCheckeredBrush = _checkeredBrush;
+                _checkeredBrush = null;
+                if (_currentRenderer != null)
+                    _currentRenderer.CheckeredBrush = null;
+            }
+            else
+            {
+                // Restore checkered brush from saved state
+                _checkeredBrush = _savedCheckeredBrush;
+                _savedCheckeredBrush = null;
+                // The renderer will pick up the restored brush on next InstallRenderer,
+                // or we can force it now if a renderer is active
+                if (_currentRenderer != null && _checkeredBrush != null)
+                    _currentRenderer.CheckeredBrush = _checkeredBrush;
+            }
+
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Enters or exits slideshow view mode (contain for all photos, per-photo store bypassed).
+    /// Captures canvas size on the UI thread; the reset itself runs on the W2D thread via the pump,
+    /// strictly ordered with subsequent InstallRenderer / SetScaleAndPosition actions.
+    /// </summary>
+    public void SetSlideshowView(bool active, bool resetView)
+    {
+        var canvasSize = _d2dCanvas.GetSize();
+        _pump.Enqueue(() =>
+        {
+            _canvasViewManager.SetSlideshowView(active, resetView, canvasSize);
+            RequestInvalidate();
+        });
+    }
+    
+    /// <summary>
+    /// Snapshot of the current animation state, or <c>null</c> when the current renderer is
+    /// not animated or a crossfade is in flight. Reads W2D-owned state via the pump, so the
+    /// Task completes on the calling thread. Used by SlideshowEngine to compute the number of
+    /// full animation cycles that fit into the configured delay.
+    /// </summary>
+    public Task<CurrentAnimationState?> GetCurrentAnimationState()
+    {
+        var tcs = new TaskCompletionSource<CurrentAnimationState?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _pump.Enqueue(() =>
+        {
+            try
+            {
+                if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                if (_currentRenderer is not AnimatedImageRenderer anim)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                var duration = anim.AnimationDuration;
+                if (!duration.HasValue || duration.Value <= TimeSpan.Zero)
+                {
+                    tcs.TrySetResult(null);
+                    return;
+                }
+
+                tcs.TrySetResult(new CurrentAnimationState(
+                    duration.Value, anim.ElapsedTime, !anim.IsPaused));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                tcs.TrySetResult(null);
+            }
+        });
+        return tcs.Task;
+    }
+
+    /// <summary>
+    /// Pauses the animation on the current renderer (if it is animated) and marks the canvas
+    /// so a crossfade completing during the pause does not auto-start the incoming animation.
+    /// </summary>
+    public void PauseAnimations()
+    {
+        _pump.Enqueue(() =>
+        {
+            _animationsPaused = true;
+
+            if (_currentRenderer is AnimatedImageRenderer currentAnim)
+                currentAnim.PauseAnimation();
+
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                _crossfadeAnimator.Pause();
+                if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+                    incomingAnim.PauseAnimation();
+            }
+
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Resumes the animation on the current renderer. If the animation had never started
+    /// (e.g. the slideshow paused during the crossfade that was about to reveal it),
+    /// the full playback is started from the beginning.
+    /// </summary>
+    public void ResumeAnimations()
+    {
+        _pump.Enqueue(() =>
+        {
+            _animationsPaused = false;
+
+            if (_currentRenderer is AnimatedImageRenderer currentAnim)
+            {
+                if (currentAnim.HasStarted)
+                    currentAnim.ResumeAnimation();
+                else
+                    currentAnim.OnBecameVisible();
+            }
+
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                _crossfadeAnimator.Resume(); // restarts crossfade progress from 0%
+                if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+                {
+                    if (incomingAnim.HasStarted)
+                        incomingAnim.ResumeAnimation();
+                    else
+                        incomingAnim.OnBecameVisible();
+                }
+            }
+
+            RequestInvalidate();
+        });
+    }
+
+    /// <summary>
+    /// Safely interrupts an active crossfade animation if one is running.
+    /// Used when manual navigation occurs during a slideshow transition to prevent 
+    /// race conditions and COM object lifetime crashes (Use-After-Free).
+    /// </summary>
+    public void InterruptCrossfade()
+    {
+        _pump.Enqueue(() =>
+        {
+            if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+            {
+                // Complete the crossfade immediately: disposes outgoing, promotes incoming to current.
+                _currentRenderer = _crossfadeAnimator.Complete();
+                _crossfadeAnimator.Dispose();
+                _crossfadeAnimator = null;
+                
+                // Force an immediate redraw of the new current renderer to prevent visual glitches
+                // before the next SetSource action is processed.
+                if (!_animationsPaused)
+                _currentRenderer.OnBecameVisible();
+                RequestInvalidate();
+            }
+        });
+    }
+
+    /// <summary>
+    /// Returns whether the canvas is currently in slideshow rendering mode.
+    /// </summary>
+    public bool IsSlideshowMode => _isSlideshowMode;    
+    
     public void HandleCheckeredBackgroundChange() => _pump.Wake(); // wake the canvas; Draw() reads the setting live
 
     public void HandleImageScalingQualityChange() => _pump.Enqueue(() => _currentRenderer?.HandleScalingMethodChange());
@@ -632,10 +898,11 @@ internal partial class CanvasController : ICanvasController
             _d2dCanvas.Update -= D2dCanvas_Update;
             _d2dCanvas.Draw -= D2dCanvas_Draw;
             _d2dCanvas.SizeChanged -= D2dCanvas_SizeChanged;
-
             _continuousZoomCts?.Cancel();
             _continuousZoomCts?.Dispose();
             _canvasViewManager?.Dispose();
+            _crossfadeAnimator?.Dispose();
+            _crossfadeAnimator = null;
             _currentRenderer?.Dispose();
             _currentRenderer = null;
             _checkeredBrush?.Dispose();

@@ -1225,4 +1225,73 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimizza l'app nella barra delle applicazioni da qualsiasi modalità</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Attiva/disattiva presentazione</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausa presentazione</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Avvia o interrompi la presentazione</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Metti in pausa o riprendi la presentazione corrente</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Attiva transizioni in dissolvenza incrociata</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Dissolvenza fluida tra le diapositive durante la presentazione</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Ritardo presentazione</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Tempo di visualizzazione di ciascuna diapositiva prima di passare alla successiva.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 secondi</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 secondi</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Transizioni con dissolvenza incrociata</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Sfuma fluidamente tra le diapositive durante la presentazione.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Attendi il completamento dell'animazione</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>Durante la presentazione, le immagini animate (GIF, WebP, APNG, AVIF) riproducono almeno un ciclo completo prima di avanzare. Le animazioni più lunghe riproducono un numero intero di cicli. Le immagini statiche utilizzano comunque il ritardo configurato.</value>
+  </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Metti in pausa o riprendi la presentazione</value>
+  </data>
 </root>

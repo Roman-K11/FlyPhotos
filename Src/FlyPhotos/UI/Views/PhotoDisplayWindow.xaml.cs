@@ -80,6 +80,13 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private bool _loadingStarted;
     private bool _isClosing;
+    // --- Slideshow state ---
+    private SlideshowEngine? _slideshowEngine;
+    // Tracks whether the window was in full-screen mode before the slideshow started,
+    // so we can restore that state when the slideshow ends.
+    private bool _wasFullScreenBeforeSlideshow;
+    // Slideshow state: saved checkered background setting to restore on exit
+    private bool _checkeredBackgroundBeforeSlideshow;
 
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
@@ -189,7 +196,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             () => _photoController.Brake(),
             () => AppConfig.Settings.MouseFwdBackBehavior == MouseFwdBackBehavior.StepZoom,
             () => AppConfig.Settings.SwapMouseFwdBack);
-        _opacityFader = new OpacityFader([BorderButtonPanel, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
+        _opacityFader = new OpacityFader([BorderButtonPanel, SlideshowToolbar, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
         _mouseAutoHider = new MouseAutoHider(MainLayout, AppConfig.Settings.AutoHideMouse, TimeSpan.FromSeconds(1));
         _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
@@ -201,6 +208,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
         _ctrlDragWindowMover.IsOnBackground = pos => !_canvasController.IsPressedOnImage(pos.AdjustForDpi(D2dCanvas));
         _windFullScreenManager.FullScreenToggled += WindFullScreenManager_FullScreenToggled;
+        // Initialize the slideshow engine. The state-changed callback keeps the UI
+        // (pause indicator, button icon) in sync with the engine's state.
+        _slideshowEngine = new SlideshowEngine(
+            DispatcherQueue,
+            _photoController,
+            _canvasController,
+            OnSlideshowStateChanged);
+        _windFullScreenManager.TransitionStarted += OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted += OnWindowTransitionCompleted;
         InitCommands();
     }
 
@@ -234,12 +250,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.CloseApp] = HandleCloseOrExitFullScreen,
             [CommandId.FullScreen] = Act(() => _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose)),
             [CommandId.MaximizeRestore] = Act(ToggleMaximizeRestore),
+            [CommandId.ToggleSlideshow] = Act(ToggleSlideshow),
+            [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
-            [CommandId.NextPhoto] = () => _photoController.Fly(NavDirection.Next),
-            [CommandId.PrevPhoto] = () => _photoController.Fly(NavDirection.Prev),
-            [CommandId.FirstPhoto] = () => _photoController.FlyToFirst(),
-            [CommandId.LastPhoto] = () => _photoController.FlyToLast(),
+            [CommandId.NextPhoto] = async () => { await _photoController.Fly(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
+            [CommandId.PrevPhoto] = async () => { await _photoController.Fly(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
+            [CommandId.FirstPhoto] = async () => { await _photoController.FlyToFirst(); _slideshowEngine?.ResetTimer(); },
+            [CommandId.LastPhoto] = async () => { await _photoController.FlyToLast(); _slideshowEngine?.ResetTimer(); },
 
             // Multi-page navigation
             [CommandId.NextPage] = Act(() => _canvasController.ChangePage(NavDirection.Next)),
@@ -339,8 +357,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.KeyUp -= HandleKeyUp;
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
+        _windFullScreenManager.TransitionCompleted -= OnWindowTransitionCompleted;
 
         _canvasController.Dispose();
+        _slideshowEngine?.Dispose();
+        _slideshowEngine = null;
         _thumbNailController.Dispose();
         _photoController.Dispose();
         _opacityFader.Dispose();
@@ -359,6 +381,27 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _captionButtonFader.IsFullScreen = isFullScreen;
     }
 
+    /// <summary>
+    /// Hides the canvas immediately before a window state transition
+    /// (Maximize, Restore, FullScreen, Minimize) to prevent rendering artifacts
+    /// such as layout lag, misalignment, or viewport jumps during the transition.
+    /// Uses Opacity instead of Visibility to avoid triggering a full layout pass.
+    /// </summary>
+    private void OnWindowTransitionStarted()
+    {
+        D2dCanvas.Opacity = 0;
+    }
+
+    /// <summary>
+    /// Restores the DirectX canvas visibility after the window state transition
+    /// has fully settled. Called via DispatcherQueue to ensure WinUI 3 and DWM
+    /// have completed their layout and presenter swap operations.
+    /// </summary>
+    private void OnWindowTransitionCompleted()
+    {
+        D2dCanvas.Opacity = 1;
+    }
+
     private void ToggleMaximizeRestore()
     {
         if (_windFullScreenManager.IsMaximizedOrFullScreen)
@@ -367,15 +410,222 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             _windFullScreenManager.Maximize();
     }
 
+    // --- Slideshow implementation ---
+
+    /// <summary>
+    /// Toggles slideshow mode on/off.
+    /// - When starting: enters full-screen (if not already), hides the toolbar,
+    ///   enables slideshow rendering (black background, no checkered pattern),
+    ///   and starts the slide timer.
+    /// - When stopping: stops the timer, restores the toolbar, restores the
+    ///   canvas rendering mode, and returns the window to the state it was in
+    ///   before the slideshow started.
+    /// Silently ignored when only a single photo is loaded.
+    /// </summary>
+    private void ToggleSlideshow()
+    {
+        if (_slideshowEngine == null) return;
+
+        // Single-photo guard: slideshow requires at least two photos to be meaningful.
+        if (_photoController.IsSinglePhoto()) return;
+
+        if (_slideshowEngine.IsActive)
+        {
+            StopSlideshow();
+        }
+        else
+        {
+            StartSlideshow();
+        }
+    }
+
+    /// <summary>
+    /// Starts the slideshow. Captures the current window state, enters full-screen,
+    /// hides the toolbar, enables slideshow rendering, and starts the engine.
+    /// </summary>
+    private void StartSlideshow()
+    {
+        if (_slideshowEngine == null) return;
+
+        // Remember the window state so we can restore it on exit.
+        _wasFullScreenBeforeSlideshow = _windFullScreenManager.IsFullScreen;
+
+        // Enter full-screen if not already there.
+        if (!_wasFullScreenBeforeSlideshow)
+        {
+            _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+            // Wait for the transition to complete before starting the slideshow
+            // This ensures the canvas is properly sized for full-screen
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                await Task.Delay(100);
+                try { StartSlideshowEngine(); }
+                catch (Exception ex)
+                {
+                    Logger.Error(ex, "StartSlideshowEngine failed");
+                    // Roll back the UI to non-slideshow state so the user is not stuck
+                    // with the slideshow toolbar and a frozen photo.
+                    try { StopSlideshow(); } catch (Exception inner) { Logger.Error(inner, "Rollback failed"); }
+                }
+            });
+        }
+        else
+        {
+            StartSlideshowEngine();
+        }
+    }
+
+    private void StartSlideshowEngine()
+    {
+        if (_slideshowEngine == null) return;
+        
+        // Enable slideshow rendering: black background, no checkered pattern.
+        _canvasController.SetSlideshowMode(true);
+        
+        // Force the current photo (and every subsequent slide) to contain view immediately,
+        // so the first slide is already correct — no need to navigate away and back.
+        _canvasController.SetSlideshowView(true, resetView: true);
+
+        // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
+        BorderButtonPanel.Visibility = Visibility.Collapsed;
+        SlideshowToolbar.Visibility = Visibility.Visible;
+
+        // Force auto-hide for the bottom panels during slideshow, regardless of the
+        // user's AutoFade setting. Subscribing PointerMoved is required because
+        // AutoFade = false leaves Enabled = false.
+        _opacityFader.ForceAutoHide = true;
+        _opacityFader.Enabled = true;
+        _opacityFader.ForceHide();
+        
+        // Hide the zoom-percentage badge; the slideshow is distraction-free.
+        // InactivityFader will take over again once the slideshow ends and
+        // the next zoom change is reported.
+        BorderTxtZoom.Visibility = Visibility.Collapsed;
+        
+        // Update the button icon to indicate active slideshow.
+        ButtonSlideshow.Content = "\uE769"; // Pause icon while active
+        ButtonSlideshow.IsChecked = true;
+        
+        // Hide the pause indicator (it's only shown when paused).
+        BorderPauseIndicator.Visibility = Visibility.Collapsed;
+        
+        // Start the engine (creates ExecutionStateBlock, starts the timer).
+        _slideshowEngine.Start();
+    }
+
+    /// <summary>
+    /// Stops the slideshow. Stops the engine, restores the toolbar, restores the
+    /// canvas rendering mode, and returns the window to its pre-slideshow state.
+    /// </summary>
+    private void StopSlideshow()
+    {
+        if (_slideshowEngine == null) return;
+
+        // Stop the engine (stops the timer, disposes ExecutionStateBlock).
+        _slideshowEngine.Stop();
+
+        // Restore the canvas rendering mode (transparent background, checkered pattern).
+        _canvasController.SetSlideshowMode(false);
+
+        // Clear the slideshow view flag only. Do NOT reset the view here: the subsequent
+        // Restore() (when leaving fullscreen) resizes the window, and HandleSizeChange will
+        // re-fit the image to the new window size (Shrink to Fit) because IsFittedToScreen
+        // is still true from the slideshow's contain view.
+        _canvasController.SetSlideshowView(false, resetView: false);
+        
+        // Restore the normal toolbar and hide the slideshow-specific one.
+        SlideshowToolbar.Visibility = Visibility.Collapsed;
+        BorderButtonPanel.Visibility = Visibility.Visible;
+
+        // Restore the user's AutoFade preference.
+        _opacityFader.ForceAutoHide = false;
+        _opacityFader.Enabled = AppConfig.Settings.AutoFade;
+
+        // Reset the button icon.
+        ButtonSlideshow.Content = "\uE768"; // Play icon
+        ButtonSlideshow.IsChecked = false;
+
+        // Hide the pause indicator.
+        BorderPauseIndicator.Visibility = Visibility.Collapsed;
+
+        // Exit full-screen only if we were NOT in full-screen before the slideshow started.
+        // This implements the requirement: "Esc returns the window to the state it was in
+        // before the slideshow started."
+        if (!_wasFullScreenBeforeSlideshow && _windFullScreenManager.IsFullScreen)
+        {
+            _windFullScreenManager.Restore(ButtonFullScreenClose);
+        }
+    }
+
+    /// <summary>
+    /// Toggles slideshow pause state. Only effective when slideshow is active.
+    /// Shows/hides the pause indicator in the top-right corner.
+    /// </summary>
+    private void ToggleSlideshowPause()
+    {
+        if (_slideshowEngine == null || !_slideshowEngine.IsActive) return;
+
+        if (_slideshowEngine.IsPlaying)
+        {
+            _slideshowEngine.Pause();
+        }
+        else
+        {
+            _slideshowEngine.Resume();
+        }
+    }
+
+    /// <summary>
+    /// Callback invoked by <see cref="SlideshowEngine"/> when its state changes.
+    /// Updates the pause indicator visibility to reflect the current state.
+    /// </summary>
+    private void OnSlideshowStateChanged(SlideshowEngine.SlideshowState state)
+    {
+        bool isPaused = state == SlideshowEngine.SlideshowState.Paused;
+
+        // The pause indicator is only visible when the slideshow is paused.
+        BorderPauseIndicator.Visibility = isPaused ? Visibility.Visible : Visibility.Collapsed;
+
+        // Sync the slideshow toolbar's pause button (icon and checked state).
+        if (SlideshowToolbar != null)
+        {
+            ButtonSlideshowPause.Content = isPaused ? "\uE768" : "\uE769"; // Play if paused, Pause if playing
+            ButtonSlideshowPause.IsChecked = isPaused;
+        }
+    }
+
+    /// <summary>
+    /// Click handler for the slideshow ToggleButton in the toolbar.
+    /// Delegates to the same logic as the F5 hotkey.
+    /// </summary>
+    private void ButtonSlideshow_Click(object sender, RoutedEventArgs e)
+    {
+        try { ToggleSlideshow(); }
+        catch (Exception ex) { Logger.Error(ex, "ToggleSlideshow failed"); }
+    }
+
+    private void ButtonSlideshowPause_Click(object sender, RoutedEventArgs e)
+    {
+        ToggleSlideshowPause();
+    }
+
     /// <summary>
     /// Two-stage Esc behavior (when enabled):
-    /// 1. If in full-screen mode, exit full-screen but keep the app running.
-    /// 2. Otherwise (windowed or maximized), perform the normal close-with-animation flow.
-    /// 
+    /// 1. If slideshow is active, stop the slideshow and exit full-screen (if entered by slideshow).
+    /// 2. Otherwise, if in full-screen mode, exit full-screen but keep the app running.
+    /// 3. Otherwise (windowed or maximized), perform the normal close-with-animation flow.
+    ///
     /// When the option is disabled, Esc always closes the app directly, regardless of mode.
     /// </summary>
     private async Task HandleCloseOrExitFullScreen()
     {
+        // Slideshow takes priority: Esc always stops the slideshow first.
+        if (_slideshowEngine is { IsActive: true })
+        {
+            StopSlideshow();
+            return;
+        }
+
         // Если двухуровневый Esc отключен в настройках, сразу закрываем приложение
         if (!AppConfig.Settings.TwoStageEsc)
         {
@@ -387,7 +637,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         if (_windFullScreenManager.IsFullScreen)
         {
             _windFullScreenManager.Restore(ButtonFullScreenClose);
-            
             // Позволяем UI-потоку WinUI 3 корректно завершить смену презентера окна,
             // предотвращая возможные race conditions при повторных нажатиях.
             await Task.Yield();
@@ -500,8 +749,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private async void ButtonBackNext_OnClick(object sender, RoutedEventArgs e)
     {
         if (_photoController.IsSinglePhoto()) return;
-        var isPrev = ReferenceEquals(sender, ButtonBack) || ReferenceEquals(sender, EdgeButtonPrev);
+        var isPrev = ReferenceEquals(sender, ButtonBack) || 
+                    ReferenceEquals(sender, EdgeButtonPrev) || 
+                    ReferenceEquals(sender, ButtonSlideshowPrev);
         await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
+        _slideshowEngine?.ResetTimer();
     }
 
     /// <summary>Secondary instances hide the toolbar nav buttons, so they get no edge arrows either.</summary>
@@ -555,7 +807,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _canvasController.ChangePage(delta > 0 ? NavDirection.Prev : NavDirection.Next);
     }
 
-    private async void Thumbnail_Clicked(int shiftIndex) => await _photoController.FlyBy(shiftIndex);
+    private async void Thumbnail_Clicked(int shiftIndex)
+    {
+        await _photoController.FlyBy(shiftIndex);
+        _slideshowEngine?.ResetTimer();
+    }
 
     #endregion
 
@@ -669,17 +925,19 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 }
                 break;
 
-            case PointerUpdateKind.LeftButtonReleased when _isDragging:
-                D2dCanvas.ReleasePointerCapture(e.Pointer);
-                _isDragging = false;
-                break;
-
             case PointerUpdateKind.LeftButtonReleased:
                 if (Environment.TickCount64 - _lastDoubleTappedAt < Win32Methods.GetDoubleClickTime()) break;
-
+                
+                if (_slideshowEngine is { IsActive: true })
+                {
+                    try { StopSlideshow(); }
+                    catch (Exception ex) { Logger.Error(ex, "StopSlideshow failed from click-outside"); }
+                    break;
+                }
+                
+                // Normal behavior when slideshow is not active
                 if (currentPoint.Position.Y < AppTitlebar.ActualHeight ||
                     _canvasController.IsPressedOnImage(dpiAdjustedPosition)) break;
-
                 switch (AppConfig.Settings.ClickOutsideBehavior)
                 {
                     case ClickOutsideBehavior.RestoreWindow when _windFullScreenManager.IsMaximizedOrFullScreen:
@@ -906,8 +1164,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_photoController.IsSinglePhoto()) return;
 
-        ref int accumulator = ref isHorizontalScroll ? ref _horizontalDeltaAccumulator : ref _verticalDeltaAccumulator;
-        accumulator += delta;
+        if (isHorizontalScroll)
+            _horizontalDeltaAccumulator += delta;
+        else
+            _verticalDeltaAccumulator += delta;
+
+        int accumulator = isHorizontalScroll
+            ? _horizontalDeltaAccumulator
+            : _verticalDeltaAccumulator;
 
         if (Math.Abs(accumulator) < AppConfig.Settings.ScrollThreshold) return;
 
@@ -915,9 +1179,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             (accumulator > 0 ? NavDirection.Next : NavDirection.Prev) :
             (accumulator > 0 ? NavDirection.Prev : NavDirection.Next);
 
-        accumulator = 0;
+        // Reset the accumulator before awaiting (a ref local cannot cross an await boundary).
+        if (isHorizontalScroll)
+            _horizontalDeltaAccumulator = 0;
+        else
+            _verticalDeltaAccumulator = 0;
+
         await _photoController.Fly(direction);
         RestartBrakeTimer();
+        _slideshowEngine?.ResetTimer();
     }
 
     private void HandleMouseWheelZoom(int delta, Point point)
@@ -1212,7 +1482,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 _captionButtonFader.Enabled = AppConfig.Settings.AutoHideCaptionButtons;
                 break;
             case Setting.AutoFadeToggle:
-                _opacityFader.Enabled = AppConfig.Settings.AutoFade;
+                _opacityFader.Enabled = AppConfig.Settings.AutoFade || _opacityFader.ForceAutoHide;
                 break;
             case Setting.AutoHideMouseToggle:
                 _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
@@ -1222,6 +1492,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 break;
             case Setting.EdgeNavArrowsShowHide:
                 _edgeNavArrowFader.Enabled = EdgeNavArrowsWanted();
+                break;
+            case Setting.SlideshowDelayChange:
+                _slideshowEngine?.ResetTimer();
                 break;
         }
     }
@@ -1258,7 +1531,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void CanvasController_OnZoomChanged(int zoomPercent)
     {
-        if (AppConfig.Settings.ShowZoomPercent)
+        // Suppress the zoom-percentage badge during slideshow: the slideshow
+        // experience is meant to be distraction-free, and the badge would flash
+        // on every slide transition as the view refits.
+        if (AppConfig.Settings.ShowZoomPercent && !(_slideshowEngine?.IsActive ?? false))
         {
             TxtZoom.Text = $"{zoomPercent}%";
             _inactivityFader.ReportActivity();

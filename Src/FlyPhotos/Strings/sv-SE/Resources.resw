@@ -1225,4 +1225,73 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>Minimerar appen till aktivitetsfältet från valfritt läge</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>Växla bildspel</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>Pausa bildspel</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>Starta eller stoppa bildspelet</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>Pausa eller återuppta det aktuella bildspelet</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>Bildspel</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>Aktivera övertoningsövergångar</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>Mjuk övertoning mellan bilderna under bildspelet</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>Bildspel</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>Tidsfördröjning för bildspel</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>Tid som varje bild visas innan nästa visas.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 sekunder</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 sekunder</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>Tona mellan bilder</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>Mjuka övergångar med uttoning mellan bilder under bildspelet.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>Vänta tills animationen är klar</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>I bildspel spelas animerade bilder (GIF, WebP, APNG, AVIF) upp minst en hel loop innan nästa visas. Längre animationer spelas upp ett helt antal cykler. Statiska bilder använder fortfarande den konfigurerade tidsfördröjningen.</value>
+  </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>Pausa eller återuppta bildspelet</value>
+  </data>
 </root>

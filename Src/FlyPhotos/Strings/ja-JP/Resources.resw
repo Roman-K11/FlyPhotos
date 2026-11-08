@@ -1224,4 +1224,73 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>任意のモードからアプリをタスクバーに最小化します</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>スライドショーの切り替え</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>スライドショーの一時停止</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>スライドショーを開始または停止します</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>現在のスライドショーを一時停止または再開します</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>スライドショー</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>クロスフェード遷移を有効にする</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>スライドショー中にスライド間を滑らかにフェードします</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>スライドショー</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>スライドショーの間隔</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>次のスライドに進むまでの各スライドの表示時間です。</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 秒</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 秒</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>クロスフェード遷移</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>スライドショー中にスライド間を滑らかにフェードイン・フェードアウトします。</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>アニメーションの終了を待つ</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>スライドショーにおいて、アニメーション画像（GIF、WebP、APNG、AVIF）は、次のスライドに進む前に少なくとも1回は完全にループ再生されます。長めのアニメーションは整数回のサイクルで再生されます。静止画像には、設定された間隔が引き続き適用されます。</value>
+  </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>スライドショーの一時停止または再開</value>
+  </data>
 </root>

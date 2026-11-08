@@ -27,6 +27,11 @@ internal partial class PhotoDisplayController
     private readonly TaskCompletionSource<bool> _firstPhotoLoadedTcs = new();
 
     private volatile int _keyPressCounter;
+    // Outgoing key of the last navigation. Its bitmap may still be referenced by an in-flight
+    // crossfade animator (chaining A→B followed by B→C keeps A alive until the second animator's
+    // first tick), so it must be protected for one MoveWindow pass. Overwritten each navigation;
+    // one slot is sufficient because chains collapse to "current + one previous".
+    private int _lastCrossfadeOutgoingKey = -1;
     private const int ContinuousPressThreshold = 1;
 
     // The photo collection: Photo objects + the sorted-key snapshot. Its concurrency model (a
@@ -178,18 +183,20 @@ internal partial class PhotoDisplayController
             UpgradeImageIfNeeded(photo, DisplayLevel.Preview, DisplayLevel.Hq);
     }
 
-    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching)
+    private async Task DisplayPhotoAtKey(int key, bool triggerHqCaching, bool useCrossfade = false,
+        HashSet<int>? protectKeys = null)
     {
         if (_photoList.GetPhoto(key) is not { } photo) return;
 
         if (_cache.IsHqLoaded(key))
-            await SetSourceAsync(photo, DisplayLevel.Hq);
+            await SetSourceAsync(photo, DisplayLevel.Hq, useCrossfade);
         else if (_cache.IsPreviewLoaded(key))
-            await SetSourceAsync(photo, DisplayLevel.Preview);
+            await SetSourceAsync(photo, DisplayLevel.Preview, useCrossfade);
         else
-            await SetSourceAsync(photo, DisplayLevel.PlaceHolder);
+            await SetSourceAsync(photo, DisplayLevel.PlaceHolder, useCrossfade);
 
-        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys, signalHqLoading: triggerHqCaching);
+        _cache.MoveWindow(_photoSessionState.CurrentPhotoListPosition, _photoList.Keys,
+            signalHqLoading: triggerHqCaching, protectKeys: protectKeys);
     }
 
     private void UpgradeImageIfNeeded(Photo photo, DisplayLevel fromDisplayState,
@@ -202,41 +209,54 @@ internal partial class PhotoDisplayController
             });
     }
 
-    private async Task SetSourceAsync(Photo photo, DisplayLevel displayLevel)
+    private async Task SetSourceAsync(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false)
     {
-        await _canvasController.SetSource(photo, displayLevel);
+        await _canvasController.SetSource(photo, displayLevel, useCrossfade);
         UpdateFileNameAndDetails();
     }
 
     // --- Navigation ---
 
-    public async Task Fly(NavDirection direction)
+    public async Task Fly(NavDirection direction, bool wrapAround = false)
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        // A list that can't be navigated must never open a burst: the HQ worker parks on
-        // IsContinuousKeyPress, and only a Brake() would unwind it.
-        Interlocked.Increment(ref _keyPressCounter);
+
+        if (!wrapAround)
+        {
+            Interlocked.Increment(ref _keyPressCounter);
+        }
+
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
-        if (currentPosition < 0) return; // TODO Should not happen if state is consistent
+        if (currentPosition < 0) return;
         int newPosition = currentPosition + (direction == NavDirection.Next ? 1 : -1);
-        if (newPosition < 0 || newPosition >= keys.Count) return;
+
+        if (wrapAround)
+        {
+            if (newPosition >= keys.Count) newPosition = 0;
+            else if (newPosition < 0) newPosition = keys.Count - 1;
+        }
+        else
+        {
+            if (newPosition < 0 || newPosition >= keys.Count) return;
+        }
+
         int newKey = keys[newPosition];
-        await FlyTo(newKey, newPosition, false);
+        await FlyTo(newKey, newPosition, triggerHqCaching: wrapAround, useCrossfade: true);
     }
 
     public async Task FlyToFirst()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[0], 0, true);
+        await FlyTo(keys[0], 0, true, useCrossfade: true);
     }
 
     public async Task FlyToLast()
     {
         var keys = _photoList.Keys;
         if (keys.Count <= 1) return;
-        await FlyTo(keys[^1], keys.Count - 1, true);
+        await FlyTo(keys[^1], keys.Count - 1, true, useCrossfade: true);
     }
 
     public async Task FlyBy(int shiftBy)
@@ -245,15 +265,42 @@ internal partial class PhotoDisplayController
         if (keys.Count <= 1) return;
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
         if (currentPosition < 0) return;
-        int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
-        await FlyTo(keys[newPosition], newPosition, true);
-    }
 
-    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching)
+        Interlocked.Exchange(ref _keyPressCounter, 0);
+        _cache.SignalHqLoading();
+
+        int newPosition = Math.Clamp(currentPosition + shiftBy, 0, keys.Count - 1);
+        await FlyTo(keys[newPosition], newPosition, triggerHqCaching: true, useCrossfade: true);
+    }
+    private async Task FlyTo(int toKey, int toPosition, bool triggerHqCaching, bool useCrossfade = false)
     {
         if (!_photoList.Contains(toKey)) return;
+
+        // Capture before mutating position: the previous centre is the outgoing renderer of the
+        // upcoming crossfade; _lastCrossfadeOutgoingKey is the outgoing of a possibly still-active
+        // prior animator (chained navigation). Both bitmaps must survive the imminent MoveWindow.
+        var keys = _photoList.Keys;
+        int prevPos = _photoSessionState.CurrentPhotoListPosition;
+        int prevKey = (prevPos >= 0 && prevPos < keys.Count) ? keys[prevPos] : -1;
+        int chainedKey = _lastCrossfadeOutgoingKey;
+
         _photoSessionState.SetCurrentPhotoKeyAndListPosition(toKey, toPosition);
-        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching);
+        _lastCrossfadeOutgoingKey = prevKey;
+
+        var protectKeys = BuildProtectSet(prevKey, chainedKey);
+
+        await DisplayPhotoAtKey(_photoSessionState.CurrentPhotoKey, triggerHqCaching, useCrossfade,
+            protectKeys);
+    }
+
+    private static HashSet<int>? BuildProtectSet(int prevKey, int chainedKey)
+    {
+        if (prevKey < 0 && chainedKey < 0) return null;
+
+        var set = new HashSet<int>();
+        if (prevKey >= 0) set.Add(prevKey);
+        if (chainedKey >= 0) set.Add(chainedKey);
+        return set.Count > 0 ? set : null;
     }
 
     public async Task Brake()

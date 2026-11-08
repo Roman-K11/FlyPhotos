@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace FlyPhotos.Core;
@@ -24,6 +25,33 @@ internal static class Constants
     public const int PanZoomAnimationDurationNormal = 600;
     public const int OffScreenDrawDelayMs = 400;
 
+    /// <summary>
+    /// Maximum wait for "wait for animation end". Longer animations are not honored —
+    /// the slideshow falls back to the standard delay, capping a pathological file from
+    /// stalling the show.
+    /// </summary>
+    public static readonly TimeSpan SlideshowAnimationHardCap = TimeSpan.FromSeconds(60);
+    
+    /// <summary>
+    /// Crossfade duration between slideshow slides, in milliseconds. Used by both the
+    /// CanvasController (to build CrossfadeAnimator) and SlideshowEngine (to know how long
+    /// after Fly the incoming animation actually starts).
+    /// </summary>
+    public const int SlideshowCrossfadeDurationMs = 700;
+
+    /// <summary>
+    /// Ratio of animation duration that must remain in the slide's delay to earn one extra
+    /// loop. Higher = more conservative (prefer cutting the animation short of the delay);
+    /// lower = prefer waiting for one more loop. 0.7 is the balanced default: cycles are
+    /// completed when the remaining delay can absorb at least 70% of another cycle.
+    /// </summary>
+    public const float SlideshowAnimationCycleThresholdRatio = 0.7f;
+
+    /// <summary>
+    /// Minimum interval (in seconds) applied after resuming a paused slideshow. Prevents a
+    /// slide from switching instantly if the user paused just before delay elapsed.
+    /// </summary>
+    public const int SlideshowMinResumeIntervalSeconds = 1;
     // ── Spring physics (damped harmonic oscillator): accel = -Stiffness*displacement - Damping*velocity ──
     // The two that govern *feel* are the derived quantities, not the raw numbers:
     //   natural frequency  ω0 = sqrt(Stiffness)         → how fast it wants to move   (=22.4 rad/s here)

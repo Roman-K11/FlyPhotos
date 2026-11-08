@@ -8,15 +8,22 @@ namespace FlyPhotos.Display.ImageRendering;
 internal interface IRenderer : IDisposable
 {
     CanvasImageBrush CheckeredBrush { set; }
-
+    
     /// <summary>
     /// Draws the content to the canvas.
     /// </summary>
-    void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating);
-
+    void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f);
+    
     /// <summary>
     /// Called when the image scaling quality setting changes. Renderers that cache scaled
     /// GPU resources (e.g. mip chains) should rebuild them with the new quality.
     /// </summary>
     void HandleScalingMethodChange();
+    
+    /// <summary>
+    /// Called when the renderer becomes the visible one (installed directly, or promoted
+    /// from a crossfade that just completed). Animated renderers should start or restart
+    /// playback here; static renderers ignore it.
+    /// </summary>
+    void OnBecameVisible() { }
 }

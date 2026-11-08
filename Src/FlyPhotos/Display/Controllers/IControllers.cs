@@ -6,10 +6,24 @@ using FlyPhotos.Display.State;
 
 namespace FlyPhotos.Display.Controllers;
 
+internal readonly record struct CurrentAnimationState(
+    TimeSpan Duration, TimeSpan Elapsed, bool IsPlaying);
 internal interface ICanvasController : IDisposable
 {
-    Task SetSource(Photo photo, DisplayLevel displayLevel);
+    Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false);
     Task WaitForPanZoomAnimationAsync(int timeoutMs);
+    /// <summary>
+    /// Snapshot of the current animation state, or <c>null</c> when the renderer is not
+    /// animated or a crossfade is in flight. Duration = total loop length; Elapsed = time
+    /// since the animation started; IsPlaying = false while paused (slideshow pause).
+    /// </summary>
+    Task<CurrentAnimationState?> GetCurrentAnimationState();
+
+    /// <summary>Pauses any active animation on the current renderer.</summary>
+    void PauseAnimations();
+
+    /// <summary>Resumes any paused animation on the current renderer.</summary>
+    void ResumeAnimations();
 }
 
 internal interface IThumbnailController : IDisposable

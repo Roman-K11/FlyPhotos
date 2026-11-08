@@ -31,4 +31,11 @@ public interface IAnimator : IDisposable
     /// </summary>
     /// <param name="totalElapsedTime">The total time elapsed since the animation began.</param>
     Task UpdateAsync(TimeSpan totalElapsedTime);
+
+    /// <summary>
+    /// Total duration of one complete animation loop, or <c>null</c> when the format does
+    /// not expose timing (e.g. malformed or fragmented file). Callers that need a concrete
+    /// wait should treat <c>null</c> as "use the standard delay".
+    /// </summary>
+    TimeSpan? TotalDuration { get; }
 }

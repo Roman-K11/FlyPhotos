@@ -101,6 +101,14 @@ internal class CanvasViewManager : IAnimationHost
     private bool _isStateModifiedByUser;
 
     /// <summary>
+    /// True while slideshow view mode is active. In this mode every photo is forced to a contain
+    /// view (fit-to-screen, ignoring StretchSmallImages), navigation bypasses
+    /// PanZoomBehaviourOnNavigation, and the per-photo view store is neither read nor written.
+    /// Toggled by CanvasController.SetSlideshowView.
+    /// </summary>
+    private bool _isSlideshowViewMode;
+
+    /// <summary>
     /// True while a multi-page image shows a page whose pixel size differs from page 1's. A revisit always
     /// reopens at page 1, and the remembered scale is absolute, so a view made here must not be cached —
     /// a 10x zoom on an ICO's 16x16 frame would come back as a 10x zoom on its 256x256 frame.
@@ -248,6 +256,27 @@ internal class CanvasViewManager : IAnimationHost
     }
 
     /// <summary>
+    /// Enters or exits slideshow view mode. On entry (resetView: true) the current photo is
+    /// immediately snapped to its default view (contain for slideshow) so the first slide is
+    /// already correct — no need to navigate away and back. On exit (resetView: false) only the
+    /// flag is cleared; the caller's Restore() → resize → HandleSizeChange chain will recompute
+    /// the fit against the new window size (Shrink to Fit).
+    /// </summary>
+    public void SetSlideshowView(bool active, bool resetView, Size canvasSize)
+    {
+        _isSlideshowViewMode = active;
+
+        if (!resetView)
+            return;
+
+        StopAnimationSnappingToTarget();
+        var imageSize = new Size(_canvasViewState.ImageRect.Width, _canvasViewState.ImageRect.Height);
+        SetDefaultView(imageSize, _originalImageRotation, canvasSize, isFirstPhotoEver: false);
+        ViewChanged?.Invoke();
+        ZoomChanged?.Invoke();
+    }
+
+    /// <summary>
     /// Re-fits the view for a new page of the current multi-page image. Only called when the page
     /// actually changed size (ICO frames run 256 px down to 16 px; TIFF pages are normally uniform and
     /// keep the user's zoom/pan instead). Rotation is carried over from the live view rather than the
@@ -332,6 +361,18 @@ internal class CanvasViewManager : IAnimationHost
         // Cancel any in-flight animation so its stale internal state can't clobber the freshly-applied view.
         StopAnimationSnappingToTarget();
 
+        // Slideshow mode: every slide is forced to the default view (contain for slideshow).
+        // Bypass PanZoomBehaviourOnNavigation and the per-photo view store entirely — the
+        // presentation contract requires a consistent, centered view on every slide.
+        if (_isSlideshowViewMode)
+        {
+            _canvasViewState.ImageRect = new Rect(0, 0, imageSize.Width, imageSize.Height);
+            _canvasViewState.Rotation = imageRotation;
+            _originalImageRotation = imageRotation;
+            SetDefaultView(imageSize, imageRotation, canvasSize, isFirstPhotoEver: false);
+            return;
+        }
+
         switch (AppConfig.Settings.PanZoomBehaviourOnNavigation)
         {
             case PanZoomBehaviourOnNavigation.RememberPerPhoto:
@@ -373,7 +414,9 @@ internal class CanvasViewManager : IAnimationHost
     private void SetDefaultView(Size imageSize, int imageRotation, Size canvasSize, bool isFirstPhotoEver)
     {
         var defaultFitScale = ZoomGeometry.CalculateScreenFitScale(canvasSize, imageSize, imageRotation);
-        var initialScale = AppConfig.Settings.StretchSmallImages ? defaultFitScale : Math.Min(defaultFitScale, 1.0f);
+        var initialScale = (_isSlideshowViewMode || AppConfig.Settings.StretchSmallImages)
+            ? defaultFitScale
+            : Math.Min(defaultFitScale, 1.0f);
 
         _canvasViewState.ImagePos = new Point(canvasSize.Width / 2, canvasSize.Height / 2);
         _canvasViewState.LastScaleTo = initialScale;
@@ -453,7 +496,7 @@ internal class CanvasViewManager : IAnimationHost
     /// </summary>
     public void HandleSizeChange(Size newSize, Size previousSize)
     {
-        if (IsFittedToScreen)
+        if (IsFittedToScreen || _isSlideshowViewMode)
         {
             // If the image is fitted, recalculate the fit for the new window size.
             var imageSize = new Size(_canvasViewState.ImageRect.Width, _canvasViewState.ImageRect.Height);
@@ -487,6 +530,10 @@ internal class CanvasViewManager : IAnimationHost
     /// </summary>
     public void CacheCurrentViewState(string photoPath, Size canvasSize)
     {
+        // Never persist a slideshow view: it is forced to default by ApplyNavigationView, and
+        // writing it to the per-photo store would overwrite the user's real browsing zoom.
+        if (_isSlideshowViewMode) return;
+        
         if (AppConfig.Settings.PanZoomBehaviourOnNavigation != PanZoomBehaviourOnNavigation.RememberPerPhoto
             || !_isStateModifiedByUser || _isOnResizedPage)
             return;

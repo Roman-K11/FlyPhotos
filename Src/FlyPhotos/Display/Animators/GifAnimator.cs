@@ -93,6 +93,9 @@ public partial class GifAnimator : IAnimator
     /// <inheritdoc />
     public ICanvasImage Surface => _compositedSurface;
 
+    /// <inheritdoc />
+    public TimeSpan? TotalDuration => _totalAnimationDuration;
+
     // -------------------------------------------------------------------------
     // Private fields
     // -------------------------------------------------------------------------

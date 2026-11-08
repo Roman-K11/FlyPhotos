@@ -1222,4 +1222,73 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="ShortcutDesc_MinimizeWindow" xml:space="preserve">
     <value>ഏത് മോഡിൽ നിന്നും ആപ്പ് ടാസ്ക്ബാറിലേക്ക് ചെറുതാക്കുന്നു</value>
   </data>
+  <data name="ShortcutName_ToggleSlideshow" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ ടോഗിൾ ചെയ്യുക</value>
+  </data>
+  <data name="ShortcutName_SlideshowPause" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക</value>
+  </data>
+  <data name="ShortcutDesc_ToggleSlideshow" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ ആരംഭിക്കുക അല്ലെങ്കിൽ നിർത്തുക</value>
+  </data>
+  <data name="ShortcutDesc_SlideshowPause" xml:space="preserve">
+    <value>നിലവിലെ സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക</value>
+  </data>
+  <data name="ButtonSlideshowToolTip" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitions" xml:space="preserve">
+    <value>ക്രോസ്ഫേഡ് ട്രാൻസിഷനുകൾ പ്രവർത്തനക്ഷമമാക്കുക</value>
+  </data>
+  <data name="SettingEnableCrossfadeTransitionsDesc" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ സമയത്ത് സ്ലൈഡുകൾക്കിടയിൽ സുഗമമായി ഫേഡ് ചെയ്യുക</value>
+  </data>
+  <data name="SlideshowSectionHeader" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Header" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ സമയം വൈകിക്കൽ</value>
+  </data>
+  <data name="SettingsCardSlideshowDelay.Description" xml:space="preserve">
+    <value>അടുത്ത സ്ലൈഡിലേക്ക് പോകുന്നതിന് മുൻപ് ഓരോ സ്ലൈഡും കാണിക്കേണ്ട സമയം.</value>
+  </data>
+  <data name="ComboSlideshowDelayItem3.Content" xml:space="preserve">
+    <value>3 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem4.Content" xml:space="preserve">
+    <value>4 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem5.Content" xml:space="preserve">
+    <value>5 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem7.Content" xml:space="preserve">
+    <value>7 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem10.Content" xml:space="preserve">
+    <value>10 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem15.Content" xml:space="preserve">
+    <value>15 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem30.Content" xml:space="preserve">
+    <value>30 സെക്കൻഡ്</value>
+  </data>
+  <data name="ComboSlideshowDelayItem60.Content" xml:space="preserve">
+    <value>60 സെക്കൻഡ്</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Header" xml:space="preserve">
+    <value>ക്രോസ്ഫേഡ് ട്രാൻസിഷനുകൾ</value>
+  </data>
+  <data name="SettingsCardEnableCrossfadeTransitions.Description" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ സമയത്ത് സ്ലൈഡുകൾക്കിടയിൽ സുഗമമായി ഫേഡ് ഇൻ/ഔട്ട് ചെയ്യുക.</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Header" xml:space="preserve">
+    <value>ആനിമേഷൻ തീരുന്നതുവരെ കാത്തിരിക്കുക</value>
+  </data>
+  <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോയിൽ, അനിമേറ്റഡ് ചിത്രങ്ങൾ (GIF, WebP, APNG, AVIF) അടുത്തതിലേക്ക് പോകുന്നതിന് മുൻപ് കുറഞ്ഞത് ഒരു തവണയെങ്കിലും പൂർണ്ണമായി പ്ലേ ചെയ്യും. ദൈർഘ്യമേറിയ ആനിമേഷനുകൾ പൂർണ്ണമായ സൈക്കിളുകളായി പ്ലേ ചെയ്യും. സ്റ്റാറ്റിക് ചിത്രങ്ങൾ നിശ്ചയിച്ചിട്ടുള്ള സമയം തന്നെ ഉപയോഗിക്കും.</value>
+  </data>
+  <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക</value>
+  </data>
 </root>

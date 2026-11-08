@@ -73,7 +73,7 @@ internal partial class MultiPageRenderer : IRenderer
         return await BitmapDecoder.CreateAsync(_fileStream);
     }
 
-    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating)
+    public void Draw(CanvasDrawingSession session, CanvasViewState viewState, CanvasImageInterpolation quality, bool isAnimating, float opacity = 1.0f)
     {
         session.Units = CanvasUnits.Pixels;
 
@@ -92,7 +92,7 @@ internal partial class MultiPageRenderer : IRenderer
                 session.FillRectangle(viewState.ImageRect, _checkeredBrush);
             }
 
-            session.DrawImage(_currentBitmap, viewState.ImageRect, _currentBitmap.Bounds, 1f, quality);
+            session.DrawImage(_currentBitmap, viewState.ImageRect, _currentBitmap.Bounds, opacity, quality);
         }
     }
 
