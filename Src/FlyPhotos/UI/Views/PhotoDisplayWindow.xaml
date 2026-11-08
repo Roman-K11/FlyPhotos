@@ -238,8 +238,8 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
                     <StackPanel.Resources>
-                        <Style TargetType="ButtonBase" BasedOn="{StaticResource ToolbarButtonStyle}" />
                         <MenuFlyout x:Name="ButtonMoreMenuFlyout" Placement="Top">
+                            <Style TargetType="ButtonBase" BasedOn="{StaticResource ToolbarButtonStyle}" />
                             <MenuFlyoutSeparator x:Name="SeparatorAfterOpenWith" Padding="12,8,12,8" />
                             <MenuFlyoutItem
                                 x:Uid="MenuItemPrint"
