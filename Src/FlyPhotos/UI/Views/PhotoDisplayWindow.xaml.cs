@@ -183,6 +183,21 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.Loaded += MainLayout_Loaded;
         MainLayout.KeyDown += HandleKeyDown;
         MainLayout.KeyUp += HandleKeyUp;
+
+        // DIAG 2: does PointerPressed arrive for clicks on buttons despite ButtonBase handling it?
+        MainLayout.AddHandler(UIElement.PointerPressedEvent,
+            new PointerEventHandler((s, e) => Logger.Info($"[Focus] PP entry sender={s?.GetType().Name} src={e.OriginalSource?.GetType().Name}")),
+            handledEventsToo: true);
+
+        // DIAG 3: does Tapped arrive for clicks on buttons despite ButtonBase handling it?
+        // Tapped is raised after Click, so if it arrives it is a viable replacement for PointerReleased.
+        MainLayout.AddHandler(UIElement.TappedEvent,
+            new TappedEventHandler((s, e) =>
+                Logger.Info($"[Focus] Tapped entry sender={s?.GetType().Name} " +
+                            $"src={e.OriginalSource?.GetType().Name} " +
+                            $"senderIsMainLayout={ReferenceEquals(s, MainLayout)}")),
+            handledEventsToo: true);
+
         // ButtonBase marks PointerReleased as handled before bubbling, so a plain
         // XAML += subscription on MainLayout never fires. Register with
         // handledEventsToo: true to see it anyway.
@@ -190,6 +205,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.AddHandler(UIElement.PointerReleasedEvent,
             _pointerReleasedHandler,
             handledEventsToo: true);
+
+        // DIAG 4: capture instance identity for later comparison against MainLayout_PointerReleased.
+        Logger.Info($"[Focus] DIAG ctor: MainLayout.Hash={MainLayout.GetHashCode()}, handler.Hash={_pointerReleasedHandler.GetHashCode()}, contentIsMainLayout={ReferenceEquals(Content, MainLayout)}");
 
         _backIsPressedToken = ButtonBack.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
         _nextIsPressedToken = ButtonNext.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
@@ -762,7 +780,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     /// </summary>
     private void MainLayout_PointerReleased(object sender, PointerRoutedEventArgs e)
     {
-        var xamlRoot = D2dCanvas.XamlRoot;
+       Logger.Info($"[Focus] PR entry sender={sender?.GetType().Name} src={e.OriginalSource?.GetType().Name}");
+        
+       Logger.Info($"[Focus] DIAG PR: MainLayout.Hash={MainLayout.GetHashCode()}, handler.Hash={_pointerReleasedHandler.GetHashCode()}, sender.Hash={sender?.GetHashCode()}, senderIsMainLayout={ReferenceEquals(sender, MainLayout)}");
+
+       var xamlRoot = D2dCanvas.XamlRoot;
         var focused = xamlRoot != null ? FocusManager.GetFocusedElement(xamlRoot) : null;
 
         Logger.Info($"[Focus] PointerReleased: src={e.OriginalSource?.GetType().Name ?? "null"}, " +
