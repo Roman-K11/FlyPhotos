@@ -151,12 +151,25 @@ internal sealed class SlideshowEngine : IDisposable
     public void ResetTimer()
     {
         if (_disposed) return;
-        if (_state != SlideshowState.Playing) return;
 
-        // Fire-and-forget: the caller is on the UI thread and ResetTimer is called
-        // from navigation handlers that are already async. Ordering with any
-        // in-flight tick is preserved via _tickCts cancellation below.
-        _ = ResetTimerAsync();
+        if (_state == SlideshowState.Playing)
+        {
+            _ = ResetTimerAsync();
+        }
+        else if (_state == SlideshowState.Paused)
+        {
+            // Manual navigation during pause. The slide timer is not running, so there is
+            // nothing to restart — but Resume() reuses _currentInterval, which Pause() froze
+            // to the remaining time at the moment of pause. Without this, the newly navigated
+            // photo would only show that leftover remnant. Give it a full delay on resume.
+            //
+            // We deliberately do not run the WaitForAnimationEnd formula here: the animation
+            // on the new photo has not started (PauseAnimations left HasStarted = false), the
+            // crossfade may still be in flight, and Resume() may race with GetCurrentAnimationState().
+            // A full delay is predictable and matches the user's expectation that resume begins
+            // the new slide from scratch.
+            _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        }
     }
 
     private async Task ResetTimerAsync()
