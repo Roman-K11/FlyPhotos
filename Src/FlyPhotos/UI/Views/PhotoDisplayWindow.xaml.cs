@@ -48,6 +48,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private readonly SingleFlightGate _shortcutsGate = new();
     private readonly SingleFlightGate _moreMenuGate = new();
+    private readonly IntPtr _hwnd;
+    private readonly PointerEventHandler _pointerReleasedHandler;
     private ShortcutsFlyoutControl? _shortcutsControl;
     private FileActionDelete? _fileActionDelete;
     private FileActionRename? _fileActionRename;
@@ -114,6 +116,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     public PhotoDisplayWindow(IReadOnlyList<string> firstPhotoPaths, bool extLaunch)
     {
         InitializeComponent();
+        _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         D2dCanvasThumbNail.Height = AppConfig.Settings.ThumbnailSize;
 
         Title = "FlyPhotos";
@@ -180,6 +183,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.Loaded += MainLayout_Loaded;
         MainLayout.KeyDown += HandleKeyDown;
         MainLayout.KeyUp += HandleKeyUp;
+
+        // ButtonBase marks PointerReleased as handled before bubbling, so a plain
+        // XAML += subscription on MainLayout never fires. Register with
+        // handledEventsToo: true to see it anyway.
+        _pointerReleasedHandler = MainLayout_PointerReleased;
+        MainLayout.AddHandler(UIElement.PointerReleasedEvent,
+            _pointerReleasedHandler,
+            handledEventsToo: true);
 
         _backIsPressedToken = ButtonBack.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
         _nextIsPressedToken = ButtonNext.RegisterPropertyChangedCallback(ButtonBase.IsPressedProperty, ButtonBackNext_IsPressedChanged);
@@ -355,6 +366,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         MainLayout.Loaded -= MainLayout_Loaded;
         MainLayout.KeyDown -= HandleKeyDown;
         MainLayout.KeyUp -= HandleKeyUp;
+        MainLayout.RemoveHandler(UIElement.PointerReleasedEvent,
+            _pointerReleasedHandler);
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
         _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
@@ -704,6 +717,49 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     #endregion
 
     #region Keyboard Input
+
+    /// <summary>
+    /// Restores focus to the canvas when WinUI restores it to a button after a dialog
+    /// closes (FocusState.Programmatic). Mouse-driven focus is handled in
+    /// MainLayout_PointerReleased so it does not race with ButtonBase's click pipeline.
+    /// </summary>
+    private void MainLayout_GotFocus(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, D2dCanvas)) return;
+
+        if (e.OriginalSource is Control control &&
+            control.FocusState == FocusState.Programmatic)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+                D2dCanvas.Focus(FocusState.Programmatic);
+            });
+        }
+    }
+
+    /// <summary>
+    /// Restores focus to the canvas after a toolbar button is clicked. PointerReleased
+    /// fires after ButtonBase has already raised Click, so clearing focus here cannot
+    /// cancel the click. The FocusManager check avoids enqueueing work on every click
+    /// that lands on the canvas, a thumbnail, or empty space.
+    /// </summary>
+    private void MainLayout_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        var xamlRoot = D2dCanvas.XamlRoot;
+        if (xamlRoot is null) return;
+
+        if (FocusManager.GetFocusedElement(xamlRoot) is Control control &&
+            !ReferenceEquals(control, D2dCanvas) &&
+            control.FocusState == FocusState.Pointer)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+                D2dCanvas.Focus(FocusState.Programmatic);
+            });
+        }
+    }
 
     private async void HandleKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -1434,6 +1490,25 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             _settingWindow.SettingChanged -= SettingWindow_SettingChanged;
         }
         _settingWindow = null;
+
+        // WinUI restores focus to ButtonSettings with FocusState.Pointer (the value retained
+        // from the click that opened Settings), not FocusState.Programmatic. MainLayout_GotFocus
+        // only handles Programmatic, so ButtonSettings keeps focus indefinitely and Enter
+        // re-opens Settings instead of running the bound command. Restore focus to the canvas
+        // explicitly. Guard: only steal focus if the current holder is still a Pointer-focused
+        // control (an intentional Keyboard-focus on some button is left alone).
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (Win32Methods.GetForegroundWindow() != _hwnd) return;
+            var xamlRoot = D2dCanvas.XamlRoot;
+            if (xamlRoot == null) return;
+            var focused = FocusManager.GetFocusedElement(xamlRoot);
+            if (focused is Control c && !ReferenceEquals(c, D2dCanvas) &&
+                c.FocusState == FocusState.Pointer)
+            {
+                D2dCanvas.Focus(FocusState.Programmatic);
+            }
+        });
     }
 
     private void SettingWindow_SettingChanged(Setting setting)
