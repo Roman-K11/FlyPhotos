@@ -123,6 +123,7 @@ internal sealed class SlideshowEngine : IDisposable
             throw new InvalidOperationException("Slideshow is not paused.");
 
         Logger.Info("Resuming slideshow");
+        _tickCts?.Cancel();
         _canvasController.ResumeAnimations();
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
@@ -151,12 +152,23 @@ internal sealed class SlideshowEngine : IDisposable
     public void ResetTimer()
     {
         if (_disposed) return;
-        if (_state != SlideshowState.Playing) return;
 
-        // Fire-and-forget: the caller is on the UI thread and ResetTimer is called
-        // from navigation handlers that are already async. Ordering with any
-        // in-flight tick is preserved via _tickCts cancellation below.
-        _ = ResetTimerAsync();
+        if (_state == SlideshowState.Playing)
+        {
+            _ = ResetTimerAsync();
+        }
+        else if (_state == SlideshowState.Paused)
+        {
+            // Manual navigation during pause. The slide timer is not running, so there is
+            // nothing to restart — but Resume() reads _currentInterval, which Pause() froze
+            // to the remaining time at the moment of pause. Without updating it, the newly
+            // navigated photo would only show that leftover remnant.
+            var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+            _currentInterval = delay; // safe default while the state query is in flight
+
+            if (AppConfig.Settings.WaitForAnimationEnd)
+                _ = ResetPausedIntervalAsync();
+        }
     }
 
     private async Task ResetTimerAsync()
@@ -201,6 +213,36 @@ internal sealed class SlideshowEngine : IDisposable
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
+    }
+
+    private async Task ResetPausedIntervalAsync()
+    {
+        _tickCts?.Cancel();
+        _tickCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _tickCts = cts;
+
+        // Wait for the crossfade to settle: GetCurrentAnimationState() returns null while
+        // a crossfade is in flight, and the incoming renderer isn't visible until it finishes.
+        var waitMs = AppConfig.Settings.EnableCrossfadeTransitions
+            ? Constants.SlideshowCrossfadeDurationMs + 100
+            : 150;
+        try { await Task.Delay(waitMs, cts.Token); }
+        catch (OperationCanceledException) { return; }
+
+        if (_disposed || _state != SlideshowState.Paused) return;
+
+        var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        var state = await _canvasController.GetCurrentAnimationState();
+
+        if (_disposed || _state != SlideshowState.Paused) return;
+
+        // No crossfade suffix: the crossfade already completed during the pause, so on
+        // Resume() the incoming animation starts from frame 0 at the same instant as the
+        // timer. The timer interval must therefore be tActual, not tActual + crossfade.
+        _currentInterval = state.HasValue
+            ? ComputeIntervalFromState(state.Value, delay, includeCrossfade: false)
+            : delay;
     }
 
     private async void OnSlideTimerTick(DispatcherQueueTimer sender, object args)
@@ -261,7 +303,8 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Tick -= OnSlideTimerTick;
         _executionStateBlock?.Dispose();
     }
-    private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay)
+    private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay,
+        bool includeCrossfade = true)
     {
         var duration = state.Duration;
         if (duration <= TimeSpan.Zero || duration > Constants.SlideshowAnimationHardCap)
@@ -279,6 +322,8 @@ internal sealed class SlideshowEngine : IDisposable
             : Math.Max(1, baseCycles);
 
         var tActual = TimeSpan.FromTicks(finalCycles * durationTicks);
-        return tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
+        return includeCrossfade
+            ? tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs)
+            : tActual;
     }
 }
