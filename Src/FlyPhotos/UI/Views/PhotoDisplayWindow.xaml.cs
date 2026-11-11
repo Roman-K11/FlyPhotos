@@ -7,7 +7,9 @@ using System.IO;
 using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
+using Windows.Graphics;
 using Windows.System;
+using Windows.UI;
 using FlyPhotos.Core;
 using FlyPhotos.Core.Model;
 using FlyPhotos.Display.Controllers;
@@ -39,6 +41,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     #region Fields
 
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
+
+    private const int MinWindowWidth = 400;
+    private const int MinWindowHeight = 300;
 
     private readonly CanvasController _canvasController;
     private readonly ThumbNailController _thumbNailController;
@@ -75,6 +80,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     private readonly MouseAutoHider _mouseAutoHider;
     private readonly WindowCaptionButtonFader _captionButtonFader;
     private readonly EdgeNavArrowFader _edgeNavArrowFader;
+    private readonly CaptionScrimFader _captionScrimFader;
     private readonly WindowPlacementManager _windPlacementManager;
     private readonly WindowFullScreenManager _windFullScreenManager;
     private readonly WindowAppearanceManager _windAppearanceManager;
@@ -122,8 +128,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         Title = "FlyPhotos";
         Util.SetWindowIcon(this);
 
-        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = 400;
-        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = 300;
+        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = MinWindowWidth;
+        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = MinWindowHeight;
 
         _windAppearanceManager = new WindowAppearanceManager(this, AppConfig.Settings.WindowBackdrop);
         _windAppearanceManager.SetupTransparentTitleBar(AppTitlebar);
@@ -177,6 +183,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         D2dCanvas.PointerReleased += D2dCanvas_PointerReleased;
         D2dCanvas.DoubleTapped += D2dCanvas_DoubleTapped;
         D2dCanvas.PointerWheelChanged += D2dCanvas_PointerWheelChanged;
+        // Touchscreen pan/pinch (#246). Mouse and pen stay on the pointer handlers above.
+        D2dCanvas.ManipulationMode = ManipulationModes.TranslateX | ManipulationModes.TranslateY | ManipulationModes.Scale;
+        D2dCanvas.ManipulationStarted += D2dCanvas_ManipulationStarted;
+        D2dCanvas.ManipulationDelta += D2dCanvas_ManipulationDelta;
+        D2dCanvas.Tapped += D2dCanvas_Tapped;
 
         D2dCanvasThumbNail.PointerWheelChanged += ThumbNail_PointerWheelChanged;
 
@@ -214,6 +225,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _windFullScreenManager = new WindowFullScreenManager(this);
         _captionButtonFader = new WindowCaptionButtonFader(AppWindow.TitleBar, MainLayout, AppConfig.Settings.AutoHideCaptionButtons, ButtonFullScreenClose);
         _edgeNavArrowFader = new EdgeNavArrowFader(MainLayout, EdgeButtonPrev, EdgeButtonNext, EdgeNavArrowsWanted());
+        _captionScrimFader = new CaptionScrimFader(MainLayout, CaptionScrim, CaptionScrimTop, CaptionScrimBottom,
+            AppWindow, _windAppearanceManager.CaptionButtonForeground);
+        _windAppearanceManager.CaptionButtonForegroundChanged += WindAppearanceManager_CaptionButtonForegroundChanged;
         // Drag-to-move-window is no longer a setting. Enabled stays on the mover so the
         // toggle can come back without touching this class.
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
@@ -360,6 +374,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         D2dCanvas.PointerReleased -= D2dCanvas_PointerReleased;
         D2dCanvas.DoubleTapped -= D2dCanvas_DoubleTapped;
         D2dCanvas.PointerWheelChanged -= D2dCanvas_PointerWheelChanged;
+        D2dCanvas.ManipulationStarted -= D2dCanvas_ManipulationStarted;
+        D2dCanvas.ManipulationDelta -= D2dCanvas_ManipulationDelta;
+        D2dCanvas.Tapped -= D2dCanvas_Tapped;
 
         D2dCanvasThumbNail.PointerWheelChanged -= ThumbNail_PointerWheelChanged;
 
@@ -372,6 +389,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
         _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
         _windFullScreenManager.TransitionCompleted -= OnWindowTransitionCompleted;
+        _windAppearanceManager.CaptionButtonForegroundChanged -= WindAppearanceManager_CaptionButtonForegroundChanged;
+        _captionScrimFader.Dispose();
 
         _canvasController.Dispose();
         _slideshowEngine?.Dispose();
@@ -392,6 +411,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         _windPlacementManager.PauseTracking = isFullScreen;
         _captionButtonFader.IsFullScreen = isFullScreen;
+        _captionScrimFader.IsFullScreen = isFullScreen;
     }
 
     /// <summary>
@@ -414,6 +434,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         D2dCanvas.Opacity = 1;
     }
+    private void WindAppearanceManager_CaptionButtonForegroundChanged(Color glyphColor) =>
+        _captionScrimFader.GlyphColor = glyphColor;
 
     private void ToggleMaximizeRestore()
     {
@@ -659,7 +681,69 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Во всех остальных случаях (оконный режим или максимизированный) — закрываем приложение
         await AnimatePhotoDisplayWindowClose();
     }
+    /// <summary>
+    /// Restores the window with its client area sized around the currently displayed image.
+    /// </summary>
+    /// <returns><see langword="false"/> if the image bounds aren't usable; the caller does a plain restore.</returns>
+    private bool TryRestoreWindowToImage()
+    {
+        // Mid-animation bounds are an in-between frame; sizing to them would freeze the zoom there.
+        if (_canvasController.IsPanZoomAnimating ||
+            !_canvasController.TryGetDisplayedImageBounds(out var imageBounds))
+            return false;
 
+        if (!_windFullScreenManager.TryGetClientScreenRect(out var client))
+            return false;
+
+        var canvasSize = D2dCanvas.GetSize();
+        var nonCanvasWidth = client.Width - (int)Math.Round(canvasSize.Width);
+        var nonCanvasHeight = client.Height - (int)Math.Round(canvasSize.Height);
+
+        // The image's rect on screen (physical pixels) plus the non-canvas part of the client area, cut
+        // to the work area: sides where the image is visible align to its edges, sides where it crosses
+        // a screen edge stop there. Zoom and pan are kept, so the visible part of the image doesn't move.
+        // The canvas's offset inside the client area is the same before and after, so it cancels out.
+        var workArea = _windFullScreenManager.WorkArea;
+        var left = Math.Max(client.X + (int)Math.Floor(imageBounds.Left), workArea.X);
+        var top = Math.Max(client.Y + (int)Math.Floor(imageBounds.Top), workArea.Y);
+        var right = Math.Min(client.X + (int)Math.Ceiling(imageBounds.Right) + nonCanvasWidth,
+            workArea.X + workArea.Width);
+        var bottom = Math.Min(client.Y + (int)Math.Ceiling(imageBounds.Bottom) + nonCanvasHeight,
+            workArea.Y + workArea.Height);
+        if (right - left <= nonCanvasWidth || bottom - top <= nonCanvasHeight)
+            return false;
+
+        var requested = new RectInt32(left, top, right - left, bottom - top);
+        var dpiScale = D2dCanvas.Dpi / 96.0;
+
+        // Windows enforces the minimum window size anyway; grow around the image's centre ourselves so
+        // the image stays centred instead of pinned to the top-left. Scaling by DPI over-sizes slightly
+        // if the minimum is already in physical pixels, which is harmless.
+        var minWidth = (int)Math.Ceiling(MinWindowWidth * dpiScale);
+        var minHeight = (int)Math.Ceiling(MinWindowHeight * dpiScale);
+        if (requested.Width < minWidth)
+        {
+            requested.X -= (minWidth - requested.Width) / 2;
+            requested.Width = minWidth;
+        }
+        if (requested.Height < minHeight)
+        {
+            requested.Y -= (minHeight - requested.Height) / 2;
+            requested.Height = minHeight;
+        }
+
+        // Only needed if the minimum-size growth above pushed the rect off the work area.
+        var target = WindowFullScreenManager.ConstrainToWorkArea(requested, workArea);
+
+        // The canvas origin moves with the client origin; shifting by the final rect keeps the image
+        // at the same place on screen.
+        _canvasController.PrepareForImageSizedWindow(
+            new Point(target.X - client.X, target.Y - client.Y),
+            target.Width - nonCanvasWidth,
+            target.Height - nonCanvasHeight);
+        _windFullScreenManager.RestoreToClientRect(target, ButtonFullScreenClose);
+        return true;
+    }
     private async Task AnimatePhotoDisplayWindowClose()
     {
         if (_isClosing) return; // A second Esc / click-outside during the exit animation.
@@ -947,6 +1031,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void D2dCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        // Touch pans/pinches through the manipulation handlers; the mouse-drag path below would
+        // jitter between contacts because each finger overwrites _lastPoint.
+        if (e.Pointer.PointerDeviceType == PointerDeviceType.Touch) return;
+
         var pointerPoint = e.GetCurrentPoint(D2dCanvas);
         var dpiAdjustedPos = pointerPoint.Position.AdjustForDpi(D2dCanvas);
         var updateKind = pointerPoint.Properties.PointerUpdateKind;
@@ -1020,28 +1108,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 }
                 break;
 
-            case PointerUpdateKind.LeftButtonReleased:
-                if (Environment.TickCount64 - _lastDoubleTappedAt < Win32Methods.GetDoubleClickTime()) break;
-                
-                if (_slideshowEngine is { IsActive: true })
-                {
-                    try { StopSlideshow(); }
-                    catch (Exception ex) { Logger.Error(ex, "StopSlideshow failed from click-outside"); }
-                    break;
-                }
-                
-                // Normal behavior when slideshow is not active
-                if (currentPoint.Position.Y < AppTitlebar.ActualHeight ||
-                    _canvasController.IsPressedOnImage(dpiAdjustedPosition)) break;
-                switch (AppConfig.Settings.ClickOutsideBehavior)
-                {
-                    case ClickOutsideBehavior.RestoreWindow when _windFullScreenManager.IsMaximizedOrFullScreen:
-                        _windFullScreenManager.Restore(ButtonFullScreenClose);
-                        break;
-                    case ClickOutsideBehavior.CloseApp:
-                        _ = AnimatePhotoDisplayWindowClose();
-                        break;
-                }
+            case PointerUpdateKind.LeftButtonReleased when _isDragging:
+                D2dCanvas.ReleasePointerCapture(e.Pointer);
+                _isDragging = false;
+                break;
+
+            // Touch goes through Tapped instead, which WinUI doesn't raise after a pan/pinch.
+            case PointerUpdateKind.LeftButtonReleased when e.Pointer.PointerDeviceType != PointerDeviceType.Touch:
+                HandleClickOutside(currentPoint.Position);
                 break;
 
             case PointerUpdateKind.MiddleButtonReleased:
@@ -1103,10 +1177,72 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 break;
         }
     }
+    private void HandleClickOutside(Point rawPosition)
+    {
+        if (Environment.TickCount64 - _lastDoubleTappedAt < Win32Methods.GetDoubleClickTime()) return;
+
+        // A running slideshow is stopped by any outside click, regardless of
+        // ClickOutsideBehavior. This took priority over the CloseApp/RestoreWindow
+        // branches in the pre-merge code; keep it in the extracted helper so both
+        // mouse and touch taps behave identically.
+        if (_slideshowEngine is { IsActive: true })
+        {
+            try { StopSlideshow(); }
+            catch (Exception ex) { Logger.Error(ex, "StopSlideshow failed from click-outside"); }
+            return;
+        }
+
+        if (rawPosition.Y < AppTitlebar.ActualHeight ||
+            _canvasController.IsPressedOnImage(rawPosition.AdjustForDpi(D2dCanvas))) return;
+
+        switch (AppConfig.Settings.ClickOutsideBehavior)
+        {
+            case ClickOutsideBehavior.RestoreWindow when _windFullScreenManager.IsMaximizedOrFullScreen:
+                if (!AppConfig.Settings.SizeWindowToImageOnRestore || !TryRestoreWindowToImage())
+                    _windFullScreenManager.Restore(ButtonFullScreenClose);
+                break;
+            case ClickOutsideBehavior.CloseApp:
+                _ = AnimatePhotoDisplayWindowClose();
+                break;
+        }
+    }
+    private void D2dCanvas_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (e.PointerDeviceType == PointerDeviceType.Touch)
+            HandleClickOutside(e.GetPosition(D2dCanvas));
+    }
+
+    // Mouse/pen manipulations are completed at once, so ManipulationDelta only ever sees touch.
+    // Like a mouse drag, a touch gesture must start on the image; on the background it's left to
+    // CtrlDragWindowMover (window move when restored, nothing when maximized).
+    // Start position is the contacts' centroid just past the drag threshold, not the exact press point.
+    private void D2dCanvas_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
+    {
+        if (e.PointerDeviceType != PointerDeviceType.Touch ||
+            !_canvasController.IsPressedOnImage(e.Position.AdjustForDpi(D2dCanvas)))
+        {
+            e.Complete();
+            return;
+        }
+        // A pinch whose first finger landed on the background started a window move; the image wins.
+        _ctrlDragWindowMover.CancelDrag();
+    }
+
+    private void D2dCanvas_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
+    {
+        var delta = e.Delta;
+        // Pan(0,0) isn't a no-op (it clears the fitted state), so skip pure-scale events.
+        if (delta.Translation.X != 0 || delta.Translation.Y != 0)
+            _canvasController.Pan(delta.Translation.X.AdjustForDpi(D2dCanvas), delta.Translation.Y.AdjustForDpi(D2dCanvas));
+        // Pan first, then scale about the contacts' current centroid so the pinch point stays under the fingers.
+        _canvasController.ZoomAtPointByFactor(delta.Scale, e.Position.AdjustForDpi(D2dCanvas));
+    }
 
     private void D2dCanvas_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (_lastPointerDownKind is PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed) return;
+        // Touch presses don't update _lastPointerDownKind, so the X-button check only applies to mouse.
+        if (e.PointerDeviceType != PointerDeviceType.Touch &&
+            _lastPointerDownKind is PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed) return;
         var rawPosition = e.GetPosition(D2dCanvas);
         var point = rawPosition.AdjustForDpi(D2dCanvas);
 
