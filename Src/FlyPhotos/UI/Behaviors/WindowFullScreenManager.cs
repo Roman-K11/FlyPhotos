@@ -192,7 +192,6 @@ internal sealed class WindowFullScreenManager
             {
                 exitFullScreenButton?.Visibility = Visibility.Collapsed;
                 AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-                _wasMaximizedBeforeFullScreen = false;
                 FullScreenToggled?.Invoke(false);
             }
 

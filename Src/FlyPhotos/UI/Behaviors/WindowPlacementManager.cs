@@ -247,7 +247,7 @@ public sealed partial class WindowPlacementManager : IDisposable
         {
             // Check if window was minimized and is now restored
             if (!Win32Methods.GetWindowPlacement(_hwnd, out var wp)) return;
-            if (wp.showCmd != SW_SHOWMINIMIZED && wp.showCmd != Win32Methods.SW_SHOWMAXIMIZED)
+            if (wp.showCmd != Win32Methods.SW_SHOWMINIMIZED && wp.showCmd != Win32Methods.SW_SHOWMAXIMIZED)
             {
                 // Window is in normal/restored state after being minimized
                 _fullScreenManager?.HandleRestoreFromMinimize();
