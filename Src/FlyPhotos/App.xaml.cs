@@ -151,7 +151,22 @@ public partial class App
         }
 
         if (args.Data is ILaunchActivatedEventArgs launchArgs)
-            return ParseCommandLineArgs(launchArgs.Arguments);
+        {
+            var parsed = ParseCommandLineArgs(launchArgs.Arguments);
+
+            // WinUI 3 unpackaged frequently includes the executable path in
+            // ILaunchActivatedEventArgs.Arguments (in addition to the file path).
+            // Without filtering, the exe is passed to the photo loader, which fails
+            // to decode it and shows the "invalid file" placeholder. Drop anything
+            // that is not an existing file, plus the current executable by identity.
+            var exePath = Environment.ProcessPath;
+            return parsed
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Where(p => exePath == null ||
+                            !string.Equals(p, exePath, StringComparison.OrdinalIgnoreCase))
+                .Where(p => File.Exists(p))
+                .ToList();
+        }
 
         return Array.Empty<string>();
     }
