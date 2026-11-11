@@ -24,6 +24,7 @@ namespace FlyPhotos;
 public partial class App
 {
     private const string PrimaryInstanceKey = "FlyPhotosMain";
+    private static Microsoft.UI.Dispatching.DispatcherQueue? _uiDispatcherQueue;
     private IReadOnlyList<string> _selectedFilePaths;
     private static Mutex _mutex;
     private PhotoDisplayWindow _photoDisplayWindow;
@@ -80,6 +81,9 @@ public partial class App
         //
         // AllowMultiInstance = true keeps the previous multi-instance behaviour: every
         // launch spawns its own process; no redirect.
+        
+        _uiDispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        
         if (!AppConfig.Settings.AllowMultiInstance)
         {
             var primary = AppInstance.FindOrRegisterForKey(PrimaryInstanceKey);
@@ -134,7 +138,7 @@ public partial class App
         AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
 
         var app = (App)Current;
-        app.DispatcherQueue.TryEnqueue(() => _ = app.LoadIntoExistingWindowAsync(paths));
+        _uiDispatcherQueue?.TryEnqueue(() => _ = app.LoadIntoExistingWindowAsync(paths));
     }
 
     private static IReadOnlyList<string> ExtractPathsFromAppArgs(AppActivationArguments args)
