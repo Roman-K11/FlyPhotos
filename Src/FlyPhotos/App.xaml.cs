@@ -23,6 +23,8 @@ namespace FlyPhotos;
 /// </summary>
 public partial class App
 {
+    private const string PrimaryInstanceKey = "FlyPhotosMain";
+    private static Microsoft.UI.Dispatching.DispatcherQueue? _uiDispatcherQueue;
     private IReadOnlyList<string> _selectedFilePaths;
     private static Mutex _mutex;
     private PhotoDisplayWindow _photoDisplayWindow;
@@ -70,10 +72,36 @@ public partial class App
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        // Switch logic to reading the path list
-        _selectedFilePaths = PathResolver.IsPackagedApp ? 
-            GetFilePathsFromArgsPackaged(AppInstance.GetCurrent().GetActivatedEventArgs().Data as IFileActivatedEventArgs) : 
-            GetFilePathsFromCommandLine();
+        // Single-instance path (AllowMultiInstance = false, the default): if another
+        // FlyPhotos process is already running, hand the activation off to it and exit.
+        // The primary instance receives it via AppInstance.Activated and replaces the
+        // photo in the existing window (LoadFilesIntoExistingWindowAsync). This preserves
+        // window mode, position, fullscreen, and slideshow — a kill-and-restart approach
+        // would lose all of these.
+        //
+        // AllowMultiInstance = true keeps the previous multi-instance behaviour: every
+        // launch spawns its own process; no redirect.
+        
+        _uiDispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        
+        if (!AppConfig.Settings.AllowMultiInstance)
+        {
+            var primary = AppInstance.FindOrRegisterForKey(PrimaryInstanceKey);
+
+            if (!primary.IsCurrent)
+            {
+                var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+                primary.RedirectActivationToAsync(activationArgs).AsTask().GetAwaiter().GetResult();
+                Environment.Exit(0);
+                return;
+            }
+
+            primary.Activated += OnInstanceActivated;
+        }
+
+        _selectedFilePaths = PathResolver.IsPackagedApp 
+            ? GetFilePathsFromArgsPackaged(AppInstance.GetCurrent().GetActivatedEventArgs().Data as IFileActivatedEventArgs) 
+            : GetFilePathsFromCommandLine();
 
         if (_selectedFilePaths.Count == 0) // Check for an empty list
         {
@@ -97,6 +125,82 @@ public partial class App
     {
         _photoDisplayWindow = new PhotoDisplayWindow(selectedFilePaths, extLaunch);
         _photoDisplayWindow.ActivateForStartup();
+    }
+
+    private static void OnInstanceActivated(object? sender, AppActivationArguments activationArgs)
+    {
+        var paths = ExtractPathsFromAppArgs(activationArgs);
+        if (paths.Count == 0) return;
+
+        // Capture the foreground window now — Explorer is still foreground because the
+        // user just double-clicked. File discovery uses it to preserve Explorer sort order
+        // (same pattern MainLayout_DragEnter uses for drag&drop).
+        AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
+
+        var app = (App)Current;
+        _uiDispatcherQueue?.TryEnqueue(() => _ = app.LoadIntoExistingWindowAsync(paths));
+    }
+
+    private static IReadOnlyList<string> ExtractPathsFromAppArgs(AppActivationArguments args)
+    {
+        if (PathResolver.IsPackagedApp)
+        {
+            if (args.Data is IFileActivatedEventArgs fileArgs && fileArgs.Files.Count > 0)
+                return fileArgs.Files.Select(f => f.Path).ToList();
+            return Array.Empty<string>();
+        }
+
+        if (args.Data is ILaunchActivatedEventArgs launchArgs)
+        {
+            var parsed = ParseCommandLineArgs(launchArgs.Arguments);
+
+            // WinUI 3 unpackaged frequently includes the executable path in
+            // ILaunchActivatedEventArgs.Arguments (in addition to the file path).
+            // Without filtering, the exe is passed to the photo loader, which fails
+            // to decode it and shows the "invalid file" placeholder. Drop anything
+            // that is not an existing file, plus the current executable by identity.
+            var exePath = Environment.ProcessPath;
+            return parsed
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Where(p => exePath == null ||
+                            !string.Equals(p, exePath, StringComparison.OrdinalIgnoreCase))
+                .Where(p => File.Exists(p))
+                .ToList();
+        }
+
+        return Array.Empty<string>();
+    }
+
+    private static IReadOnlyList<string> ParseCommandLineArgs(string? args)
+    {
+        if (string.IsNullOrWhiteSpace(args)) return Array.Empty<string>();
+
+        var result = new List<string>();
+        var current = new System.Text.StringBuilder();
+        bool inQuotes = false;
+        foreach (var c in args)
+        {
+            if (c == '"') { inQuotes = !inQuotes; continue; }
+            if (!inQuotes && char.IsWhiteSpace(c))
+            {
+                if (current.Length > 0) { result.Add(current.ToString()); current.Clear(); }
+                continue;
+            }
+            current.Append(c);
+        }
+        if (current.Length > 0) result.Add(current.ToString());
+        return result;
+    }
+
+    private async Task LoadIntoExistingWindowAsync(IReadOnlyList<string> filePaths)
+    {
+        if (_photoDisplayWindow is null)
+        {
+            // Window was closed between activations — create a new one normally.
+            LaunchPhotoDisplayWindow(filePaths, extLaunch: true);
+            return;
+        }
+        await _photoDisplayWindow.LoadFilesIntoExistingWindowAsync(filePaths);
     }
 
     /// <summary>

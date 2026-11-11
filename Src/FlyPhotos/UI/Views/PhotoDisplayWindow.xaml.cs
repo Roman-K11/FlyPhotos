@@ -714,6 +714,45 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         }
     }
 
+    /// <summary>
+    /// Replaces the current photo (or playlist) without recreating the window.
+    /// Uses the same code paths as drag&amp;drop: a single file goes through
+    /// <see cref="PhotoDisplayController.LoadPhotoFromNewFolderAsync"/> (preserves
+    /// Explorer sort order via the captured foreground HWND); multiple files go
+    /// through <see cref="PhotoDisplayController.LoadExplicitPhotoListAsync"/>.
+    ///
+    /// Window mode, position, and fullscreen state are left untouched:
+    /// ActivateForStartup is intentionally NOT called — it would re-apply
+    /// WindowLaunchMode and break the user's current viewing state.
+    /// Slideshow is stopped first: the timer ticks against _photoList, which is
+    /// about to be replaced, so continuing would advance through the new list
+    /// without the user's intent. StopSlideshow restores the window state that
+    /// existed before the slideshow started (windowed stays windowed, fullscreen
+    /// stays fullscreen).
+    /// </summary>
+    internal async Task LoadFilesIntoExistingWindowAsync(IReadOnlyList<string> filePaths)
+    {
+        if (filePaths.Count == 0) return;
+
+        if (_slideshowEngine is { IsActive: true })
+            StopSlideshow();
+
+        if (filePaths.Count == 1)
+        {
+            await _photoController.LoadPhotoFromNewFolderAsync(
+                filePaths[0], AppConfig.Volatile.LaunchForegroundWindow);
+        }
+        else
+        {
+            await _photoController.LoadExplicitPhotoListAsync(filePaths);
+        }
+
+        // Raise the window without touching its mode. Plain Activate() maps to
+        // SetForegroundWindow; it does not maximize, restore, or re-apply
+        // WindowLaunchMode.
+        Activate();
+    }
+
     #endregion
 
     #region Keyboard Input
