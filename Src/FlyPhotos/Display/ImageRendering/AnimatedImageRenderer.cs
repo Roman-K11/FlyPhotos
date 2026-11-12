@@ -74,9 +74,9 @@ internal partial class AnimatedImageRenderer : IRenderer
         if (_isDisposed) return;
         _paused = true;
         _hasStarted = false;
-        _stopwatch.Restart();
-        _stopwatch.Stop();
-        _ = _animator.UpdateAsync(TimeSpan.Zero);
+        _stopwatch.Reset();
+        // Do not call UpdateAsync here. The next OnUpdate will decode frame 0 safely.
+        _requestInvalidate();
     }
 
     public AnimatedImageRenderer(CanvasAnimatedControl canvas, IAnimator animator, bool supportsTransparency,

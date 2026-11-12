@@ -519,39 +519,28 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_slideshowEngine == null) return;
         
-        // Enable slideshow rendering: black background, no checkered pattern.
         _canvasController.SetSlideshowMode(true);
-        
-        // Force the current photo (and every subsequent slide) to contain view immediately,
-        // so the first slide is already correct — no need to navigate away and back.
         _canvasController.SetSlideshowView(true, resetView: true);
-        _canvasController.ResetAnimationOnCurrentRenderer(); 
-        _canvasController.ResumeAnimations();
 
-        // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
+        // Hide canvas for a split second to hide the old frame while the pump applies the reset.
+        D2dCanvas.Opacity = 0;
+        _canvasController.ResetAnimationOnCurrentRenderer();
+        _canvasController.ResumeAnimations();
+        DispatcherQueue.TryEnqueue(() => D2dCanvas.Opacity = 1);
+
         BorderButtonPanel.Visibility = Visibility.Collapsed;
         SlideshowToolbar.Visibility = Visibility.Visible;
 
-        // Force auto-hide for the bottom panels during slideshow, regardless of the
-        // user's AutoFade setting. Subscribing PointerMoved is required because
-        // AutoFade = false leaves Enabled = false.
         _opacityFader.ForceAutoHide = true;
         _opacityFader.Enabled = true;
         _opacityFader.ForceHide();
-        
-        // Hide the zoom-percentage badge; the slideshow is distraction-free.
-        // InactivityFader will take over again once the slideshow ends and
-        // the next zoom change is reported.
+
         BorderTxtZoom.Visibility = Visibility.Collapsed;
-        
-        // Update the button icon to indicate active slideshow.
-        ButtonSlideshow.Content = "\uE769"; // Pause icon while active
+
+        ButtonSlideshow.Content = "\uE769";
         ButtonSlideshow.IsChecked = true;
-        
-        // Hide the pause indicator (it's only shown when paused).
         BorderPauseIndicator.Visibility = Visibility.Collapsed;
-        
-        // Start the engine (creates ExecutionStateBlock, starts the timer).
+
         _slideshowEngine.Start();
     }
 

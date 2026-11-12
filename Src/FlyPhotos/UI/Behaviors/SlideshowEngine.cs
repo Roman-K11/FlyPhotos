@@ -88,14 +88,8 @@ internal sealed class SlideshowEngine : IDisposable
 
         if (AppConfig.Settings.WaitForAnimationEnd)
         {
-            // Set the default interval first so the timer starts immediately.
-            _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
-            _tickStartUtc = DateTime.UtcNow;
-            _slideTimer.Interval = _currentInterval;
-            _slideTimer.Start();
+            // Do NOT start the timer yet. Wait for the interval calculation.
             SetState(SlideshowState.Playing);
-
-            // Then recompute the interval asynchronously based on the current animation.
             _ = RecomputeStartIntervalAsync();
             return;
         }
@@ -360,7 +354,8 @@ internal sealed class SlideshowEngine : IDisposable
         long extraCycles = remainTicks >= thresholdTicks ? baseCycles + 1 : baseCycles;
 
         var tActual = untilNextCycleEnd + TimeSpan.FromTicks(extraCycles * durationTicks);
-        return includeCrossfade
+        
+        return includeCrossfade && AppConfig.Settings.EnableCrossfadeTransitions
             ? tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs)
             : tActual;
     }
