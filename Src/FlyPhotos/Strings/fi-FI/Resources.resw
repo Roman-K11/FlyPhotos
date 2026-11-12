@@ -306,6 +306,9 @@ Asetukset &gt; Sovellukset &gt; Oletussovellukset.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Kopioi leikepöydälle</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Näytä lisää</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Näytä kaikki</value>
   </data>
@@ -454,7 +457,7 @@ Asetukset &gt; Sovellukset &gt; Oletussovellukset.</value>
     <value>Tue FlyPhotosia</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Valitse ulkoisia sovelluksia lisättäväksi pikakuvakkeiksi.</value>
+    <value>Valitse ulkoisia sovelluksia lisättäväksi pikakuvakkeiksi. Poista pikakuvake painamalla sitä pitkään.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Valitse ulkoiset sovellukset</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Aina lähennä tai loitonna</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Vaihto + hiiren rulla</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Aina lähennä tai loitonna pienin askelin</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Tarkan zoomauksen askel</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Määrittää tarkan zoomauksen askeleen prosentteina nykyisestä zoomaustasosta. Esimerkiksi 5 %:n askel muuttaa 50 %:n zoomauksen 52,5 %:iin.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + hiiren rulla</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Keskeytä diaesitys tai jatka sitä</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Muodosta kuvaluettelo lähteestä</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Näyttää täsmälleen saman kuin Windowsin Resurssienhallinta. Nykyiset hakutulokset, aktiiviset suodattimet ja Windowsin lajittelujärjestys säilyvät.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Lataa kaikki kansion kuvat alla olevien asetusten ”Lajitteluperuste” ja ”Järjestys” mukaisesti.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Resurssienhallinnan ikkuna</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Kansio</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Lajitteluperuste</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Nimi</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Muokkauspäivä</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Luontipäivä</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Koko</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Järjestys</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Nouseva</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Laskeva</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Seuraava kansio</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Edellinen kansio</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Vain kansiotilassa: avaa yläkansion seuraavan kansion</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Vain kansiotilassa: avaa yläkansion edellisen kansion</value>
   </data>
 </root>

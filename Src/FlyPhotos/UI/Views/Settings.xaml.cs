@@ -55,6 +55,11 @@ internal sealed partial class Settings : Window
     private Visual? _heartVisual;
     private SizeChangedEventHandler? _heartSizeChangedHandler;
 
+    private readonly DispatcherTimer _longPressTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private Button? _longPressButton;
+    // Set when a long press revealed the clear X, so the Click raised on release doesn't open the picker.
+    private bool _suppressShortcutClick;
+
     internal Settings()
     {
         InitializeComponent();
@@ -73,6 +78,16 @@ internal sealed partial class Settings : Window
         Util.SetWindowIcon(this);
 
         MainLayout.Loaded += Settings_Loaded;
+
+        // Long press on an assigned external-app slot reveals its red clear X. Button marks
+        // pointer events handled internally, so subscribe with handledEventsToo.
+        foreach (var btn in new[] { BtnShortcut1, BtnShortcut2, BtnShortcut3, BtnShortcut4 })
+        {
+            btn.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShortcutButton_PointerPressed), true);
+            btn.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
+            btn.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
+        }
+        _longPressTimer.Tick += LongPressTimer_Tick;
 
         DispatcherQueue.EnsureSystemDispatcherQueue();
 
@@ -99,6 +114,7 @@ internal sealed partial class Settings : Window
         ButtonShowCheckeredBackground.IsOn = AppConfig.Settings.CheckeredBackground;
         SliderImageFitPercentage.Value = AppConfig.Settings.ImageFitPercentage;
         ButtonStretchSmallImages.IsOn = AppConfig.Settings.StretchSmallImages;
+        SliderFineZoomStep.Value = AppConfig.Settings.FineZoomStepPercent;
         // Items are in enum order.
         ComboMouseFwdBack.SelectedIndex = (int)AppConfig.Settings.MouseFwdBackBehavior;
         ComboClickOutside.SelectedIndex = (int)AppConfig.Settings.ClickOutsideBehavior;
@@ -123,6 +139,11 @@ internal sealed partial class Settings : Window
         ComboSlideshowDelay.SelectedIndex = GetIndexForSlideshowDelay(AppConfig.Settings.SlideshowDelaySeconds);
         ButtonEnableCrossfadeTransitions.IsOn = AppConfig.Settings.EnableCrossfadeTransitions;
         ButtonWaitForAnimationEnd.IsOn = AppConfig.Settings.WaitForAnimationEnd;
+        // Items are in enum order.
+        ComboListSource.SelectedIndex = (int)AppConfig.Settings.ListSource;
+        ComboFolderSortBy.SelectedIndex = (int)AppConfig.Settings.FolderSortBy;
+        ComboFolderSortOrder.SelectedIndex = AppConfig.Settings.FolderSortDescending ? 1 : 0;
+        UpdateFolderSortVisibility();
 
         MainLayout.KeyDown += MainLayout_OnKeyDown;
         SliderHighResCacheSize.ValueChanged += SliderHighResCacheSize_OnValueChanged;
@@ -141,6 +162,7 @@ internal sealed partial class Settings : Window
         ButtonShowCheckeredBackground.Toggled += ButtonShowCheckeredBackground_OnToggled;
         SliderImageFitPercentage.ValueChanged += SliderImageFitPercentage_ValueChanged;
         ButtonStretchSmallImages.Toggled += ButtonStretchSmallImages_OnToggled;
+        SliderFineZoomStep.ValueChanged += SliderFineZoomStep_ValueChanged;
         ComboMouseFwdBack.SelectionChanged += ComboMouseFwdBack_OnSelectionChanged;
         ComboClickOutside.SelectionChanged += ComboClickOutside_OnSelectionChanged;
         ButtonSwapMouseFwdBack.Toggled += ButtonSwapMouseFwdBack_OnToggled;
@@ -161,6 +183,9 @@ internal sealed partial class Settings : Window
         ComboSlideshowDelay.SelectionChanged += ComboSlideshowDelay_OnSelectionChanged;
         ButtonEnableCrossfadeTransitions.Toggled += ButtonEnableCrossfadeTransitions_OnToggled;
         ButtonWaitForAnimationEnd.Toggled += ButtonWaitForAnimationEnd_OnToggled;
+        ComboListSource.SelectionChanged += ComboListSource_OnSelectionChanged;
+        ComboFolderSortBy.SelectionChanged += ComboFolderSortBy_OnSelectionChanged;
+        ComboFolderSortOrder.SelectionChanged += ComboFolderSortOrder_OnSelectionChanged;
         AppConfig.Settings.RawDecoderPriority.CollectionChanged += RawDecoderPriority_CollectionChanged;
 
         // Initialize codec list view
@@ -281,6 +306,33 @@ internal sealed partial class Settings : Window
         await AppConfig.SaveAsync();
     }
     
+    // The photo list is built when a photo is opened, so these apply from the next opened photo on.
+    private async void ComboListSource_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        AppConfig.Settings.ListSource = (ListSource)ComboListSource.SelectedIndex;
+        UpdateFolderSortVisibility();
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ComboFolderSortBy_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        AppConfig.Settings.FolderSortBy = (FolderSortBy)ComboFolderSortBy.SelectedIndex;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ComboFolderSortOrder_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        AppConfig.Settings.FolderSortDescending = ComboFolderSortOrder.SelectedIndex == 1;
+        await AppConfig.SaveAsync();
+    }
+
+    private void UpdateFolderSortVisibility()
+    {
+        var visibility = AppConfig.Settings.ListSource == ListSource.Folder ? Visibility.Visible : Visibility.Collapsed;
+        SettingsCardFolderSortBy.Visibility = visibility;
+        SettingsCardFolderSortOrder.Visibility = visibility;
+    }
+
     private async void ButtonShowCacheStatusExpander_OnToggled(object s, RoutedEventArgs e)
     {
         AppConfig.Settings.ShowCacheStatus = ButtonShowCacheStatusExpander.IsOn;
@@ -338,6 +390,12 @@ internal sealed partial class Settings : Window
     private async void SliderImageFitPercentage_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         AppConfig.Settings.ImageFitPercentage = (int)SliderImageFitPercentage.Value;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void SliderFineZoomStep_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        AppConfig.Settings.FineZoomStepPercent = (int)SliderFineZoomStep.Value;
         await AppConfig.SaveAsync();
     }
 
@@ -550,6 +608,10 @@ internal sealed partial class Settings : Window
     // Show the "Previous state" explanation only for the LastWindowState option (index 2).
     private string LaunchModeDescription(int index) => index == 2 ? L.Get("SettingsCardWindowLaunchMode/Description") : string.Empty;
 
+    // Items are in ListSource enum order: 0 = Explorer window, 1 = Folder.
+    private string ListSourceDescription(int index) =>
+        L.Get(index == (int)ListSource.Folder ? "ListSourceDescription_Folder" : "ListSourceDescription_Explorer");
+
     // Mapping helpers to use index-based combo box handling while keeping AppSettings stored as enum names
     private static int GetIndexForTheme(ElementTheme theme)
     {
@@ -687,8 +749,45 @@ internal sealed partial class Settings : Window
         FlyoutBase.ShowAttachedFlyout(ButtonSetWindowBackgroundColor);
     }
 
+    private void ShortcutButton_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        // Only the last long-pressed slot can be showing its X.
+        if (_longPressButton != null) ClearButtonFor(_longPressButton).Visibility = Visibility.Collapsed;
+        _suppressShortcutClick = false;
+        _longPressButton = (Button)sender;
+        _longPressTimer.Start();
+    }
+
+    private void ShortcutButton_PointerUp(object sender, PointerRoutedEventArgs e) => _longPressTimer.Stop();
+
+    private void LongPressTimer_Tick(object? sender, object e)
+    {
+        _longPressTimer.Stop();
+        if (_longPressButton == null || string.IsNullOrEmpty(GetShortCutSettingForButton(_longPressButton))) return;
+        _suppressShortcutClick = true;
+        ClearButtonFor(_longPressButton).Visibility = Visibility.Visible;
+    }
+
+    private static Button ClearButtonFor(Button slotButton) => (Button)((Grid)slotButton.Parent).Children[1];
+
+    private async void OnClearShortcutClick(object sender, RoutedEventArgs e)
+    {
+        var clearBtn = (Button)sender;
+        clearBtn.Visibility = Visibility.Collapsed;
+        var slotButton = (Button)((Grid)clearBtn.Parent).Children[0];
+        SetShortCutSettingForButton(slotButton, string.Empty);
+        await AppConfig.SaveAsync();
+        slotButton.Content = new FontIcon { Glyph = "", FontFamily = App.FluentIconFont };
+    }
+
     private async void OnShortcutButtonClick(object sender, RoutedEventArgs e)
     {
+        if (_suppressShortcutClick)
+        {
+            _suppressShortcutClick = false;
+            return;
+        }
+
         var dialog = new AppSelectionDialog(this)
         {
             XamlRoot = Content.XamlRoot,
@@ -709,6 +808,15 @@ internal sealed partial class Settings : Window
             ? new Image { Source = bmp, Width = 32, Height = 32 }
             : new FontIcon { Glyph = "\uED35", FontSize = 32, FontFamily = App.FluentIconFont };
     }
+
+    private static string GetShortCutSettingForButton(Button button) => button.Name switch
+    {
+        "BtnShortcut1" => AppConfig.Settings.ExternalApp1,
+        "BtnShortcut2" => AppConfig.Settings.ExternalApp2,
+        "BtnShortcut3" => AppConfig.Settings.ExternalApp3,
+        "BtnShortcut4" => AppConfig.Settings.ExternalApp4,
+        _ => string.Empty
+    };
 
     private static void SetShortCutSettingForButton(Button button, string shortCut)
     {
@@ -750,6 +858,7 @@ internal sealed partial class Settings : Window
         // No field for these: nothing outside the binding reads them, and ItemsSource keeps the
         // rows alive. The exception is the double-click-outside row, which the hand-written
         // click-outside picker retargets.
+        MouseRowsListTop.ItemsSource = MouseCatalog.BuildTop();
         MouseRowsListUpper.ItemsSource = MouseCatalog.BuildUpper();
         MouseRowsListLower.ItemsSource = MouseCatalog.BuildLower(_doubleClickOutsideRow);
 

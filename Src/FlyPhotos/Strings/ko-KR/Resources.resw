@@ -305,6 +305,9 @@ FlyPhotos를 선택한 다음 항상을 선택합니다.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>클립보드에 복사</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>더 보기</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>모두 표시</value>
   </data>
@@ -453,7 +456,7 @@ FlyPhotos를 선택한 다음 항상을 선택합니다.</value>
     <value>FlyPhotos 지원</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>바로 가기로 추가할 외부 앱 선택</value>
+    <value>바로 가기로 추가할 외부 앱 선택. 바로 가기를 길게 눌러 제거합니다.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>외부 앱 선택</value>
@@ -836,6 +839,18 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>항상 확대 또는 축소</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + 마우스 휠</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>항상 세밀하게 확대 또는 축소</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>세밀한 확대/축소 간격</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>세밀한 확대/축소 간격을 현재 배율에 대한 %로 설정합니다. 예를 들어 5% 간격이면 50% 배율이 52.5%로 바뀝니다.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + 마우스 휠</value>
@@ -1298,5 +1313,56 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>슬라이드 쇼 일시 중지 또는 재개</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>사진 목록 생성 기준</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Windows 파일 탐색기에 보이는 그대로 표시합니다. 현재 검색 결과, 적용된 필터, Windows 정렬 순서가 그대로 유지됩니다.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>폴더의 모든 이미지를 아래의 &apos;정렬 기준&apos; 및 &apos;순서&apos; 설정에 따라 불러옵니다.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>파일 탐색기 창</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>폴더</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>정렬 기준</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>이름</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>수정한 날짜</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>만든 날짜</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>크기</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>순서</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>오름차순</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>내림차순</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>다음 폴더</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>이전 폴더</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>폴더 모드 전용: 상위 폴더의 다음 폴더를 엽니다</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>폴더 모드 전용: 상위 폴더의 이전 폴더를 엽니다</value>
   </data>
 </root>

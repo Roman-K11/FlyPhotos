@@ -6,7 +6,6 @@ using FlyPhotos.Core.Model;
 using Microsoft.Graphics.Canvas;
 using NLog;
 using FlyPhotos.Services;
-using Windows.Graphics.DirectX;
 
 namespace FlyPhotos.Display.ImageReading;
 
@@ -35,38 +34,30 @@ internal static class TiffReader
         }
     }
 
-    public static async Task<(bool, HqDisplayItem)> GetHq(ICanvasResourceCreatorWithDpi ctrl, string inputPath)
+    public static async Task<(bool, HqDisplayItem)> GetHq(ICanvasResourceCreatorWithDpi ctrl, ImageFile file)
     {
         try
         {
-            using var stream = await StorageOps.GetWin2DPerformantStream(inputPath);
+            var stream = await file.GetStreamAsync();
 
             // One decoder, one stream read.
-            // GetPixelDataAsync extracts frame 0 pixels directly from the decoder we already
-            // have — no second BitmapDecoder or second CanvasBitmap.LoadAsync needed.
+            // Frame 0 is decoded from the decoder we already have, into a SoftwareBitmap that Win2D
+            // uploads directly, with no managed copy of the pixels.
             var decoder = await BitmapDecoder.CreateAsync(BitmapDecoder.TiffDecoderId, stream);
             var frame0 = await decoder.GetFrameAsync(0);
-            var pixelProvider = await frame0.GetPixelDataAsync(
+            using var softwareBitmap = await frame0.GetSoftwareBitmapAsync(
                 BitmapPixelFormat.Bgra8,
                 BitmapAlphaMode.Premultiplied,
                 new BitmapTransform(),
                 ExifOrientationMode.RespectExifOrientation,
                 ColorManagementMode.ColorManageToSRgb);
-            var pixels = pixelProvider.DetachPixelData();
-
-            // OrientedPixelWidth/Height account for any EXIF rotation applied above.
-            var firstFrame = CanvasBitmap.CreateFromBytes(
-                ctrl, pixels,
-                (int)decoder.OrientedPixelWidth,
-                (int)decoder.OrientedPixelHeight,
-                DirectXPixelFormat.B8G8R8A8UIntNormalized);
+            var firstFrame = softwareBitmap.ToCanvasBitmap(ctrl);
 
             if (decoder.FrameCount > 1) // Multi-page TIFF
             {
-                // Seeking back to read the raw bytes is a simple memcpy — far cheaper
+                // Reading the raw bytes is a simple memcpy of the file, far cheaper
                 // than a second pixel decode pass.
-                stream.Seek(0);
-                var bytes = await StorageOps.GetInMemByteArray(stream);
+                var bytes = await file.GetBytesAsync();
                 // Pages are the frames, in file order.
                 var pageOrder = Enumerable.Range(0, (int)decoder.FrameCount).ToArray();
                 return (true, new MultiPageHqDisplayItem(firstFrame, Origin.Disk, bytes, pageOrder));
@@ -76,7 +67,7 @@ internal static class TiffReader
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "TiffReader - GetHq failed for {0}", inputPath);
+            Logger.Error(ex, "TiffReader - GetHq failed for {0}", file.Path);
             return (false, HqDisplayItem.Empty());
         }
     }

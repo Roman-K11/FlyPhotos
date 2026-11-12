@@ -305,6 +305,9 @@ FlyPhotosを選択し、「常に」をクリックします。</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>クリップボードにコピー</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>さらに表示</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>すべて表示</value>
   </data>
@@ -453,7 +456,7 @@ FlyPhotosを選択し、「常に」をクリックします。</value>
     <value>FlyPhotosをサポート</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>ショートカットとして追加する外部アプリを選択します。</value>
+    <value>ショートカットとして追加する外部アプリを選択します。ショートカットを長押しすると削除できます。</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>外部アプリを選択</value>
@@ -836,6 +839,18 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>常にズームインまたはズームアウト</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + マウスホイール</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>常に細かくズームインまたはズームアウト</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>細かいズームの刻み幅</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>細かいズームの刻み幅を現在の倍率に対する % で設定します。たとえば 5% の場合、50% のズームは 52.5% になります。</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + マウスホイール</value>
@@ -1298,5 +1313,56 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>スライドショーの一時停止または再開</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>写真リストの作成元</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Windowsエクスプローラーでの表示をそのまま再現します。現在の検索結果、適用中のフィルター、Windows の並べ替え順序が保持されます。</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>フォルダー内のすべての画像を、下の「並べ替え」と「順序」の設定に従って読み込みます。</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>エクスプローラー ウィンドウ</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>フォルダー</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>並べ替え</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>更新日時</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>作成日時</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>サイズ</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>順序</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>昇順</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>降順</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>次のフォルダー</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>前のフォルダー</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>フォルダー モードのみ: 親フォルダー内の次のフォルダーを開きます</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>フォルダー モードのみ: 親フォルダー内の前のフォルダーを開きます</value>
   </data>
 </root>

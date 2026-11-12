@@ -42,6 +42,27 @@
                 <Setter Property="HorizontalContentAlignment" Value="Center" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
+            <!--  Red X shown on an assigned external-app slot after a long press; clears the slot.  -->
+            <Style x:Key="ShortcutClearButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="18" />
+                <Setter Property="Height" Value="18" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="#E81123" CornerRadius="9">
+                                <FontIcon
+                                    FontFamily="{StaticResource FluentIcons}"
+                                    FontSize="8"
+                                    Foreground="White"
+                                    Glyph="&#xE711;" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style x:Key="FixedMouseActionTextStyle" TargetType="TextBlock">
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="Opacity" Value="0.6" />
@@ -325,6 +346,37 @@
                             <ToggleSwitch x:Name="ButtonConfirmBeforeDelete" />
                         </controls:SettingsCard>
 
+                        <controls:SettingsExpander
+                            x:Name="SettingsCardListSource"
+                            x:Uid="SettingsCardListSource"
+                            Margin="0,5,0,0"
+                            Description="{x:Bind ListSourceDescription(ComboListSource.SelectedIndex), Mode=OneWay}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;, FontFamily={StaticResource FluentIcons}}">
+                            <ComboBox
+                                x:Name="ComboListSource"
+                                MinWidth="150"
+                                HorizontalAlignment="Right">
+                                <ComboBoxItem x:Uid="ComboListSourceItemExplorer" />
+                                <ComboBoxItem x:Uid="ComboListSourceItemFolder" />
+                            </ComboBox>
+                            <controls:SettingsExpander.Items>
+                                <controls:SettingsCard x:Name="SettingsCardFolderSortBy" x:Uid="SettingsCardFolderSortBy">
+                                    <ComboBox x:Name="ComboFolderSortBy" MinWidth="150">
+                                        <ComboBoxItem x:Uid="ComboFolderSortByItemName" />
+                                        <ComboBoxItem x:Uid="ComboFolderSortByItemDateModified" />
+                                        <ComboBoxItem x:Uid="ComboFolderSortByItemDateCreated" />
+                                        <ComboBoxItem x:Uid="ComboFolderSortByItemSize" />
+                                    </ComboBox>
+                                </controls:SettingsCard>
+                                <controls:SettingsCard x:Name="SettingsCardFolderSortOrder" x:Uid="SettingsCardFolderSortOrder">
+                                    <ComboBox x:Name="ComboFolderSortOrder" MinWidth="150">
+                                        <ComboBoxItem x:Uid="ComboFolderSortOrderItemAscending" />
+                                        <ComboBoxItem x:Uid="ComboFolderSortOrderItemDescending" />
+                                    </ComboBox>
+                                </controls:SettingsCard>
+                            </controls:SettingsExpander.Items>
+                        </controls:SettingsExpander>
+
                         <!--  *****************  -->
 
                         <TextBlock
@@ -375,35 +427,48 @@
                                     x:Name="SettingsCardExternalApps"
                                     x:Uid="SettingsCardExternalApps"
                                     IsEnabled="{x:Bind ButtonEnableExternalShortcut.IsOn, Mode=OneWay}">
+                                    <!--  Each slot: Grid with the slot button (Children[0]) and its clear X (Children[1]).  -->
                                     <StackPanel Orientation="Horizontal">
-                                        <Button
-                                            x:Name="BtnShortcut1"
-                                            Height="50"
-                                            Margin="2"
-                                            Click="OnShortcutButtonClick">
-                                            <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
-                                        </Button>
-                                        <Button
-                                            x:Name="BtnShortcut2"
-                                            Height="50"
-                                            Margin="2"
-                                            Click="OnShortcutButtonClick">
-                                            <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
-                                        </Button>
-                                        <Button
-                                            x:Name="BtnShortcut3"
-                                            Height="50"
-                                            Margin="2"
-                                            Click="OnShortcutButtonClick">
-                                            <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
-                                        </Button>
-                                        <Button
-                                            x:Name="BtnShortcut4"
-                                            Height="50"
-                                            Margin="2"
-                                            Click="OnShortcutButtonClick">
-                                            <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
-                                        </Button>
+                                        <Grid>
+                                            <Button
+                                                x:Name="BtnShortcut1"
+                                                Height="50"
+                                                Margin="2"
+                                                Click="OnShortcutButtonClick">
+                                                <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
+                                            </Button>
+                                            <Button Click="OnClearShortcutClick" Style="{StaticResource ShortcutClearButtonStyle}" />
+                                        </Grid>
+                                        <Grid>
+                                            <Button
+                                                x:Name="BtnShortcut2"
+                                                Height="50"
+                                                Margin="2"
+                                                Click="OnShortcutButtonClick">
+                                                <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
+                                            </Button>
+                                            <Button Click="OnClearShortcutClick" Style="{StaticResource ShortcutClearButtonStyle}" />
+                                        </Grid>
+                                        <Grid>
+                                            <Button
+                                                x:Name="BtnShortcut3"
+                                                Height="50"
+                                                Margin="2"
+                                                Click="OnShortcutButtonClick">
+                                                <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
+                                            </Button>
+                                            <Button Click="OnClearShortcutClick" Style="{StaticResource ShortcutClearButtonStyle}" />
+                                        </Grid>
+                                        <Grid>
+                                            <Button
+                                                x:Name="BtnShortcut4"
+                                                Height="50"
+                                                Margin="2"
+                                                Click="OnShortcutButtonClick">
+                                                <FontIcon Glyph="&#xE8E5;" FontFamily="{StaticResource FluentIcons}" />
+                                            </Button>
+                                            <Button Click="OnClearShortcutClick" Style="{StaticResource ShortcutClearButtonStyle}" />
+                                        </Grid>
                                     </StackPanel>
                                 </controls:SettingsCard>
                             </controls:SettingsExpander.Items>
@@ -791,8 +856,8 @@
 
             <!--
                 Mouse: pickers, not capture. See design doc section 5. Rows are rendered from
-                MouseCatalog, so a new row costs no XAML; only rows with child settings (Left click
-                outside, between the two lists, and Fwd/Back, below them) are hand-written. Its own
+                MouseCatalog, so a new row costs no XAML; only rows with child settings (Shift wheel
+                and Left click outside, between the lists, and Fwd/Back, below them) are hand-written. Its own
                 tab because the Keyboard tab's search box and Reset all apply to key bindings only.
                 Resource keys are unchanged from when these were hand-written cards.
             -->
@@ -826,6 +891,27 @@
                                 </controls:SettingsCard>
                             </DataTemplate>
                         </StackPanel.Resources>
+
+                        <ItemsControl x:Name="MouseRowsListTop" ItemTemplate="{StaticResource MouseRowTemplate}" />
+
+                        <!--  Hand-written: MouseRow has no shape for a child setting.  -->
+                        <controls:SettingsExpander
+                            Margin="0,0,0,2"
+                            x:Uid="SettingsCardShiftMouseWheel"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE962;, FontFamily={StaticResource FluentIcons}}">
+                            <TextBlock x:Uid="TextShiftMouseWheelAction" Style="{StaticResource FixedMouseActionTextStyle}" />
+                            <controls:SettingsExpander.Items>
+                                <controls:SettingsCard x:Uid="SettingsCardFineZoomStep">
+                                    <Slider
+                                        x:Name="SliderFineZoomStep"
+                                        MinWidth="150"
+                                        Maximum="10"
+                                        Minimum="1"
+                                        SmallChange="1"
+                                        StepFrequency="1" />
+                                </controls:SettingsCard>
+                            </controls:SettingsExpander.Items>
+                        </controls:SettingsExpander>
 
                         <ItemsControl x:Name="MouseRowsListUpper" ItemTemplate="{StaticResource MouseRowTemplate}" />
 

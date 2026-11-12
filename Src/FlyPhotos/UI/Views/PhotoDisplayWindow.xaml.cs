@@ -77,6 +77,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private readonly OpacityFader _opacityFader;
     private readonly InactivityFader _inactivityFader;
+    private readonly InactivityFader _folderNameFader;
     private readonly MouseAutoHider _mouseAutoHider;
     private readonly WindowCaptionButtonFader _captionButtonFader;
     private readonly EdgeNavArrowFader _edgeNavArrowFader;
@@ -220,6 +221,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             () => AppConfig.Settings.SwapMouseFwdBack);
         _opacityFader = new OpacityFader([BorderButtonPanel, SlideshowToolbar, D2dCanvasThumbNail, BorderTxtFileName], MainLayout, BottomPanel, AppConfig.Settings.AutoFade);
         _inactivityFader = new InactivityFader(BorderTxtZoom);
+        _folderNameFader = new InactivityFader(BorderTxtFolderName, hideDelayMs: 1500);
         _mouseAutoHider = new MouseAutoHider(MainLayout, AppConfig.Settings.AutoHideMouse, TimeSpan.FromSeconds(1));
         _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
         _windFullScreenManager = new WindowFullScreenManager(this);
@@ -283,6 +285,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.PrevPhoto] = async () => { await _photoController.Fly(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
             [CommandId.FirstPhoto] = async () => { await _photoController.FlyToFirst(); _slideshowEngine?.ResetTimer(); },
             [CommandId.LastPhoto] = async () => { await _photoController.FlyToLast(); _slideshowEngine?.ResetTimer(); },
+            [CommandId.NextFolder] = () => FlyToSiblingFolderAsync(NavDirection.Next),
+            [CommandId.PrevFolder] = () => FlyToSiblingFolderAsync(NavDirection.Prev),
 
             // Multi-page navigation
             [CommandId.NextPage] = Act(() => _canvasController.ChangePage(NavDirection.Next)),
@@ -399,6 +403,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _photoController.Dispose();
         _opacityFader.Dispose();
         _inactivityFader.Dispose();
+        _folderNameFader.Dispose();
         _mouseAutoHider.Dispose();
         _ctrlDragWindowMover.Dispose();
         DiskCacherWithSqlite.Shutdown();
@@ -1161,6 +1166,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             case ScrollDirection.Vertical when Util.IsAltPressed():
                 await HandleMouseWheelNavigation(delta, false);
                 break;
+            // Shift + vertical scroll always zooms, in fine steps. Checked before Ctrl so Shift also
+            // slows a touchpad pinch, which Windows delivers as Ctrl + wheel.
+            case ScrollDirection.Vertical when Util.IsShiftPressed():
+                _canvasController.ZoomAtPointFine(delta, currentPoint.AdjustForDpi(D2dCanvas));
+                break;
             // Ctrl + vertical scroll always zooms
             case ScrollDirection.Vertical when Util.IsControlPressed():
                 HandleMouseWheelZoom(delta, currentPoint);
@@ -1777,6 +1787,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             TxtFileName.Text = fileDisplayDetails.DisplayText;
             Title = fileDisplayDetails.FileName;
         });
+    }
+
+    /// <summary>Ctrl+PageUp / Ctrl+PageDown in Folder mode: open the sibling folder and flash its name.</summary>
+    private async Task FlyToSiblingFolderAsync(NavDirection direction)
+    {
+        if (await _photoController.TryOpenSiblingFolderAsync(direction) is not { } folderName) return;
+        TxtFolderName.Text = folderName;
+        _folderNameFader.ReportActivity();
     }
 
     private void CanvasController_OnZoomChanged(int zoomPercent)

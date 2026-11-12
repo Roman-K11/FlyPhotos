@@ -8,6 +8,7 @@ using Windows.Foundation;
 using FlyPhotos.Core;
 using FlyPhotos.Core.Model;
 using FlyPhotos.Display.Animators;
+using FlyPhotos.Display.ImageReading;
 using FlyPhotos.Display.ImageRendering;
 using FlyPhotos.Display.State;
 using FlyPhotos.Infra.Configuration;
@@ -205,12 +206,15 @@ internal partial class CanvasController : ICanvasController
                 _imageSize, animDispItem.Rotation, ctx, forceThumbNailRedraw: true);
 
             // Asynchronously create the appropriate animator (GIF, WebP, APNG, or AVIF).
-            var ext = Path.GetExtension(photo.FilePath);
-            IAnimator newAnimator =
-                string.Equals(ext, ".avif", StringComparison.OrdinalIgnoreCase) ? await AvifAnimator.CreateAsync(animDispItem.FileAsByteArray, _d2dCanvas) :
-                string.Equals(ext, ".gif", StringComparison.OrdinalIgnoreCase) ? await GifAnimator.CreateAsync(animDispItem.FileAsByteArray, _d2dCanvas) :
-                string.Equals(ext, ".webp", StringComparison.OrdinalIgnoreCase) ? await WebpAnimator.CreateAsync(animDispItem.FileAsByteArray, _d2dCanvas) :
-                                                                                  await PngAnimator.CreateAsync(animDispItem.FileAsByteArray, _d2dCanvas);
+            var bytes = animDispItem.FileAsByteArray;
+            IAnimator newAnimator = animDispItem.Format switch
+            {
+                ImageFormat.Avif => await AvifAnimator.CreateAsync(bytes, _d2dCanvas),
+                ImageFormat.Gif => await GifAnimator.CreateAsync(bytes, _d2dCanvas),
+                ImageFormat.Webp => await WebpAnimator.CreateAsync(bytes, _d2dCanvas),
+                ImageFormat.Png => await PngAnimator.CreateAsync(bytes, _d2dCanvas),
+                _ => throw new ArgumentOutOfRangeException(nameof(animDispItem), animDispItem.Format, null)
+            };
 
             // RACE CONDITION CHECK: If another SetSource call has started while we were creating the
             // animator, this operation is now obsolete. We should discard the result and clean up.
@@ -286,6 +290,13 @@ internal partial class CanvasController : ICanvasController
         public PhotoInstallContext AsFollowUp() =>
             this with { IsFirstPhotoEver = false, IsNewPhoto = false, IsUpgradeFromPlaceholder = false, UseCrossfade = false };
     }
+
+    /// <summary>
+    /// Runs <paramref name="action"/> on the W2D thread after all work queued before it — in particular every
+    /// renderer swap a preceding <see cref="SetSource"/> queued. Until that swap runs, the old renderer may
+    /// still be drawing the previous photo's bitmap, so disposing a photo goes through here.
+    /// </summary>
+    public void RunAfterQueuedRenderWork(Action action) => _pump.Enqueue(action);
 
     /// <summary>
     /// Installs a new renderer on the W2D thread. The brush is injected there (W2D-owned), and the
@@ -400,21 +411,29 @@ internal partial class CanvasController : ICanvasController
     /// <summary>
     /// Precision zoom (e.g., touchpad) anchored at a point: one 120-unit wheel step scales by 1.25.
     /// </summary>
-    public void ZoomAtPointPrecision(int delta, Point zoomAnchor)
+    public void ZoomAtPointPrecision(double delta, Point zoomAnchor)
     {
         const double baseZoomIn = 1.25; // scale for one full mouse-wheel step
         const double wheelDelta = 120.0; // WHEEL_DELTA
         ZoomAtPointByFactor((float)Math.Pow(baseZoomIn, delta / wheelDelta), zoomAnchor);
     }
 
-    public void ZoomAtPointByFactor(float scaleFactor, Point zoomAnchor)
+    /// <summary>
+    /// Fine zoom (Shift + wheel): each notch scales by the user's FineZoomStepPercent, relative to the
+    /// current scale so it feels the same on an icon and on a huge photo. Stops at 1:1 on the way past.
+    /// </summary>
+    public void ZoomAtPointFine(int delta, Point zoomAnchor) =>
+        ZoomAtPointByFactor((float)Math.Pow(1 + AppConfig.Settings.FineZoomStepPercent / 100.0, delta / 120.0),
+            zoomAnchor, stopAtOneToOne: true);
+
+    public void ZoomAtPointByFactor(float scaleFactor, Point zoomAnchor, bool stopAtOneToOne = false)
     {
         // A no-op factor must not re-arm the continuous-zoom debounce below.
         if (scaleFactor == 1f) return;
         _pump.Enqueue(() =>
         {
             if (_currentRenderer == null) return;
-            _canvasViewManager.ZoomAtPointByFactor(scaleFactor, zoomAnchor);
+            _canvasViewManager.ZoomAtPointByFactor(scaleFactor, zoomAnchor, stopAtOneToOne);
 
             // Mark the burst as active so the render path uses mip-based quality instead of
             // source-bitmap quality. Debounced 700ms after the last tick so Draw reverts to

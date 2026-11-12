@@ -306,6 +306,9 @@ Settings &gt; Apps &gt; Default apps.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Copy to clipboard</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Show All</value>
   </data>
@@ -454,7 +457,7 @@ Settings &gt; Apps &gt; Default apps.</value>
     <value>Support FlyPhotos</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Select external apps to add as shortcuts.</value>
+    <value>Select external apps to add as shortcuts. Long press a shortcut to remove it.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Select external apps</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Always zooms in or out</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + Mouse Wheel</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Always zooms in or out, in fine steps</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Fine Zoom Step</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Sets the fine zoom step as a percentage of the current zoom level. For example, a 5% step changes 50% zoom to 52.5%.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + Mouse Wheel</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pause or resume slideshow</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Build photo list from</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Mirrors exactly what you see in Windows Explorer. It keeps your current search results, active filters, and Windows sort order.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Loads all images in the folder, using the Sort and Order settings below.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Explorer window</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Date modified</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Date created</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Ascending</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Descending</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Next folder</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Previous folder</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Folder mode only: opens the next folder in the parent folder</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Folder mode only: opens the previous folder in the parent folder</value>
   </data>
 </root>

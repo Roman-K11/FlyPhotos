@@ -306,6 +306,9 @@ Impostazioni &gt; App &gt; App predefinite.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Copia negli appunti</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Mostra altro</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Mostra tutto</value>
   </data>
@@ -454,7 +457,7 @@ Impostazioni &gt; App &gt; App predefinite.</value>
     <value>Supporta FlyPhotos</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Seleziona app esterne da aggiungere come collegamenti.</value>
+    <value>Seleziona app esterne da aggiungere come collegamenti. Tieni premuto un collegamento per rimuoverlo.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Seleziona app esterne</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Ingrandisce o riduce sempre</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Maiusc + Rotellina del mouse</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Ingrandisce o riduce sempre a piccoli passi</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Passo dello zoom fine</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Imposta il passo dello zoom fine in % rispetto al livello di zoom attuale. Ad esempio, un passo del 5% porta lo zoom dal 50% al 52,5%.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + Rotellina del mouse</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Metti in pausa o riprendi la presentazione</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Crea l&apos;elenco foto da</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Rispecchia esattamente ciò che vedi in Esplora file di Windows. Mantiene i risultati di ricerca correnti, i filtri attivi e l&apos;ordinamento di Windows.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Carica tutte le immagini della cartella secondo le impostazioni “Ordina per” e “Ordine” qui sotto.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Finestra di Esplora file</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Cartella</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Ordina per</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Data modifica</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Data creazione</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Dimensione</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Ordine</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Crescente</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Decrescente</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Cartella successiva</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Cartella precedente</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Solo in modalità Cartella: apre la cartella successiva nella cartella superiore</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Solo in modalità Cartella: apre la cartella precedente nella cartella superiore</value>
   </data>
 </root>

@@ -306,6 +306,9 @@ Einstellungen &gt; Apps &gt; Standard-Apps.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>In die Zwischenablage kopieren</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Mehr anzeigen</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Alle anzeigen</value>
   </data>
@@ -454,7 +457,7 @@ Einstellungen &gt; Apps &gt; Standard-Apps.</value>
     <value>FlyPhotos unterstützen</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Externe Apps auswählen, um sie als Verknüpfungen hinzuzufügen.</value>
+    <value>Externe Apps auswählen, um sie als Verknüpfungen hinzuzufügen. Zum Entfernen eine Verknüpfung gedrückt halten.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Externe Apps auswählen</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Immer vergrößern oder verkleinern</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Umschalt + Mausrad</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Immer in feinen Schritten vergrößern oder verkleinern</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Feiner Zoomschritt</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Legt den feinen Zoomschritt in % relativ zur aktuellen Zoomstufe fest. Beispiel: Ein Schritt von 5 % ändert einen Zoom von 50 % auf 52,5 %.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + Mausrad</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diashow anhalten oder fortsetzen</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Fotoliste erstellen aus</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Zeigt genau das, was Sie im Windows-Explorer sehen. Ihre aktuellen Suchergebnisse, aktiven Filter und die Windows-Sortierung bleiben erhalten.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Lädt alle Bilder im Ordner gemäß den Einstellungen „Sortieren nach“ und „Reihenfolge“ unten.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Explorer-Fenster</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Sortieren nach</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Änderungsdatum</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Erstelldatum</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Reihenfolge</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Aufsteigend</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Absteigend</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Nächster Ordner</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Vorheriger Ordner</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Nur im Ordnermodus: öffnet den nächsten Ordner im übergeordneten Ordner</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Nur im Ordnermodus: öffnet den vorherigen Ordner im übergeordneten Ordner</value>
   </data>
 </root>

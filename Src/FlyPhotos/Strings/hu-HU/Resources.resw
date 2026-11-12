@@ -305,6 +305,9 @@ Válassza ki a FlyPhotos-t, és válassza a Mindig lehetőséget.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Másolás a vágólapra</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Több megjelenítése</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Összes megjelenítése</value>
   </data>
@@ -453,7 +456,7 @@ Válassza ki a FlyPhotos-t, és válassza a Mindig lehetőséget.</value>
     <value>FlyPhotos támogatása</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Válassza ki a külső alkalmazásokat, amelyeket parancsikonként szeretne hozzáadni.</value>
+    <value>Válassza ki a külső alkalmazásokat, amelyeket parancsikonként szeretne hozzáadni. Egy parancsikon eltávolításához tartsa lenyomva.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Külső alkalmazások kiválasztása</value>
@@ -836,6 +839,18 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Mindig nagyítás vagy kicsinyítés</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + Egérgörgő</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Mindig nagyítás vagy kicsinyítés finom lépésekben</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Finom nagyítás lépésköze</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>A finom nagyítás lépésközét az aktuális nagyítási szint %-ában adja meg. Például 5%-os lépésköz esetén az 50%-os nagyítás 52,5%-ra változik.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + Egérgörgő</value>
@@ -1298,5 +1313,56 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diavetítés szüneteltetése vagy folytatása</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Képlista forrása</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Pontosan azt mutatja, amit a Fájlkezelőben lát. Megtartja az aktuális keresési eredményeket, az aktív szűrőket és a Windows rendezési sorrendjét.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>A mappa összes képét betölti az alábbi „Rendezés” és „Sorrend” beállítások szerint.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Fájlkezelő-ablak</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Mappa</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Rendezés</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Név</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Módosítás dátuma</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Létrehozás dátuma</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Méret</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Sorrend</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Növekvő</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Csökkenő</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Következő mappa</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Előző mappa</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Csak mappa módban: megnyitja a szülőmappa következő mappáját</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Csak mappa módban: megnyitja a szülőmappa előző mappáját</value>
   </data>
 </root>

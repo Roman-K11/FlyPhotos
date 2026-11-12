@@ -306,6 +306,9 @@
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>複製到剪貼簿</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>顯示更多</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>顯示全部</value>
   </data>
@@ -454,7 +457,7 @@
     <value>支援 FlyPhotos</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>選擇要加入捷徑的外部應用程式。</value>
+    <value>選擇要加入捷徑的外部應用程式。長按捷徑即可移除。</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>選取外部應用程式</value>
@@ -837,6 +840,18 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>一律放大或縮小</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + 滑鼠滾輪</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>一律以細微幅度放大或縮小</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>細微縮放幅度</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>設定細微縮放相對於目前縮放比例的百分比。例如，幅度為 5% 時，50% 的縮放會變為 52.5%。</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + 滑鼠滾輪</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>暫停或恢復投影片放映</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>照片清單來源</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>與 Windows 檔案總管中顯示的內容完全一致，保留目前的搜尋結果、已套用的篩選條件和 Windows 排序方式。</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>載入資料夾中的所有影像，並依照下方的「排序方式」和「順序」設定排列。</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>檔案總管視窗</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>資料夾</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>排序方式</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>名稱</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>修改日期</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>建立日期</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>順序</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>遞增</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>遞減</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>下一個資料夾</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>上一個資料夾</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>僅限資料夾模式：開啟上層資料夾中的下一個資料夾</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>僅限資料夾模式：開啟上層資料夾中的上一個資料夾</value>
   </data>
 </root>

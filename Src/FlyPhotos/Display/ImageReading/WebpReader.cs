@@ -5,7 +5,6 @@ using FlyPhotos.Core.Model;
 using Microsoft.Graphics.Canvas;
 using NLog;
 using FlyPhotos.Services;
-using Windows.Graphics.DirectX;
 
 namespace FlyPhotos.Display.ImageReading;
 
@@ -59,7 +58,7 @@ internal static class WebpReader
     /// Decodes the WebP file at full quality and returns either a static or animated display item.
     /// </summary>
     /// <param name="ctrl">The Win2D <see cref="ICanvasResourceCreatorWithDpi"/> that owns the GPU device.</param>
-    /// <param name="inputPath">Absolute path to the .webp file on disk.</param>
+    /// <param name="file">The image file.</param>
     /// <returns>
     /// A tuple of (<c>success</c>, <see cref="HqDisplayItem"/>):
     /// <list type="bullet">
@@ -72,52 +71,44 @@ internal static class WebpReader
     /// On failure, returns <c>(false, HqDisplayItem.Empty())</c> and logs the error.
     /// </returns>
     /// <remarks>
-    /// Frame 0 pixels are decoded via <see cref="BitmapFrame.GetPixelDataAsync()"/> on the
+    /// Frame 0 pixels are decoded via <see cref="BitmapFrame.GetSoftwareBitmapAsync()"/> on the
     /// same decoder instance used for the frame-count check — no second decode pass needed.
     /// EXIF orientation is applied so the resulting bitmap is always correctly oriented.
-    /// For animated files, the stream is rewound and re-read as a raw byte array for the
+    /// For animated files, the raw file bytes are read for the
     /// animator; this is cheaper than a second full pixel decode.
     /// </remarks>
-    public static async Task<(bool, HqDisplayItem)> GetHq(ICanvasResourceCreatorWithDpi ctrl, string inputPath)
+    public static async Task<(bool, HqDisplayItem)> GetHq(ICanvasResourceCreatorWithDpi ctrl, ImageFile file)
     {
         try
         {
-            using var stream = await StorageOps.GetWin2DPerformantStream(inputPath);
+            var stream = await file.GetStreamAsync();
 
             // One decoder, one stream read.
-            // GetPixelDataAsync extracts frame 0 pixels directly from the decoder we already
-            // have — no second BitmapDecoder or second CanvasBitmap.LoadAsync needed.
+            // Frame 0 is decoded from the decoder we already have, into a SoftwareBitmap that Win2D
+            // uploads directly, with no managed copy of the pixels.
             var decoder = await BitmapDecoder.CreateAsync(BitmapDecoder.WebpDecoderId, stream);
             var frame0 = await decoder.GetFrameAsync(0);
-            var pixelProvider = await frame0.GetPixelDataAsync(
+            using var softwareBitmap = await frame0.GetSoftwareBitmapAsync(
                 BitmapPixelFormat.Bgra8,
                 BitmapAlphaMode.Premultiplied,
                 IdentityTransform,
                 ExifOrientationMode.RespectExifOrientation,
                 ColorManagementMode.ColorManageToSRgb);
-            byte[] pixels = pixelProvider.DetachPixelData(); // DetachPixelData releases the internal buffer
-
-            // OrientedPixelWidth/Height account for any EXIF rotation applied above.
-            var firstFrame = CanvasBitmap.CreateFromBytes(
-                ctrl, pixels,
-                (int)decoder.OrientedPixelWidth,
-                (int)decoder.OrientedPixelHeight,
-                DirectXPixelFormat.B8G8R8A8UIntNormalized);
+            var firstFrame = softwareBitmap.ToCanvasBitmap(ctrl);
 
             if (decoder.FrameCount > 1) // Animated WebP
             {
-                // Seeking back to read the raw bytes is a simple memcpy — far cheaper
+                // Reading the raw bytes is a simple memcpy of the file, far cheaper
                 // than a second pixel decode pass.
-                stream.Seek(0);
-                var bytes = await StorageOps.GetInMemByteArray(stream);
-                return (true, new AnimatedHqDisplayItem(firstFrame, Origin.Disk, bytes));
+                var bytes = await file.GetBytesAsync();
+                return (true, new AnimatedHqDisplayItem(firstFrame, Origin.Disk, bytes, ImageFormat.Webp));
             }
 
             return (true, new StaticHqDisplayItem(firstFrame, Origin.Disk));
         }
         catch (Exception ex)
         {
-            Logger.Error(ex, "Failed to process WebP file at {0}", inputPath);
+            Logger.Error(ex, "Failed to process WebP file at {0}", file.Path);
             return (false, HqDisplayItem.Empty());
         }
     }

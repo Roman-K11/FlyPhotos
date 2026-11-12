@@ -18,9 +18,10 @@ HeifReader::~HeifReader() {
 
 /**
  * @brief Extracts the thumbnail and decodes it into a raw RGBA buffer.
- * If no embedded thumbnail is found, it generates one by scaling the primary image.
+ * If no embedded thumbnail is found, it generates one by scaling the primary image, unless embedded_only:
+ * then it returns NoThumbnailFound, so a caller that decodes the full image next doesn't decode it twice.
  */
-HeifError HeifReader::ExtractThumbnail(const std::string& input_filename, PixelBuffer& out_buffer) {
+HeifError HeifReader::ExtractThumbnail(const std::string& input_filename, PixelBuffer& out_buffer, bool embedded_only) {
     // 1. Open the file and create the context.
     std::shared_ptr<heif_context> context(heif_context_alloc(),
         [](heif_context* c) { heif_context_free(c); });
@@ -64,6 +65,10 @@ HeifError HeifReader::ExtractThumbnail(const std::string& input_filename, PixelB
             }
         }
         // If getting the thumbnail failed, we fall through to the generation logic below.
+    }
+
+    if (embedded_only) {
+        return HeifError::NoThumbnailFound;
     }
 
     // --- FALLBACK LOGIC: No embedded thumbnail found, so we generate one. ---
@@ -115,8 +120,9 @@ HeifError HeifReader::ExtractThumbnail(const std::string& input_filename, PixelB
 
 /**
  * @brief Extracts the primary image and decodes it into a raw RGBA buffer.
+ *        Also outputs whether the file contains sequence tracks (an animation).
  */
-HeifError HeifReader::ExtractPrimaryImage(const std::string& input_filename, PixelBuffer& out_buffer) {
+HeifError HeifReader::ExtractPrimaryImage(const std::string& input_filename, PixelBuffer& out_buffer, bool& out_is_animated) {
     // 1. Open the file and create the context.
     std::shared_ptr<heif_context> context(heif_context_alloc(),
         [](heif_context* c) { heif_context_free(c); });
@@ -125,6 +131,9 @@ HeifError HeifReader::ExtractPrimaryImage(const std::string& input_filename, Pix
     if (err.code != 0) {
         return HeifError::FileReadError;
     }
+
+    // Sequence tracks are already parsed by the read above; this only checks whether that list is empty.
+    out_is_animated = heif_context_has_sequence(context.get());
 
     // 2. Get the primary image handle.
     heif_image_handle* primary_image_handle = nullptr;

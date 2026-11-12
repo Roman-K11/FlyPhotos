@@ -1,25 +1,25 @@
 [package]
 name = "fly_rust_bridge"
-version = "0.1.0"
+version = "2.8.0"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib"]
 
-# build.rs only: stamps the DLL with the VERSIONINFO resource read from Src/build/version.h,
-# so the Rust DLL carries the same publisher and version strings as the C++ binaries.
+# build.rs only: stamps the DLL with a VERSIONINFO resource (version = this file's `version`),
+# so the Rust DLL carries publisher and version strings like the C++ binaries.
 [build-dependencies]
 winresource = "0.1"
 
 [dependencies]
 # Version 0.7 doesn't use the 'develop' or 'jpeg' features anymore
-rawler = "0.7" 
+rawler = "0.8" 
 libc = "0.2"
 rayon = "1"
 # fontdb is not a direct dependency: lib.rs uses the `usvg::fontdb` re-export,
 # so it always tracks whatever version usvg pins. Listing it here separately
 # risks two copies of fontdb in the DLL when resvg bumps it.
-resvg = "0.48.1"
+resvg = "0.49.0"
 
 [profile.release]
 opt-level = 3

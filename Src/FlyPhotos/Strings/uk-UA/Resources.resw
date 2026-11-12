@@ -306,6 +306,9 @@
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Копіювати в буфер обміну</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Показати більше</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Показати все</value>
   </data>
@@ -454,7 +457,7 @@
     <value>Підтримати FlyPhotos</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Виберіть зовнішні програми для додавання як ярлики.</value>
+    <value>Виберіть зовнішні програми для додавання як ярлики. Натисніть і утримуйте ярлик, щоб видалити його.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Вибрати зовнішні програми</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Масштабування найвищої якості 
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Завжди збільшує або зменшує масштаб</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + коліщатко миші</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Завжди збільшує або зменшує масштаб дрібними кроками</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Крок точного масштабування</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Задає крок точного масштабування у % від поточного масштабу. Наприклад, крок 5% змінює масштаб з 50% на 52,5%.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + коліщатко миші</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Масштабування найвищої якості 
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Призупинити або відновити слайд-шоу</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Формувати список фото з</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Точно відтворює те, що ви бачите в Провіднику Windows. Зберігає поточні результати пошуку, активні фільтри та порядок сортування Windows.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Завантажує всі зображення в папці з урахуванням параметрів «Сортувати за» і «Порядок» нижче.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Вікно Провідника</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Сортувати за</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Ім’я</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Дата змінення</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Дата створення</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Розмір</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Порядок</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>За зростанням</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>За спаданням</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Наступна папка</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Попередня папка</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Лише в режимі «Папка»: відкриває наступну папку в батьківській папці</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Лише в режимі «Папка»: відкриває попередню папку в батьківській папці</value>
   </data>
 </root>

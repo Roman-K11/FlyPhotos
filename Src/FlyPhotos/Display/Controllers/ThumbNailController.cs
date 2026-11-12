@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
 using Windows.Foundation;
 using Windows.Graphics.DirectX;
@@ -12,7 +13,7 @@ using FlyPhotos.Infra.Configuration;
 using FlyPhotos.Infra.Utils;
 using FlyPhotos.UI.Views;
 using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.Geometry;
+using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
@@ -71,7 +72,7 @@ internal partial class ThumbNailController : IThumbnailController
     // navigation we seed a horizontal offset (delta * boxSize) so it appears to start at the old position,
     // then spring it back to 0 — a damped pixel-space slide stepped each frame in Update.
     private readonly SpringAxis _slideOffset = new();
-    private int _lastRenderedPosition = -1;
+    private int? _lastRenderedKey; // the photo centred by the last ribbon pass; W2D thread only
     private bool _slideAnimating;
 
     // Off-screen is rendered this many pixels wider than the canvas on each side (see
@@ -266,16 +267,11 @@ internal partial class ThumbNailController : IThumbnailController
         var keys = _provider?.Keys;
         if (keys == null || keys.Count == 0) return;
 
-        // Find the POSITION of the current and updated keys.
         int currentPosition = _photoSessionState.CurrentPhotoListPosition;
-        int updatedPosition = keys.BinarySearch(updatedKey);
+        if (currentPosition < 0) return;
 
-        // If either key isn't found (e.g., already deleted), we can't proceed.
-        if (currentPosition < 0 || updatedPosition < 0) return;
-
-        // Check if the updated thumbnail is within the visible POSITIONAL range.
-        if (updatedPosition >= currentPosition - _numOfThumbNailsInOneDirection &&
-            updatedPosition <= currentPosition + _numOfThumbNailsInOneDirection)
+        // Redraw only if the updated photo sits in one of the visible slots.
+        if (KeyWindow.IndexOf(keys, updatedKey, currentPosition, _numOfThumbNailsInOneDirection) >= 0)
         {
             _d2dCanvasThumbNail.DispatcherQueue.TryEnqueue(() =>
             {
@@ -295,6 +291,25 @@ internal partial class ThumbNailController : IThumbnailController
     /// thread or from the main canvas's W2D thread (CanvasController.InstallRenderer).
     /// </summary>
     public void RequestThumbnailRedraw() => RequestRebuild();
+
+    /// <summary>
+    /// Overscroll feedback when navigation hits the first/last photo: kicks the strip the way it would
+    /// have scrolled for <paramref name="direction"/> and lets the slide spring pull it back. Thread-safe.
+    /// </summary>
+    public void BounceAtEdge(NavDirection direction)
+    {
+        if (!AppConfig.Settings.ShowThumbnails || !AppConfig.Settings.EnableThumbnailAnimation) return;
+        // Next scrolls the strip left (negative X) — the same way BeginSlide's +box offset settles back
+        // to 0 on a normal next-photo step — so the kick is negative for Next and positive for Prev.
+        var sign = direction == NavDirection.Next ? -1f : 1f;
+        _pump.Enqueue(() =>
+        {
+            // Ignore while already moving so a held key doesn't pile up velocity.
+            if (_slideAnimating || _thumbnailOffscreen == null) return;
+            _slideOffset.Velocity = sign * Constants.ThumbnailEdgeBounceBoxesPerSec * _thumbnailBoxSize;
+            _slideAnimating = true;
+        });
+    }
 
     // --- Slide animation ---
 
@@ -342,7 +357,7 @@ internal partial class ThumbNailController : IThumbnailController
     private void ResetSlide()
     {
         StopSlide();
-        _lastRenderedPosition = -1;
+        _lastRenderedKey = null;
     }
 
     // --- Rendering internals ---
@@ -396,8 +411,9 @@ internal partial class ThumbNailController : IThumbnailController
             (_previousPassBitmaps, _currentPassBitmaps) = (_currentPassBitmaps, _previousPassBitmaps);
             try
             {
+                using var brush = new CanvasImageBrush(sender) { Interpolation = CanvasImageInterpolation.HighQualityCubic };
                 for (var i = -renderHalfCount; i <= renderHalfCount; i++)
-                    DrawThumbnailSlot(dsThumbNail, sender, startX, i, keys, currentPosition);
+                    DrawThumbnailSlot(dsThumbNail, brush, sender, startX, i, keys, currentPosition);
             }
             finally
             {
@@ -407,12 +423,21 @@ internal partial class ThumbNailController : IThumbnailController
             }
         }
 
-        // The strip is now centered on currentPosition. If the position changed since the last render,
-        // slide it in from where it used to be. Preview-load redraws leave the position unchanged
-        // (delta == 0) and so don't animate.
-        var delta = _lastRenderedPosition < 0 ? 0 : currentPosition - _lastRenderedPosition;
-        _lastRenderedPosition = currentPosition;
-        BeginSlide(delta);
+        // The strip is now centered on currentPosition. If a different photo is centred than last time,
+        // slide it in from where that photo now sits. Tracking the photo (key) rather than the position means
+        // a list change that only shifts positions (Folder mode inserts/removals) is delta 0 and doesn't
+        // animate, and preview-load redraws don't either.
+        BeginSlide(SlideDelta(keys, currentPosition, _numOfThumbNailsInOneDirection + Constants.ThumbnailSlideMarginBoxes));
+        _lastRenderedKey = keys[currentPosition];
+    }
+
+    // How many positions the strip moved since the last render. Only the rendered slots are searched; a
+    // last photo that is no longer among them (a far jump, or it was removed) counts as a far jump, which snaps.
+    private int SlideDelta(IReadOnlyList<int> keys, int currentPosition, int renderHalfCount)
+    {
+        if (_lastRenderedKey is not { } last || last == keys[currentPosition]) return 0;
+        int lastPosition = KeyWindow.IndexOf(keys, last, currentPosition, renderHalfCount);
+        return lastPosition < 0 ? int.MaxValue : currentPosition - lastPosition;
     }
 
     /// <summary>
@@ -479,7 +504,7 @@ internal partial class ThumbNailController : IThumbnailController
         bitmaps.Clear();
     }
 
-    private void DrawThumbnailSlot(CanvasDrawingSession ds, ICanvasResourceCreator creator,
+    private void DrawThumbnailSlot(CanvasDrawingSession ds, CanvasImageBrush brush, ICanvasResourceCreator creator,
         int startX, int slotIndex, IReadOnlyList<int> keys, int currentPosition)
     {
         var thumbnailPosition = currentPosition + slotIndex;
@@ -500,12 +525,12 @@ internal partial class ThumbNailController : IThumbnailController
             Constants.ThumbnailPadding,
             _thumbnailBoxSize - (Constants.ThumbnailPadding * 2),
             _thumbnailBoxSize - (Constants.ThumbnailPadding * 2));
-        var srcRect = new Rect(0, 0, bitmap.SizeInPixels.Width, bitmap.SizeInPixels.Height);
-
-        using var clip = CanvasGeometry.CreateRoundedRectangle(ds, destRect,
-            Constants.ThumbnailCornerRadius, Constants.ThumbnailCornerRadius);
-        using var layer = ds.CreateLayer(1.0f, clip);
-        ds.DrawImage(bitmap, destRect, srcRect, 1f, CanvasImageInterpolation.HighQualityCubic);
+        // Fill the rounded rect with the bitmap mapped onto it: no clip layer, and one resample at any DPI.
+        brush.Image = bitmap;
+        brush.Transform = Matrix3x2.CreateScale((float)(destRect.Width / bitmap.Size.Width),
+                              (float)(destRect.Height / bitmap.Size.Height))
+                          * Matrix3x2.CreateTranslation((float)destRect.X, (float)destRect.Y);
+        ds.FillRoundedRectangle(destRect, Constants.ThumbnailCornerRadius, Constants.ThumbnailCornerRadius, brush);
     }
 
     // --- Threading helpers ---

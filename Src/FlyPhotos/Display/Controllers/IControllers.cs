@@ -24,6 +24,7 @@ internal interface ICanvasController : IDisposable
 
     /// <summary>Resumes any paused animation on the current renderer.</summary>
     void ResumeAnimations();
+    void RunAfterQueuedRenderWork(Action action);
 }
 
 internal interface IThumbnailController : IDisposable
@@ -32,4 +33,5 @@ internal interface IThumbnailController : IDisposable
     void RedrawThumbNailsIfNeeded(int key);
     void SetPhotoProvider(IPhotoProvider provider);
     void SetPreviewLoadedProbe(Func<int, bool> isPreviewLoaded);
+    void BounceAtEdge(NavDirection direction);
 }

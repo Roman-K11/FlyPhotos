@@ -5,7 +5,7 @@ namespace FlyPhotos.Core;
 
 internal static class Constants
 {
-    public const string AppVersion = "2.7.4";
+    public const string AppVersion = "2.8.0";
 
     // ───────────────────────── Pan / Zoom animation ─────────────────────────
     // The full model is documented on CanvasViewManager. In short: every user-triggered zoom/pan is a
@@ -115,6 +115,10 @@ internal static class Constants
     // transparent gap. The slide offset is clamped to this many boxes, so a fast held-key navigation
     // can lag at most this far before the strip catches up — always covered by these rendered boxes.
     public const int ThumbnailSlideMarginBoxes = 3;
+
+    // Edge bounce when navigating past the first/last photo: an initial strip velocity, in box-widths per
+    // second, fed into the slide spring. With the current stiffness/damping the peak is ~1/4 of a box.
+    public const float ThumbnailEdgeBounceBoxesPerSec = 15f;
 
     // Others
     public const int CheckerSize = 10;

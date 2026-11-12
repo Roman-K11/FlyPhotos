@@ -306,6 +306,9 @@ Definições &gt; Aplicações &gt; Aplicações predefinidas.</value>
   <data name="Exif_CopyTooltip" xml:space="preserve">
     <value>Copiar para a área de transferência</value>
   </data>
+  <data name="Exif_ShowMore" xml:space="preserve">
+    <value>Mostrar mais</value>
+  </data>
   <data name="Exif_ShowAll" xml:space="preserve">
     <value>Mostrar tudo</value>
   </data>
@@ -454,7 +457,7 @@ Definições &gt; Aplicações &gt; Aplicações predefinidas.</value>
     <value>Apoiar FlyPhotos</value>
   </data>
   <data name="SettingsCardExternalApps.Description" xml:space="preserve">
-    <value>Selecione aplicações externas para adicionar como atalhos.</value>
+    <value>Selecione aplicações externas para adicionar como atalhos. Mantenha premido um atalho para o remover.</value>
   </data>
   <data name="SettingsCardExternalApps.Header" xml:space="preserve">
     <value>Selecionar aplicações externas</value>
@@ -837,6 +840,18 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   </data>
   <data name="TextCtrlMouseWheelAction.Text" xml:space="preserve">
     <value>Aumentar ou diminuir sempre o zoom</value>
+  </data>
+  <data name="SettingsCardShiftMouseWheel.Header" xml:space="preserve">
+    <value>Shift + Roda do rato</value>
+  </data>
+  <data name="TextShiftMouseWheelAction.Text" xml:space="preserve">
+    <value>Aumentar ou diminuir sempre o zoom em pequenos passos</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Header" xml:space="preserve">
+    <value>Passo do zoom fino</value>
+  </data>
+  <data name="SettingsCardFineZoomStep.Description" xml:space="preserve">
+    <value>Define o passo do zoom fino em % relativamente ao nível de zoom atual. Por exemplo, um passo de 5% altera o zoom de 50% para 52,5%.</value>
   </data>
   <data name="SettingsCardAltMouseWheel.Header" xml:space="preserve">
     <value>Alt + Roda do rato</value>
@@ -1299,5 +1314,56 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar ou retomar o diaporama</value>
+  </data>
+  <data name="SettingsCardListSource.Header" xml:space="preserve">
+    <value>Criar a lista de fotos a partir de</value>
+  </data>
+  <data name="ListSourceDescription_Explorer" xml:space="preserve">
+    <value>Reflete exatamente o que vê no Explorador de Ficheiros do Windows. Mantém os resultados de pesquisa atuais, os filtros ativos e a ordenação do Windows.</value>
+  </data>
+  <data name="ListSourceDescription_Folder" xml:space="preserve">
+    <value>Carrega todas as imagens da pasta de acordo com as definições «Ordenar por» e «Ordem» abaixo.</value>
+  </data>
+  <data name="ComboListSourceItemExplorer.Content" xml:space="preserve">
+    <value>Janela do Explorador de Ficheiros</value>
+  </data>
+  <data name="ComboListSourceItemFolder.Content" xml:space="preserve">
+    <value>Pasta</value>
+  </data>
+  <data name="SettingsCardFolderSortBy.Header" xml:space="preserve">
+    <value>Ordenar por</value>
+  </data>
+  <data name="ComboFolderSortByItemName.Content" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="ComboFolderSortByItemDateModified.Content" xml:space="preserve">
+    <value>Data de modificação</value>
+  </data>
+  <data name="ComboFolderSortByItemDateCreated.Content" xml:space="preserve">
+    <value>Data de criação</value>
+  </data>
+  <data name="ComboFolderSortByItemSize.Content" xml:space="preserve">
+    <value>Tamanho</value>
+  </data>
+  <data name="SettingsCardFolderSortOrder.Header" xml:space="preserve">
+    <value>Ordem</value>
+  </data>
+  <data name="ComboFolderSortOrderItemAscending.Content" xml:space="preserve">
+    <value>Ascendente</value>
+  </data>
+  <data name="ComboFolderSortOrderItemDescending.Content" xml:space="preserve">
+    <value>Descendente</value>
+  </data>
+  <data name="ShortcutName_NextFolder" xml:space="preserve">
+    <value>Pasta seguinte</value>
+  </data>
+  <data name="ShortcutName_PrevFolder" xml:space="preserve">
+    <value>Pasta anterior</value>
+  </data>
+  <data name="ShortcutDesc_NextFolder" xml:space="preserve">
+    <value>Apenas no modo Pasta: abre a pasta seguinte dentro da pasta principal</value>
+  </data>
+  <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
+    <value>Apenas no modo Pasta: abre a pasta anterior dentro da pasta principal</value>
   </data>
 </root>

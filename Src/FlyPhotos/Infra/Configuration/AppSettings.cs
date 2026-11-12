@@ -21,6 +21,7 @@ public class AppSettings
 
     [JsonConverter(typeof(JsonStringEnumConverter<DefaultMouseWheelBehavior>))]
     public DefaultMouseWheelBehavior DefaultMouseWheelBehavior { get; set; } = DefaultMouseWheelBehavior.Zoom;
+    public int FineZoomStepPercent { get; set; } = 2;
 
     [JsonConverter(typeof(JsonStringEnumConverter<PanZoomBehaviourOnNavigation>))]
     public PanZoomBehaviourOnNavigation PanZoomBehaviourOnNavigation { get; set; } = PanZoomBehaviourOnNavigation.Reset;
@@ -114,6 +115,13 @@ public class AppSettings
     /// Hard cap: 60 seconds. Default false (animation does not extend the slide).
     /// </summary>
     public bool WaitForAnimationEnd { get; set; } = false;
+    [JsonConverter(typeof(JsonStringEnumConverter<ListSource>))]
+    public ListSource ListSource { get; set; } = ListSource.Explorer;
+
+    [JsonConverter(typeof(JsonStringEnumConverter<FolderSortBy>))]
+    public FolderSortBy FolderSortBy { get; set; } = FolderSortBy.Name;
+
+    public bool FolderSortDescending { get; set; } = false;
 
     // String serialization for elements is handled by [JsonConverter] on the RawDecoder type,
     // since property-level JsonStringEnumConverter<T> does not apply to collection elements.
