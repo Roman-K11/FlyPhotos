@@ -867,6 +867,15 @@ internal partial class CanvasController : ICanvasController
         });
     }
 
+    public void ResetAnimationOnCurrentRenderer()
+    {
+        _pump.Enqueue(() =>
+        {
+            if (_currentRenderer is AnimatedImageRenderer anim)
+                anim.ResetToStart();
+        });
+    }
+
     /// <summary>
     /// Resumes the animation on the current renderer. If the animation had never started
     /// (e.g. the slideshow paused during the crossfade that was about to reveal it),

@@ -86,12 +86,46 @@ internal sealed class SlideshowEngine : IDisposable
         Logger.Info("Starting slideshow");
         _executionStateBlock = new ExecutionStateBlock();
 
+        if (AppConfig.Settings.WaitForAnimationEnd)
+        {
+            // Set the default interval first so the timer starts immediately.
+            _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+            _tickStartUtc = DateTime.UtcNow;
+            _slideTimer.Interval = _currentInterval;
+            _slideTimer.Start();
+            SetState(SlideshowState.Playing);
+
+            // Then recompute the interval asynchronously based on the current animation.
+            _ = RecomputeStartIntervalAsync();
+            return;
+        }
+
         _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
 
         SetState(SlideshowState.Playing);
+    }
+
+    private async Task RecomputeStartIntervalAsync()
+    {
+        // Give the renderer time to apply the reset and start playback.
+        await Task.Delay(100);
+        if (_disposed || _state != SlideshowState.Playing) return;
+
+        var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        var state = await _canvasController.GetCurrentAnimationState();
+
+        if (_disposed || _state != SlideshowState.Playing) return;
+
+        _currentInterval = state.HasValue
+            ? ComputeIntervalFromState(state.Value, delay)
+            : delay;
+
+        _tickStartUtc = DateTime.UtcNow;
+        _slideTimer.Interval = _currentInterval;
+        _slideTimer.Start();
     }
 
     public void Pause()
@@ -303,25 +337,29 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Tick -= OnSlideTimerTick;
         _executionStateBlock?.Dispose();
     }
-    private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay,
-        bool includeCrossfade = true)
+    private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay, bool includeCrossfade = true)
     {
         var duration = state.Duration;
         if (duration <= TimeSpan.Zero || duration > Constants.SlideshowAnimationHardCap)
             return delay;
 
-        long totalTicks = delay.Ticks;
-        long durationTicks = duration.Ticks;
+        // How much time is left until the end of the CURRENT cycle.
+        var elapsedInCycle = TimeSpan.FromTicks(state.Elapsed.Ticks % duration.Ticks);
+        var untilNextCycleEnd = duration - elapsedInCycle;
 
-        long baseCycles = totalTicks / durationTicks;
-        long delayRemainTicks = totalTicks - baseCycles * durationTicks;
+        // Subtract the current cycle time from the delay.
+        var remainingDelay = delay - untilNextCycleEnd;
+        if (remainingDelay < TimeSpan.Zero) remainingDelay = TimeSpan.Zero;
+
+        long remainingDelayTicks = remainingDelay.Ticks;
+        long durationTicks = duration.Ticks;
+        long baseCycles = remainingDelayTicks / durationTicks;
+        long remainTicks = remainingDelayTicks - baseCycles * durationTicks;
         long thresholdTicks = (long)(durationTicks * Constants.SlideshowAnimationCycleThresholdRatio);
 
-        long finalCycles = delayRemainTicks >= thresholdTicks
-            ? baseCycles + 1
-            : Math.Max(1, baseCycles);
+        long extraCycles = remainTicks >= thresholdTicks ? baseCycles + 1 : baseCycles;
 
-        var tActual = TimeSpan.FromTicks(finalCycles * durationTicks);
+        var tActual = untilNextCycleEnd + TimeSpan.FromTicks(extraCycles * durationTicks);
         return includeCrossfade
             ? tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs)
             : tActual;

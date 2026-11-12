@@ -525,6 +525,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // Force the current photo (and every subsequent slide) to contain view immediately,
         // so the first slide is already correct — no need to navigate away and back.
         _canvasController.SetSlideshowView(true, resetView: true);
+        _canvasController.ResetAnimationOnCurrentRenderer(); 
 
         // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
         BorderButtonPanel.Visibility = Visibility.Collapsed;
@@ -1292,69 +1293,49 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         }
     }
 
-    private void MainLayout_DragOver(object sender, DragEventArgs e)
-    {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
-        {
-            // This is the correct and sufficient place to set AcceptedOperation and DragUIOverride.
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.IsCaptionVisible = true;
-            e.DragUIOverride.Caption = "Open image";
-        }
-        else
-        {
-            e.AcceptedOperation = DataPackageOperation.None;
-        }
-    }
-
-    private void MainLayout_DragLeave(object sender, DragEventArgs e)
-    {
-        // Optional: reset visual feedback if you add any
-    }
-
     private async void MainLayout_Drop(object sender, DragEventArgs e)
     {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+            return;
+
         try
         {
-            if (!e.DataView.Contains(StandardDataFormats.StorageItems))
-                return;
-
             var deferral = e.GetDeferral();
-            var storageItems = await e.DataView.GetStorageItemsAsync();
-
-            // Collect all dropped file paths into a set for O(1) lookup.
-            // CRITICAL: StringComparer.OrdinalIgnoreCase handles Windows case-insensitive paths.
-            var droppedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var item in storageItems)
+            IReadOnlyList<string> droppedPaths;
+            try
             {
-                if (item is Windows.Storage.StorageFile file)
+                var storageItems = await e.DataView.GetStorageItemsAsync();
+                var paths = new List<string>(storageItems.Count);
+                foreach (var item in storageItems)
                 {
-                    var extension = System.IO.Path.GetExtension(file.Path);
-                    if (!string.IsNullOrEmpty(extension) &&
-                        CodecDiscovery.SupportedExtensions.Contains(extension))
+                    if (item is Windows.Storage.StorageFile file)
                     {
-                        droppedPaths.Add(file.Path);
+                        var ext = System.IO.Path.GetExtension(file.Path);
+                        if (!string.IsNullOrEmpty(ext) &&
+                            CodecDiscovery.SupportedExtensions.Contains(ext))
+                        {
+                            paths.Add(file.Path);
+                        }
                     }
                 }
+                droppedPaths = paths;
+            }
+            finally
+            {
+                // CRITICAL: complete the deferral BEFORE any shell COM call.
+                deferral.Complete();
             }
 
             if (droppedPaths.Count == 0)
-            {
-                deferral.Complete();
                 return;
-            }
 
-            // Single file: old behavior — scan the folder, preserve Explorer HWND for focus.
             if (droppedPaths.Count == 1)
             {
-                var singlePath = droppedPaths.First();
                 var sourceHwnd = AppConfig.Volatile.LaunchForegroundWindow;
-                await _photoController.LoadPhotoFromNewFolderAsync(singlePath, sourceHwnd);
-                deferral.Complete();
+                await _photoController.LoadPhotoFromNewFolderAsync(droppedPaths[0], sourceHwnd);
                 return;
             }
 
-            // Multiple files: build a Picasa-style conditional playlist in the correct Explorer sort order.
             var sourceHwndForList = AppConfig.Volatile.LaunchForegroundWindow;
             IReadOnlyList<string>? orderedList = null;
 
@@ -1365,7 +1346,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                     var fullExplorerList = NativeWrapper.GetFileListFromExplorerWindow(sourceHwndForList);
                     if (fullExplorerList.Count > 0)
                     {
-                        orderedList = FileDiscovery.FilterByExplorerOrder(fullExplorerList, droppedPaths);
+                        var set = new HashSet<string>(droppedPaths, StringComparer.OrdinalIgnoreCase);
+                        orderedList = FileDiscovery.FilterByExplorerOrder(fullExplorerList, set);
                     }
                 }
                 catch (Exception ex)
@@ -1374,14 +1356,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 }
             }
 
-            // Fallback: if Explorer query failed or returned nothing, use the StorageItems order.
-            if (orderedList == null || orderedList.Count == 0)
-            {
-                orderedList = droppedPaths.ToList();
-            }
-
+            orderedList ??= droppedPaths;
             await _photoController.LoadExplicitPhotoListAsync(orderedList);
-            deferral.Complete();
         }
         catch (Exception ex)
         {

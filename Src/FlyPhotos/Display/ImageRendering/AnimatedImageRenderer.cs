@@ -65,6 +65,20 @@ internal partial class AnimatedImageRenderer : IRenderer
         _requestInvalidate();
     }
 
+    /// <summary>
+    /// Resets the animation to its first frame and stops the stopwatch.
+    /// Used when entering slideshow mode so the first cycle plays from the beginning.
+    /// </summary>
+    public void ResetToStart()
+    {
+        if (_isDisposed) return;
+        _paused = true;
+        _hasStarted = false;
+        _stopwatch.Restart();
+        _stopwatch.Stop();
+        _ = _animator.UpdateAsync(TimeSpan.Zero);
+    }
+
     public AnimatedImageRenderer(CanvasAnimatedControl canvas, IAnimator animator, bool supportsTransparency,
         Action requestInvalidate)
     {
