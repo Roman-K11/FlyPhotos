@@ -526,6 +526,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // so the first slide is already correct — no need to navigate away and back.
         _canvasController.SetSlideshowView(true, resetView: true);
         _canvasController.ResetAnimationOnCurrentRenderer(); 
+        _canvasController.ResumeAnimations();
 
         // Switch to the dedicated slideshow toolbar (Previous, Pause, Next).
         BorderButtonPanel.Visibility = Visibility.Collapsed;
@@ -1293,6 +1294,26 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         }
     }
 
+    
+    private void MainLayout_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            // This is the correct and sufficient place to set AcceptedOperation and DragUIOverride.
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            e.DragUIOverride.IsCaptionVisible = true;
+            e.DragUIOverride.Caption = "Open image";
+        }
+        else
+        {
+            e.AcceptedOperation = DataPackageOperation.None;
+        }
+    }
+
+    private void MainLayout_DragLeave(object sender, DragEventArgs e)
+    {
+        // Optional: reset visual feedback if you add any
+    }    
     private async void MainLayout_Drop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems))
