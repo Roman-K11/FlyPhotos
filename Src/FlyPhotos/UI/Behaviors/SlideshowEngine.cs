@@ -237,10 +237,18 @@ internal sealed class SlideshowEngine : IDisposable
 
         if (AppConfig.Settings.WaitForAnimationEnd)
         {
-            var state = await _canvasController.GetCurrentAnimationState();
+            // Same path as OnSlideTimerTick: treat the incoming renderer as starting
+            // from elapsed = 0. Previously this used GetCurrentAnimationState(), whose
+            // real elapsed (~100 ms after crossfade) shifted extraCycles by ±1 near the
+            // 0.7 × duration threshold, so the same photo played a different number of
+            // cycles depending on whether it was reached by auto-tick or manual nav.
+            var duration = await _canvasController.GetIncomingAnimationDuration();
             if (_disposed || _state != SlideshowState.Playing) return;
-            if (state.HasValue)
-                interval = ComputeIntervalFromState(state.Value, delay);
+            if (duration.HasValue)
+            {
+                var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
+                interval = ComputeIntervalFromState(freshState, delay);
+            }
         }
 
         if (_disposed || _state != SlideshowState.Playing) return;

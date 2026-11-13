@@ -94,9 +94,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     // Tracks whether the window was in full-screen mode before the slideshow started,
     // so we can restore that state when the slideshow ends.
     private bool _wasFullScreenBeforeSlideshow;
-    // Slideshow state: saved checkered background setting to restore on exit
-    private bool _checkeredBackgroundBeforeSlideshow;
-
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
     private int _horizontalDeltaAccumulator;
