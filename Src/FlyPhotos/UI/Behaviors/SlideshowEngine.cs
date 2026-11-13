@@ -84,6 +84,7 @@ internal sealed class SlideshowEngine : IDisposable
         if (IsActive) throw new InvalidOperationException("Slideshow is already active.");
 
         Logger.Info("Starting slideshow");
+        Logger.Info($"[Slideshow] Start: delay={AppConfig.Settings.SlideshowDelaySeconds}s, WaitForAnimationEnd={AppConfig.Settings.WaitForAnimationEnd}");
         _executionStateBlock = new ExecutionStateBlock();
 
         if (AppConfig.Settings.WaitForAnimationEnd)
@@ -94,7 +95,7 @@ internal sealed class SlideshowEngine : IDisposable
             return;
         }
 
-        _currentInterval = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
+        _currentInterval = SubtractCrossfade(TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds));
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
@@ -104,19 +105,26 @@ internal sealed class SlideshowEngine : IDisposable
 
     private async Task RecomputeStartIntervalAsync()
     {
-        // Give the renderer time to apply the reset and start playback.
         await Task.Delay(100);
         if (_disposed || _state != SlideshowState.Playing) return;
 
         var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
-        var state = await _canvasController.GetCurrentAnimationState();
+        TimeSpan interval = delay;
+
+        if (AppConfig.Settings.WaitForAnimationEnd)
+        {
+            var duration = await _canvasController.GetIncomingAnimationDuration();
+            if (_disposed || _state != SlideshowState.Playing) return;
+            if (duration.HasValue)
+            {
+                var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
+                interval = ComputeIntervalFromState(freshState, delay);
+            }
+        }
 
         if (_disposed || _state != SlideshowState.Playing) return;
 
-        _currentInterval = state.HasValue
-            ? ComputeIntervalFromState(state.Value, delay)
-            : delay;
-
+        _currentInterval = interval;
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;
         _slideTimer.Start();
@@ -225,7 +233,7 @@ internal sealed class SlideshowEngine : IDisposable
         if (_disposed || _state != SlideshowState.Playing) return;
 
         var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
-        var interval = delay;
+        var interval = SubtractCrossfade(delay);
 
         if (AppConfig.Settings.WaitForAnimationEnd)
         {
@@ -276,31 +284,33 @@ internal sealed class SlideshowEngine : IDisposable
     private async void OnSlideTimerTick(DispatcherQueueTimer sender, object args)
     {
         _slideTimer.Stop();
-
         if (_disposed || _state != SlideshowState.Playing) return;
 
         try
         {
             var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
-            TimeSpan nextInterval = delay;
 
-            if (AppConfig.Settings.WaitForAnimationEnd)
-            {
-                var state = await _canvasController.GetCurrentAnimationState();
-
-                if (_disposed || _state != SlideshowState.Playing) return;
-
-                if (state.HasValue)
-                    nextInterval = ComputeIntervalFromState(state.Value, delay);
-            }
-
+            // Advance FIRST so the next photo becomes the incoming renderer.
+            await _photoController.Fly(NavDirection.Next, wrapAround: true);
             if (_disposed || _state != SlideshowState.Playing) return;
 
-            await _photoController.Fly(NavDirection.Next, wrapAround: true);
+            // Compute interval for the INCOMING photo, using its own duration and elapsed = 0
+            // (the incoming animation starts fresh after crossfade).
+            TimeSpan interval = SubtractCrossfade(delay);
+            if (AppConfig.Settings.WaitForAnimationEnd)
+            {
+                var duration = await _canvasController.GetIncomingAnimationDuration();
+                if (_disposed || _state != SlideshowState.Playing) return;
+                if (duration.HasValue)
+                {
+                    var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
+                    interval = ComputeIntervalFromState(freshState, delay);
+                }
+            }
 
             if (_state == SlideshowState.Playing)
             {
-                _currentInterval = nextInterval;
+                _currentInterval = interval;
                 _tickStartUtc = DateTime.UtcNow;
                 _slideTimer.Interval = _currentInterval;
                 _slideTimer.Start();
@@ -331,6 +341,19 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Tick -= OnSlideTimerTick;
         _executionStateBlock?.Dispose();
     }
+        /// <summary>
+    /// Subtracts the crossfade duration from <paramref name="interval"/> so the
+    /// outgoing animation ends exactly when the crossfade completes. Used when
+    /// WaitForAnimationEnd is disabled: the slide should switch every
+    /// (delay - crossfade) seconds, because the incoming renderer is fully
+    /// visible only after the fade ends.
+    /// </summary>
+    private static TimeSpan SubtractCrossfade(TimeSpan interval)
+    {
+        if (!AppConfig.Settings.EnableCrossfadeTransitions) return interval;
+        var result = interval - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
+        return result < TimeSpan.Zero ? TimeSpan.Zero : result;
+    }
     private static TimeSpan ComputeIntervalFromState(CurrentAnimationState state, TimeSpan delay, bool includeCrossfade = true)
     {
         var duration = state.Duration;
@@ -354,9 +377,16 @@ internal sealed class SlideshowEngine : IDisposable
         long extraCycles = remainTicks >= thresholdTicks ? baseCycles + 1 : baseCycles;
 
         var tActual = untilNextCycleEnd + TimeSpan.FromTicks(extraCycles * durationTicks);
+        Logger.Info($"[Slideshow] Compute: duration={duration.TotalSeconds:F3}s, elapsed={state.Elapsed.TotalSeconds:F3}s, untilEnd={untilNextCycleEnd.TotalSeconds:F3}s, extraCycles={extraCycles}, tActual={tActual.TotalSeconds:F3}s");
         
-        return includeCrossfade && AppConfig.Settings.EnableCrossfadeTransitions
-            ? tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs)
-            : tActual;
+        // TEMP (visual check): start the crossfade BEFORE the cycle ends, so the outgoing
+        // animation finishes exactly when the fade completes. Avoids showing ~0.7 s of
+        // the (N+1)-th cycle during the crossfade.
+        if (includeCrossfade && AppConfig.Settings.EnableCrossfadeTransitions)
+        {
+            var result = tActual - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
+            return result < TimeSpan.Zero ? TimeSpan.Zero : result;
+        }
+        return tActual;
     }
 }

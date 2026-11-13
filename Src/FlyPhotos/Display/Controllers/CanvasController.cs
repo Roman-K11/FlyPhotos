@@ -353,11 +353,10 @@ internal partial class CanvasController : ICanvasController
 
                     _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                         ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
-                    // HQ upgrade may swap a StaticImageRenderer (preview first frame) for an
-                    // AnimatedImageRenderer. In that case the animation starts here, matching
-                    // the behavior of a direct install. Static renderers ignore the call.
-                    if (!_animationsPaused)
-                        newRenderer.OnBecameVisible();
+                    // TEMP (visual check): do NOT start the incoming animation here. It starts once
+                    // the crossfade completes (D2dCanvas_Update -> OnBecameVisible), from frame 0.
+                    // Previously this started the stopwatch and the second OnBecameVisible restarted
+                    // it, so the incoming animation visibly ran during the fade and then rewound to 0.
                     RequestInvalidate();
                     return;
                 }
@@ -833,6 +832,34 @@ internal partial class CanvasController : ICanvasController
 
                 tcs.TrySetResult(new CurrentAnimationState(
                     duration.Value, anim.ElapsedTime, !anim.IsPaused));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine(ex);
+                tcs.TrySetResult(null);
+            }
+        });
+        return tcs.Task;
+    }
+
+    /// <summary>
+    /// Duration of the incoming animation, or <c>null</c> for a static photo or unknown
+    /// format. While a crossfade is in flight, returns the incoming renderer's duration;
+    /// otherwise the current renderer's. Used by the slideshow to compute the interval
+    /// for a photo that has just become the visible one.
+    /// </summary>
+    public Task<TimeSpan?> GetIncomingAnimationDuration()
+    {
+        var tcs = new TaskCompletionSource<TimeSpan?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _pump.Enqueue(() =>
+        {
+            try
+            {
+                if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+                    tcs.TrySetResult((_crossfadeAnimator.IncomingRenderer as AnimatedImageRenderer)?.AnimationDuration);
+                else
+                    tcs.TrySetResult((_currentRenderer as AnimatedImageRenderer)?.AnimationDuration);
             }
             catch (Exception ex)
             {

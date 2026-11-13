@@ -18,6 +18,13 @@ internal interface ICanvasController : IDisposable
     /// since the animation started; IsPlaying = false while paused (slideshow pause).
     /// </summary>
     Task<CurrentAnimationState?> GetCurrentAnimationState();
+    /// <summary>
+    /// Duration of the incoming animation, or <c>null</c> for a static photo or unknown
+    /// format. While a crossfade is in flight, returns the incoming renderer's duration;
+    /// otherwise the current renderer's. Used by the slideshow to compute the interval
+    /// for a photo that has just become the visible one.
+    /// </summary>
+    Task<TimeSpan?> GetIncomingAnimationDuration();
 
     /// <summary>Pauses any active animation on the current renderer.</summary>
     void PauseAnimations();

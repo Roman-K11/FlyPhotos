@@ -10,11 +10,13 @@ using FlyPhotos.Infra.Configuration;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.UI.Xaml;
+using NLog;
 
 namespace FlyPhotos.Display.ImageRendering;
 
 internal partial class AnimatedImageRenderer : IRenderer
 {
+    private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private readonly CanvasAnimatedControl _canvas;
     private readonly IAnimator _animator;
     private readonly Action _requestInvalidate;
@@ -71,6 +73,7 @@ internal partial class AnimatedImageRenderer : IRenderer
     /// </summary>
     public void ResetToStart()
     {
+        Logger.Info($"[Anim] ResetToStart: {_animator.GetType().Name}, prevElapsed={_stopwatch.Elapsed}, TotalDuration={_animator.TotalDuration}");
         if (_isDisposed) return;
         _paused = true;
         _hasStarted = false;
@@ -84,6 +87,7 @@ internal partial class AnimatedImageRenderer : IRenderer
     {
         _canvas = canvas;
         _animator = animator;
+        Logger.Info($"[Anim] Created {_animator.GetType().Name}, TotalDuration={_animator.TotalDuration}");
         _supportsTransparency = supportsTransparency;
         _requestInvalidate = requestInvalidate;
         _stopwatch.Start();
