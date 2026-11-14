@@ -71,7 +71,13 @@ internal sealed class CrossfadeAnimator : IDisposable
         // one at the midpoint of the fade. Midpoint is chosen so it lines up with
         // the cycle boundary of the outgoing animation — see
         // SlideshowEngine.ComputeIntervalFromState.
-        if (_allowMidpointSwitch && !_oldPausedMidFade && Progress >= 0.5f)
+        // Skip the midpoint switch when the incoming animation has no known duration —
+        // cycle alignment is impossible, freezing the outgoing at a random phase looks
+        // like a hang. Fall back to a plain linear crossfade.
+        bool incomingHasKnownDuration =
+            (_incomingRenderer as AnimatedImageRenderer)?.AnimationDuration.HasValue == true;
+
+        if (_allowMidpointSwitch && incomingHasKnownDuration && !_oldPausedMidFade && Progress >= 0.5f)
         {
             _oldPausedMidFade = true;
             if (_outgoingRenderer is AnimatedImageRenderer oldAnim)
