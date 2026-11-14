@@ -371,7 +371,8 @@ internal partial class CanvasController : ICanvasController
                 && oldRenderer != null)
             {
                 _crossfadeAnimator = new CrossfadeAnimator(
-                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs), _canvasViewState);
+                    oldRenderer, newRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs), _canvasViewState,
+                    allowMidpointSwitch: AppConfig.Settings.WaitForAnimationEnd);
 
                 _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                     ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
@@ -581,21 +582,37 @@ internal partial class CanvasController : ICanvasController
         _pump.Drain();
         _canvasViewManager.OnUpdate();
 
+        var animatedFrameReady = false;
+
         // Update crossfade progress
         if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
         {
             _crossfadeAnimator.Update(args.Timing.ElapsedTime);
             if (!_crossfadeAnimator.IsActive)
             {
-                _currentRenderer = _crossfadeAnimator.Complete();
+                var incoming = _crossfadeAnimator.Complete();
+                _currentRenderer = incoming;
                 _crossfadeAnimator.Dispose();
                 _crossfadeAnimator = null;
-                if (!_animationsPaused)
-                _currentRenderer.OnBecameVisible();
+                // Midpoint switch (WaitForAnimationEnd) may already have started the
+                // incoming animation; do not restart its stopwatch — that would rewind
+                // it to frame 0 right when it becomes the visible renderer.
+                if (!_animationsPaused && incoming is AnimatedImageRenderer ia && !ia.HasStarted)
+                    incoming.OnBecameVisible();
+            }
+            else if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+            {
+                // Drive the incoming animation DURING the crossfade. Without this, frames
+                // are never decoded on the incoming side: the surface stays on frame 0
+                // until the crossfade completes and it becomes _currentRenderer, so the
+                // new animation visibly "starts only after the fade ends" even though
+                // OnBecameVisible was already called at the midpoint.
+                animatedFrameReady |= incomingAnim.OnUpdate();
             }
         }
 
-        var animatedFrameReady = _currentRenderer is AnimatedImageRenderer animRenderer && animRenderer.OnUpdate();
+        if (_currentRenderer is AnimatedImageRenderer animRenderer)
+            animatedFrameReady |= animRenderer.OnUpdate();
 
         lock (_hitTestLock)
         {

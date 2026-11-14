@@ -18,6 +18,9 @@ internal sealed class CrossfadeAnimator : IDisposable
     private readonly TimeSpan _duration;
     private TimeSpan _elapsed;
     private bool _paused;
+    private readonly bool _allowMidpointSwitch;
+    private bool _oldPausedMidFade;
+    private bool _incomingStartedMidFade;
     private bool _isDisposed;
 
     // Snapshot of the outgoing renderer's view state to prevent stretching/shrinking 
@@ -39,7 +42,8 @@ internal sealed class CrossfadeAnimator : IDisposable
         IRenderer outgoing, 
         IRenderer incoming, 
         TimeSpan duration,
-        CanvasViewState outgoingViewState)
+        CanvasViewState outgoingViewState,
+        bool allowMidpointSwitch = false)
     {
         _outgoingRenderer = outgoing ?? throw new ArgumentNullException(nameof(outgoing));
         _incomingRenderer = incoming ?? throw new ArgumentNullException(nameof(incoming));
@@ -53,6 +57,7 @@ internal sealed class CrossfadeAnimator : IDisposable
         _outgoingScale = outgoingViewState.Scale;
         _outgoingImagePos = outgoingViewState.ImagePos;
         _outgoingRotation = outgoingViewState.Rotation;
+        _allowMidpointSwitch = allowMidpointSwitch;
     }
 
     public void Update(TimeSpan delta)
@@ -60,6 +65,25 @@ internal sealed class CrossfadeAnimator : IDisposable
         if (_isDisposed || _paused) return;
         _elapsed += delta;
         if (_elapsed > _duration) _elapsed = _duration;
+
+        // TEMP (visual comparison): when enabled by the caller (slideshow with
+        // WaitForAnimationEnd), pause the outgoing animation and start the incoming
+        // one at the midpoint of the fade. Midpoint is chosen so it lines up with
+        // the cycle boundary of the outgoing animation — see
+        // SlideshowEngine.ComputeIntervalFromState.
+        if (_allowMidpointSwitch && !_oldPausedMidFade && Progress >= 0.5f)
+        {
+            _oldPausedMidFade = true;
+            if (_outgoingRenderer is AnimatedImageRenderer oldAnim)
+                oldAnim.PauseAnimation();
+
+            if (!_incomingStartedMidFade)
+            {
+                _incomingStartedMidFade = true;
+                if (_incomingRenderer is AnimatedImageRenderer newAnim)
+                    newAnim.OnBecameVisible();
+            }
+        }
     }
     /// <summary>
     /// Freezes crossfade progress. Update() becomes a no-op until Resume() is called.
@@ -76,6 +100,9 @@ internal sealed class CrossfadeAnimator : IDisposable
     {
         _paused = false;
         _elapsed = TimeSpan.Zero;
+        // Let Update re-evaluate the midpoint on the restarted timeline. Incoming
+        // stays started (it is already running) — do not un-start it.
+        _oldPausedMidFade = false;
     }
 
     public void Draw(CanvasDrawingSession session, CanvasViewState currentViewState, 
@@ -128,9 +155,21 @@ internal sealed class CrossfadeAnimator : IDisposable
     public IRenderer? ReplaceIncoming(IRenderer newIncoming)
     {
         if (_isDisposed || newIncoming == null) return null;
-        
+
         var old = _incomingRenderer;
         _incomingRenderer = newIncoming;
+
+        // If midpoint has already passed (typical when animator construction is slow:
+        // AVIF / complex GIF), OnBecameVisible was consumed by the previous static
+        // incoming and will never be re-issued. Start the new animated renderer now
+        // so it does not pop in at whatever partial alpha is left.
+        if (_incomingStartedMidFade
+            && newIncoming is AnimatedImageRenderer newAnim
+            && !newAnim.HasStarted)
+        {
+            newAnim.OnBecameVisible();
+        }
+
         return old;
     }
 

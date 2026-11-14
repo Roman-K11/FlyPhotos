@@ -385,16 +385,15 @@ internal sealed class SlideshowEngine : IDisposable
         long extraCycles = remainTicks >= thresholdTicks ? baseCycles + 1 : baseCycles;
 
         var tActual = untilNextCycleEnd + TimeSpan.FromTicks(extraCycles * durationTicks);
-        Logger.Info($"[Slideshow] Compute: duration={duration.TotalSeconds:F3}s, elapsed={state.Elapsed.TotalSeconds:F3}s, untilEnd={untilNextCycleEnd.TotalSeconds:F3}s, extraCycles={extraCycles}, tActual={tActual.TotalSeconds:F3}s");
-        
-        // TEMP (visual check): start the crossfade BEFORE the cycle ends, so the outgoing
-        // animation finishes exactly when the fade completes. Avoids showing ~0.7 s of
-        // the (N+1)-th cycle during the crossfade.
+
+        var finalInterval = tActual;
         if (includeCrossfade && AppConfig.Settings.EnableCrossfadeTransitions)
         {
-            var result = tActual - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
-            return result < TimeSpan.Zero ? TimeSpan.Zero : result;
+            finalInterval = tActual - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs / 2);
+            if (finalInterval < TimeSpan.Zero) finalInterval = TimeSpan.Zero;
         }
-        return tActual;
+
+        Logger.Info($"[Slideshow] Compute: duration={duration.TotalSeconds:F3}s, elapsed={state.Elapsed.TotalSeconds:F3}s, untilEnd={untilNextCycleEnd.TotalSeconds:F3}s, extraCycles={extraCycles}, tActual={tActual.TotalSeconds:F3}s, finalInterval={finalInterval.TotalSeconds:F3}s");
+        return finalInterval;
     }
 }
