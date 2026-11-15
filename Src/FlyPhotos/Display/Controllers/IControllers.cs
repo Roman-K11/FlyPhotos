@@ -31,6 +31,15 @@ internal interface ICanvasController : IDisposable
 
     /// <summary>Resumes any paused animation on the current renderer.</summary>
     void ResumeAnimations();
+
+    /// <summary>
+    /// Resets the animation on the current renderer to its first frame and stops the
+    /// stopwatch. Used when entering slideshow mode so the first cycle plays from the
+    /// beginning; also pins the moment the animation restarts, which SlideshowEngine
+    /// uses as the tick origin for freeze-mode cycle alignment.
+    /// </summary>
+    void ResetAnimationOnCurrentRenderer();
+
     void RunAfterQueuedRenderWork(Action action);
 }
 

@@ -80,18 +80,19 @@ internal sealed class SlideshowEngine : IDisposable
 
     public void Start()
     {
-        if (_disposed) throw new ObjectDisposedException(nameof(SlideshowEngine));
-        if (IsActive) throw new InvalidOperationException("Slideshow is already active.");
-
         Logger.Info("Starting slideshow");
-        Logger.Info($"[Slideshow] Start: delay={AppConfig.Settings.SlideshowDelaySeconds}s, WaitForAnimationEnd={AppConfig.Settings.WaitForAnimationEnd}");
+        Logger.Info($"[Slideshow] Start: delay={AppConfig.Settings.SlideshowDelaySeconds}s, WaitForAnimationEnd={AppConfig.Settings.WaitForAnimationEnd}, FreezeAnimationsDuringCrossfade={AppConfig.Settings.FreezeAnimationsDuringCrossfade}");
         _executionStateBlock = new ExecutionStateBlock();
 
-        // Defer the first timer until the incoming renderer is known: static photos get
-        // delay + crossfade (their clean show time equals delay), animations follow the
-        // existing WaitForAnimationEnd / SubtractCrossfade paths. This unifies the initial
-        // interval with the one used after every subsequent Fly (OnSlideTimerTick).
         SetState(SlideshowState.Playing);
+
+        // Reset the current animation to frame 0 and pin the tick origin here, BEFORE
+        // the first interval computation. RecomputeStartIntervalAsync subtracts the
+        // elapsed time from the interval so the first Tick lands exactly at
+        // tickStartUtc + interval, aligned with the (just-restarted) animation cycle.
+        _canvasController.ResetAnimationOnCurrentRenderer();
+        _canvasController.ResumeAnimations();
+        _tickStartUtc = DateTime.UtcNow;
         _ = RecomputeStartIntervalAsync();
     }
 
@@ -101,12 +102,43 @@ internal sealed class SlideshowEngine : IDisposable
         if (_disposed || _state != SlideshowState.Playing) return;
 
         var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
-        var interval = await ComputeCurrentIntervalAsync(delay);
+        var duration = await _canvasController.GetIncomingAnimationDuration();
         if (_disposed || _state != SlideshowState.Playing) return;
 
+        TimeSpan interval;
+        if (!duration.HasValue)
+        {
+            // Static: pure show time = delay, so wall-clock = delay + crossfade.
+            interval = AddCrossfade(delay);
+        }
+        else if (!AppConfig.Settings.WaitForAnimationEnd)
+        {
+            interval = AppConfig.Settings.FreezeAnimationsDuringCrossfade
+                ? AddCrossfade(delay)
+                : SubtractCrossfade(delay);
+        }
+        else if (AppConfig.Settings.FreezeAnimationsDuringCrossfade)
+        {
+            // First tick after Start in freeze mode: no crossfade has run yet, the
+            // renderer is already the current one (started at ResetAnimation in
+            // Start()). The Tick itself will start the crossfade, so the timer must
+            // fire EXACTLY at tActual; the crossfade runs after the Tick and is not
+            // part of this interval. Subsequent ticks use tActual + crossfade.
+            var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
+            interval = ComputeTActual(freshState, delay);
+        }
+        else
+        {
+            var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
+            interval = ComputeIntervalFromState(freshState, delay);
+        }
+
+        var elapsed = DateTime.UtcNow - _tickStartUtc;
+        var remaining = interval - elapsed;
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+
         _currentInterval = interval;
-        _tickStartUtc = DateTime.UtcNow;
-        _slideTimer.Interval = _currentInterval;
+        _slideTimer.Interval = remaining;
         _slideTimer.Start();
     }
 
@@ -192,12 +224,17 @@ internal sealed class SlideshowEngine : IDisposable
         _tickCts?.Cancel();
         _slideTimer.Stop();
 
+        // Manual navigation already started the crossfade on the UI thread (Fly ran
+        // before ResetTimer). Pin the tick origin HERE, before the settle delay, so
+        // the next Tick fires at tickStartUtc + interval and the incoming animation
+        // (which starts at tickStartUtc + crossfade) ends its cycle exactly at the Tick.
+        var tickStartUtc = DateTime.UtcNow;
+
         var cts = new CancellationTokenSource();
         _tickCts = cts;
 
-        // After manual navigation, the crossfade is still in flight and the incoming
-        // animation has not started yet. Wait for it to settle so the state we query
-        // below describes the photo that is actually on screen, not the outgoing one.
+        // Wait for the crossfade to settle so the query below describes the incoming
+        // (now visible) renderer rather than the outgoing one.
         var waitMs = AppConfig.Settings.EnableCrossfadeTransitions
             ? Constants.SlideshowCrossfadeDurationMs + 100
             : 150;
@@ -214,12 +251,14 @@ internal sealed class SlideshowEngine : IDisposable
 
         var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
         var interval = await ComputeCurrentIntervalAsync(delay);
-
         if (_disposed || _state != SlideshowState.Playing) return;
 
+        var remaining = interval - (DateTime.UtcNow - tickStartUtc);
+        if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
+
         _currentInterval = interval;
-        _tickStartUtc = DateTime.UtcNow;
-        _slideTimer.Interval = _currentInterval;
+        _tickStartUtc = tickStartUtc;
+        _slideTimer.Interval = remaining;
         _slideTimer.Start();
     }
 
@@ -258,25 +297,32 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Stop();
         if (_disposed || _state != SlideshowState.Playing) return;
 
+        // Capture the moment the transition starts, BEFORE Fly and the animator
+        // construction. In freeze mode the crossfade must begin exactly on the
+        // outgoing animation's cycle boundary. The next Tick therefore has to fire
+        // at tickStartUtc + interval. Parse lag (100–400 ms for AVIF/WebP) would
+        // otherwise push the boundary past the Tick and freeze would land on a
+        // frame of the (N+1)-th cycle.
+        var tickStartUtc = DateTime.UtcNow;
+
         try
         {
             var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
 
-            // Advance FIRST so the next photo becomes the incoming renderer.
             await _photoController.Fly(NavDirection.Next, wrapAround: true);
             if (_disposed || _state != SlideshowState.Playing) return;
 
-            // Compute interval for the INCOMING photo, using its own duration and elapsed = 0
-            // (the incoming animation starts fresh after crossfade). Static photos get
-            // delay + crossfade so their clean show time — excluding the fade — equals delay.
             var interval = await ComputeCurrentIntervalAsync(delay);
             if (_disposed || _state != SlideshowState.Playing) return;
+
+            var remaining = interval - (DateTime.UtcNow - tickStartUtc);
+            if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
 
             if (_state == SlideshowState.Playing)
             {
                 _currentInterval = interval;
-                _tickStartUtc = DateTime.UtcNow;
-                _slideTimer.Interval = _currentInterval;
+                _tickStartUtc = tickStartUtc;
+                _slideTimer.Interval = remaining;
                 _slideTimer.Start();
             }
         }
@@ -399,5 +445,34 @@ internal sealed class SlideshowEngine : IDisposable
         }
         Logger.Info($"[Slideshow] Compute: duration={duration.TotalSeconds:F3}s, elapsed={state.Elapsed.TotalSeconds:F3}s, untilEnd={untilNextCycleEnd.TotalSeconds:F3}s, extraCycles={extraCycles}, tActual={tActual.TotalSeconds:F3}s, finalInterval={finalInterval.TotalSeconds:F3}s");
         return finalInterval;
+    }
+        /// <summary>
+    /// Returns the cycle-aligned interval without any crossfade suffix. Used only by
+    /// <see cref="RecomputeStartIntervalAsync"/> for the very first tick of a freeze-mode
+    /// slideshow: the outgoing animation is already the current one and the Tick itself
+    /// starts the crossfade, so the timer must fire exactly on the cycle boundary (tActual,
+    /// not tActual + crossfade).
+    /// </summary>
+    private static TimeSpan ComputeTActual(CurrentAnimationState state, TimeSpan delay)
+    {
+        var duration = state.Duration;
+        if (duration <= TimeSpan.Zero || duration > Constants.SlideshowAnimationHardCap)
+            return delay;
+
+        var elapsedInCycle = TimeSpan.FromTicks(state.Elapsed.Ticks % duration.Ticks);
+        var untilNextCycleEnd = duration - elapsedInCycle;
+
+        var remainingDelay = delay - untilNextCycleEnd;
+        if (remainingDelay < TimeSpan.Zero) remainingDelay = TimeSpan.Zero;
+
+        long remainingDelayTicks = remainingDelay.Ticks;
+        long durationTicks = duration.Ticks;
+        long baseCycles = remainingDelayTicks / durationTicks;
+        long remainTicks = remainingDelayTicks - baseCycles * durationTicks;
+        long thresholdTicks = (long)(durationTicks * Constants.SlideshowAnimationCycleThresholdRatio);
+
+        long extraCycles = remainTicks >= thresholdTicks ? baseCycles + 1 : baseCycles;
+
+        return untilNextCycleEnd + TimeSpan.FromTicks(extraCycles * durationTicks);
     }
 }

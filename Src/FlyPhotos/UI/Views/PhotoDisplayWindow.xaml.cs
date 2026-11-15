@@ -520,9 +520,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _canvasController.SetSlideshowView(true, resetView: true);
 
         // Hide canvas for a split second to hide the old frame while the pump applies the reset.
+        // ResetAnimationOnCurrentRenderer is now invoked inside SlideshowEngine.Start(),
+        // so it can capture the exact tick origin for freeze-mode alignment.
         D2dCanvas.Opacity = 0;
-        _canvasController.ResetAnimationOnCurrentRenderer();
-        _canvasController.ResumeAnimations();
         DispatcherQueue.TryEnqueue(() => D2dCanvas.Opacity = 1);
 
         BorderButtonPanel.Visibility = Visibility.Collapsed;
