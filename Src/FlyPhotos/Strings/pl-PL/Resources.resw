@@ -1312,6 +1312,12 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>W pokazie slajdów animowane obrazy (GIF, WebP, APNG, AVIF) zostaną odtworzone co najmniej raz w pełnej pętli przed przejściem dalej. Dłuższe animacje odtwarzają pełną liczbę cykli. Obrazy statyczne nadal korzystają ze skonfigurowanego opóźnienia.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Zatrzymaj animacje podczas przejść</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>W pokazie slajdów animacje są wstrzymywane podczas przenikania: znikający obraz zatrzymuje się na ostatniej klatce, a pojawiający się zaczyna odtwarzanie dopiero po zakończeniu przejścia. Gdy opcja jest wyłączona (domyślnie), animacje są odtwarzane bez przerwy.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Wstrzymaj lub wznów pokaz slajdów</value>
   </data>

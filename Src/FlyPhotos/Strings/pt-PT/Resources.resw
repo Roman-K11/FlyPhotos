@@ -1312,6 +1312,12 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>No diaporama, as imagens animadas (GIF, WebP, APNG, AVIF) são reproduzidas pelo menos um ciclo completo antes de avançar. Animações mais longas reproduzem um número inteiro de ciclos. As imagens estáticas continuam a utilizar o atraso configurado.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Congelar animações durante as transições</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>Na apresentação de diapositivos, as animações ficam em pausa durante o desvanecimento cruzado: a imagem de saída fica parada na última fotograma e a de entrada só começa a ser reproduzida após a conclusão do desvanecimento. Quando desativado (predefinição), as animações continuam a ser reproduzidas durante a transição.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar ou retomar o diaporama</value>
   </data>

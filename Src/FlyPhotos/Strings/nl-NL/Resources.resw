@@ -1312,6 +1312,12 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>In de diavoorstelling spelen geanimeerde afbeeldingen (GIF, WebP, APNG, AVIF) ten minste één volledige lus af alvorens verder te gaan. Langere animaties spelen een geheel aantal cycli af. Statische afbeeldingen gebruiken nog steeds de geconfigureerde vertraging.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Animaties bevriezen tijdens overgangen</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>In de diavoorstelling pauzeren animaties tijdens de crossfade: de uitgaande afbeelding blijft staan op het laatste frame en de binnenkomende afbeelding begint pas met afspelen nadat de vervaging is voltooid. Indien uitgeschakeld (standaard), blijven animaties tijdens de overgang doorspelen.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diavoorstelling pauzeren oder hervatten</value>
   </data>

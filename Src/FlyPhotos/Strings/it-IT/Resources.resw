@@ -1312,6 +1312,12 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Durante la presentazione, le immagini animate (GIF, WebP, APNG, AVIF) riproducono almeno un ciclo completo prima di avanzare. Le animazioni più lunghe riproducono un numero intero di cicli. Le immagini statiche utilizzano comunque il ritardo configurato.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Blocca le animazioni durante le transizioni</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>Nella presentazione, le animazioni si mettono in pausa durante la dissolvenza incrociata: l'immagine in uscita si ferma sull'ultimo fotogramma e quella in entrata inizia a riprodursi solo al termine della dissolvenza. Se disattivato (impostazione predefinita), le animazioni continuano durante la transizione.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Metti in pausa o riprendi la presentazione</value>
   </data>

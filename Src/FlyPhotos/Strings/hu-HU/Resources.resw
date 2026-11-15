@@ -1311,6 +1311,12 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>Diavetítéskor az animált képek (GIF, WebP, APNG, AVIF) legalább egy teljes ciklust lejátszanak a továbblépés előtt. A hosszabb animációk teljes ciklusszámot játszanak le. A statikus képek továbbra is a beállított késleltetést használják.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Animációk kimerevítése az átmenetek alatt</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>Diavetítéskor az animációk szünetelnek az áttűnés alatt: a távozó kép az utolsó képkockáján áll, a bejövő pedig csak az áttűnés befejezése után indul el. Kikapcsolt állapotban (alapértelmezett) az animációk az átmenet alatt is folyamatosan lejátszódnak.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diavetítés szüneteltetése vagy folytatása</value>
   </data>

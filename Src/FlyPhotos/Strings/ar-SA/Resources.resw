@@ -1312,6 +1312,12 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>في عرض الشرائح، يتم تشغيل الصور المتحركة (GIF, WebP, APNG, AVIF) لدورة كاملة واحدة على الأقل قبل الانتقال للشريحة التالية. الرسوم المتحركة الأطول تتكرر لعدد صحيح من الدورات. بينما تستمر الصور الثابتة في استخدام وقت التأخير المحدد.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>تجميد الرسوم المتحركة أثناء الانتقالات</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>في عرض الشرائح، تتوقف الرسوم المتحركة مؤقتًا أثناء التلاشي المتقاطع: تثبت الصورة المغادرة عند إطارها الأخير وتبدأ الصورة القادمة في التشغيل فقط بعد اكتمال التلاشي. عند إيقاف التشغيل (الافتراضي)، تستمر الرسوم المتحركة في التشغيل أثناء الانتقال.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>إيقاف عرض الشرائح مؤقتًا أو استئنافه</value>
   </data>

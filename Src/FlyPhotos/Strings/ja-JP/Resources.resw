@@ -1311,6 +1311,12 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>スライドショーにおいて、アニメーション画像（GIF、WebP、APNG、AVIF）は、次のスライドに進む前に少なくとも1回は完全にループ再生されます。長めのアニメーションは整数回のサイクルで再生されます。静止画像には、設定された間隔が引き続き適用されます。</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>トランジション中にアニメーションを一時停止</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>スライドショーのクロスフェード中、アニメーションが一時停止します。切り替わる前の画像は最後のフレームで停止し、次の画像はフェード完了後に再生を開始します。オフ（既定）の場合、トランジション中もアニメーションは再生され続けます。</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>スライドショーの一時停止または再開</value>
   </data>

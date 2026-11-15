@@ -1312,6 +1312,12 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>在投影片放映中，動態圖片（GIF、WebP、APNG、AVIF）在切換前會至少完整播放一個循環。較長的動畫將播放完整的週期數。靜態圖片仍將使用配置的延遲時間。</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>在過渡期間凍結動畫</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>在投影片放映中，交叉淡入淡出期間動畫會暫停：切出的影像停留在最後一格，切入的影像僅在淡入淡出完成後才開始播放。關閉時（預設），動畫在過渡期間持續播放。</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>暫停或恢復投影片放映</value>
   </data>

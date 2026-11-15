@@ -1312,6 +1312,12 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>En la presentación, las imágenes animadas (GIF, WebP, APNG, AVIF) se reproducen al menos un bucle completo antes de avanzar. Las animaciones más largas se reproducen un número entero de ciclos. Las imágenes estáticas siguen utilizando el retraso configurado.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Congelar animaciones durante las transiciones</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>En la presentación de diapositivas, las animaciones se pausan durante el fundido cruzado: la imagen saliente se detiene en su último fotograma y la entrante comienza a reproducirse solo después de completarse el fundido. Si está desactivado (predeterminado), las animaciones siguen reproduciéndose durante la transición.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar o reanudar la presentación</value>
   </data>
