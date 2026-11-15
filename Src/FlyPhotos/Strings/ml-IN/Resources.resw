@@ -682,6 +682,9 @@
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>ഫോട്ടോ പ്രദർശനം</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>സ്ലൈഡ്ഷോ മോഡ്</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>ആരംഭവും രൂപവും</value>
   </data>

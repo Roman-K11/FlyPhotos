@@ -684,6 +684,9 @@ FlyPhotos를 선택한 다음 항상을 선택합니다.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>사진 표시</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>슬라이드 쇼 모드</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>시작 및 모양</value>
   </data>

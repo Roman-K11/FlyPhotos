@@ -685,6 +685,9 @@
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Відображення фото</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Режим слайд-шоу</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Запуск та зовнішній вигляд</value>
   </data>

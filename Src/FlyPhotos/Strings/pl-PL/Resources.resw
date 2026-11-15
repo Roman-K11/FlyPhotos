@@ -685,6 +685,9 @@ w Ustawieniach &gt; Aplikacje &gt; Aplikacje domyślne.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Wyświetlanie zdjęć</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Tryb pokazu slajdów</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Uruchamianie i wygląd</value>
   </data>

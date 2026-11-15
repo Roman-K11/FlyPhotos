@@ -685,6 +685,9 @@ Instellingen &gt; Apps &gt; Standaard-apps.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Fotoweergave</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Diavoorstellingsmodus</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Opstarten en weergave</value>
   </data>

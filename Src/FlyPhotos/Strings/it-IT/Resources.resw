@@ -685,6 +685,9 @@ Impostazioni &gt; App &gt; App predefinite.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Visualizzazione foto</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Modalità presentazione</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Avvio e aspetto</value>
   </data>

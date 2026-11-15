@@ -684,6 +684,9 @@ FlyPhotosを選択し、「常に」をクリックします。</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>写真の表示</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>スライドショーモード</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>起動と外観</value>
   </data>

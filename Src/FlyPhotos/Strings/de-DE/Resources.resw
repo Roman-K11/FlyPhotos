@@ -685,6 +685,9 @@ Einstellungen &gt; Apps &gt; Standard-Apps.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Fotoanzeige</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Diashow-Modus</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Start und Darstellung</value>
   </data>

@@ -685,6 +685,9 @@
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>照片显示</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>幻灯片模式</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>启动和外观</value>
   </data>

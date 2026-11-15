@@ -685,6 +685,9 @@ Configurações &gt; Aplicativos &gt; Aplicativos padrão.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Exibição de fotos</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Modo de apresentação de slides</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Inicialização e aparência</value>
   </data>

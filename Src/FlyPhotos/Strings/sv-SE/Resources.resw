@@ -685,6 +685,9 @@ Inställningar &gt; Appar &gt; Standardappar.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Fotovisning</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Bildspelsläge</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Start och utseende</value>
   </data>

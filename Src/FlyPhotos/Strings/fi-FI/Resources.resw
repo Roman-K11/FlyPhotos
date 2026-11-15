@@ -685,6 +685,9 @@ Asetukset &gt; Sovellukset &gt; Oletussovellukset.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Kuvan näyttö</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Diaesitystila</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Käynnistys ja ulkoasu</value>
   </data>

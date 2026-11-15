@@ -685,6 +685,9 @@ Definições &gt; Aplicações &gt; Aplicações predefinidas.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Apresentação de fotos</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Modo de apresentação de diapositivos</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Arranque e aspeto</value>
   </data>

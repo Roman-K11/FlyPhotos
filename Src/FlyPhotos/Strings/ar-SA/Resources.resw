@@ -685,6 +685,9 @@
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>عرض الصور</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>وضع عرض الشرائح</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>التشغيل والمظهر</value>
   </data>

@@ -684,6 +684,9 @@ Settings &gt; Apps &gt; Default apps.</value>
   </data>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Photo Display</value>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Slideshow mode</value>
+  </data>
   </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Startup and Appearance</value>

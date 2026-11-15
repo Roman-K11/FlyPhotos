@@ -684,6 +684,9 @@ Válassza ki a FlyPhotos-t, és válassza a Mindig lehetőséget.</value>
   <data name="TextBlockPhotoDisplay.Text" xml:space="preserve">
     <value>Kép megjelenítése</value>
   </data>
+  <data name="TextBlockSlideshowMode.Text" xml:space="preserve">
+    <value>Diavetítés mód</value>
+  </data>
   <data name="TextBlockStartupAndAppearance.Text" xml:space="preserve">
     <value>Indítás és megjelenés</value>
   </data>
