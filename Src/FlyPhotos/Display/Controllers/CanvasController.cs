@@ -353,10 +353,6 @@ internal partial class CanvasController : ICanvasController
 
                     _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                         ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
-                    // TEMP (visual check): do NOT start the incoming animation here. It starts once
-                    // the crossfade completes (D2dCanvas_Update -> OnBecameVisible), from frame 0.
-                    // Previously this started the stopwatch and the second OnBecameVisible restarted
-                    // it, so the incoming animation visibly ran during the fade and then rewound to 0.
                     RequestInvalidate();
                     return;
                 }

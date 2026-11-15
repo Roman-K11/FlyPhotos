@@ -65,11 +65,6 @@ internal sealed class CrossfadeAnimator : IDisposable
         if (_isDisposed || _paused) return;
         _elapsed += delta;
         if (_elapsed > _duration) _elapsed = _duration;
-
-        // TEMP (visual comparison): when enabled by the caller (slideshow with
-        // WaitForAnimationEnd), pause the outgoing animation and start the incoming
-        // one at the midpoint of the fade. Midpoint is chosen so it lines up with
-        // the cycle boundary of the outgoing animation — see
         // SlideshowEngine.ComputeIntervalFromState.
         // Skip the midpoint switch when the incoming animation has no known duration —
         // cycle alignment is impossible, freezing the outgoing at a random phase looks
