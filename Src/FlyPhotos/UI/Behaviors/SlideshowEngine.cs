@@ -84,6 +84,7 @@ internal sealed class SlideshowEngine : IDisposable
         if (IsActive) throw new InvalidOperationException("Slideshow is already active.");
 
         Logger.Info("Starting slideshow");
+        Logger.Info($"[Slideshow] Start: delay={AppConfig.Settings.SlideshowDelaySeconds}s, WaitForAnimationEnd={AppConfig.Settings.WaitForAnimationEnd}");
         _executionStateBlock = new ExecutionStateBlock();
 
         // Defer the first timer until the incoming renderer is known: static photos get
@@ -310,7 +311,14 @@ internal sealed class SlideshowEngine : IDisposable
             return AddCrossfade(delay);
 
         if (!AppConfig.Settings.WaitForAnimationEnd)
-            return SubtractCrossfade(delay);
+        {
+            // Freeze mode + WFAE=false: extend by crossfade so the incoming gets the
+            // full `delay` of pure playtime, matching static behavior. Without freeze,
+            // the incoming plays throughout the fade, so subtract crossfade instead.
+            return AppConfig.Settings.FreezeAnimationsDuringCrossfade
+                ? AddCrossfade(delay)
+                : SubtractCrossfade(delay);
+        }
 
         var freshState = new CurrentAnimationState(duration.Value, TimeSpan.Zero, true);
         return ComputeIntervalFromState(freshState, delay);
@@ -373,9 +381,23 @@ internal sealed class SlideshowEngine : IDisposable
         var finalInterval = tActual;
         if (includeCrossfade && AppConfig.Settings.EnableCrossfadeTransitions)
         {
-            finalInterval = tActual - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs / 2);
+            if (AppConfig.Settings.FreezeAnimationsDuringCrossfade)
+            {
+                // Freeze mode: crossfade starts at the cycle boundary, so it is added
+                // on top; the incoming animation starts playing when the fade ends and
+                // gets the full tActual of pure playtime before the next transition.
+                finalInterval = tActual + TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs);
+            }
+            else
+            {
+                // Midpoint switch: crossfade starts half a duration before the cycle
+                // boundary, so the outgoing pauses exactly on its last frame at the
+                // fade midpoint.
+                finalInterval = tActual - TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs / 2);
+            }
             if (finalInterval < TimeSpan.Zero) finalInterval = TimeSpan.Zero;
         }
+        Logger.Info($"[Slideshow] Compute: duration={duration.TotalSeconds:F3}s, elapsed={state.Elapsed.TotalSeconds:F3}s, untilEnd={untilNextCycleEnd.TotalSeconds:F3}s, extraCycles={extraCycles}, tActual={tActual.TotalSeconds:F3}s, finalInterval={finalInterval.TotalSeconds:F3}s");
         return finalInterval;
     }
 }

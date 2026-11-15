@@ -21,6 +21,8 @@ internal sealed class CrossfadeAnimator : IDisposable
     private readonly bool _allowMidpointSwitch;
     private bool _oldPausedMidFade;
     private bool _incomingStartedMidFade;
+    private readonly bool _freezeMode;
+    private bool _oldFrozen;
     private bool _isDisposed;
 
     // Snapshot of the outgoing renderer's view state to prevent stretching/shrinking 
@@ -33,6 +35,9 @@ internal sealed class CrossfadeAnimator : IDisposable
     private readonly int _outgoingRotation;
 
     public bool IsActive => !_isDisposed && _elapsed < _duration;
+    /// <summary>True when the animator was created in freeze mode: outgoing is paused
+    /// on the first tick and incoming starts only when the crossfade completes.</summary>
+    public bool IsFreezeMode => _freezeMode;
     public float Progress => _duration.TotalMilliseconds > 0 
         ? Math.Clamp((float)(_elapsed.TotalMilliseconds / _duration.TotalMilliseconds), 0f, 1f) 
         : 1.0f;
@@ -43,7 +48,8 @@ internal sealed class CrossfadeAnimator : IDisposable
         IRenderer incoming, 
         TimeSpan duration,
         CanvasViewState outgoingViewState,
-        bool allowMidpointSwitch = false)
+        bool allowMidpointSwitch = false,
+        bool freezeMode = false)
     {
         _outgoingRenderer = outgoing ?? throw new ArgumentNullException(nameof(outgoing));
         _incomingRenderer = incoming ?? throw new ArgumentNullException(nameof(incoming));
@@ -58,6 +64,7 @@ internal sealed class CrossfadeAnimator : IDisposable
         _outgoingImagePos = outgoingViewState.ImagePos;
         _outgoingRotation = outgoingViewState.Rotation;
         _allowMidpointSwitch = allowMidpointSwitch;
+        _freezeMode = freezeMode;
     }
 
     public void Update(TimeSpan delta)
@@ -65,14 +72,20 @@ internal sealed class CrossfadeAnimator : IDisposable
         if (_isDisposed || _paused) return;
         _elapsed += delta;
         if (_elapsed > _duration) _elapsed = _duration;
-        // SlideshowEngine.ComputeIntervalFromState.
-        // Skip the midpoint switch when the incoming animation has no known duration —
-        // cycle alignment is impossible, freezing the outgoing at a random phase looks
-        // like a hang. Fall back to a plain linear crossfade.
-        bool incomingHasKnownDuration =
-            (_incomingRenderer as AnimatedImageRenderer)?.AnimationDuration.HasValue == true;
 
-        if (_allowMidpointSwitch && incomingHasKnownDuration && !_oldPausedMidFade && Progress >= 0.5f)
+        if (_freezeMode)
+        {
+            // Freeze mode: pause the outgoing on the first tick. The incoming stays
+            // parked (never started here); D2dCanvas_Update starts it on Complete(),
+            // once the crossfade has fully finished.
+            if (!_oldFrozen)
+            {
+                _oldFrozen = true;
+                if (_outgoingRenderer is AnimatedImageRenderer oldAnim)
+                    oldAnim.PauseAnimation();
+            }
+        }
+        else if (_allowMidpointSwitch && !_oldPausedMidFade && Progress >= 0.5f)
         {
             _oldPausedMidFade = true;
             if (_outgoingRenderer is AnimatedImageRenderer oldAnim)
@@ -104,6 +117,10 @@ internal sealed class CrossfadeAnimator : IDisposable
         // Let Update re-evaluate the midpoint on the restarted timeline. Incoming
         // stays started (it is already running) — do not un-start it.
         _oldPausedMidFade = false;
+        // _oldFrozen is intentionally NOT reset: in freeze mode the outgoing was
+        // already paused before the pause and must stay frozen across the resumed
+        // crossfade. The incoming is still parked and will be started by
+        // D2dCanvas_Update on Complete().
     }
 
     public void Draw(CanvasDrawingSession session, CanvasViewState currentViewState, 

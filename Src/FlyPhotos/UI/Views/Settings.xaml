@@ -331,6 +331,14 @@
                             <ToggleSwitch x:Name="ButtonWaitForAnimationEnd" />
                         </controls:SettingsCard>
 
+                        <controls:SettingsCard
+                            x:Name="SettingsCardFreezeAnimationsDuringCrossfade"
+                            x:Uid="SettingsCardFreezeAnimationsDuringCrossfade"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE769;, FontFamily={StaticResource FluentIcons}}">
+                            <ToggleSwitch x:Name="ButtonFreezeAnimationsDuringCrossfade" />
+                        </controls:SettingsCard>
+
                         <!--  *****************  -->
 
                         <TextBlock

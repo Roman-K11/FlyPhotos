@@ -1312,6 +1312,12 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="SettingsCardWaitForAnimationEnd.Description" xml:space="preserve">
     <value>In slideshow, animated images (GIF, WebP, APNG, AVIF) play at least one full loop before advancing. Longer animations play a whole number of cycles. Static images still use the configured delay.</value>
   </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Header" xml:space="preserve">
+    <value>Freeze animations during transitions</value>
+  </data>
+  <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
+    <value>In slideshow, animations pause during the crossfade: the outgoing image holds on its last frame and the incoming one starts playing only after the fade completes. When off (default), animations keep playing through the transition.</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pause or resume slideshow</value>
   </data>

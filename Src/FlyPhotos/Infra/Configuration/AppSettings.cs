@@ -115,6 +115,13 @@ public class AppSettings
     /// Hard cap: 60 seconds. Default false (animation does not extend the slide).
     /// </summary>
     public bool WaitForAnimationEnd { get; set; } = false;
+    /// <summary>
+    /// When true, animated images freeze during slideshow transitions: the outgoing
+    /// animation holds on its last frame through the crossfade, and the incoming one
+    /// starts playing only after the fade completes. When false (default), animations
+    /// keep playing during the fade.
+    /// </summary>
+    public bool FreezeAnimationsDuringCrossfade { get; set; } = false;
     [JsonConverter(typeof(JsonStringEnumConverter<ListSource>))]
     public ListSource ListSource { get; set; } = ListSource.Explorer;
 

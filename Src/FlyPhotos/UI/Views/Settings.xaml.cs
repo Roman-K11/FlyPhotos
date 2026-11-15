@@ -139,6 +139,7 @@ internal sealed partial class Settings : Window
         ComboSlideshowDelay.SelectedIndex = GetIndexForSlideshowDelay(AppConfig.Settings.SlideshowDelaySeconds);
         ButtonEnableCrossfadeTransitions.IsOn = AppConfig.Settings.EnableCrossfadeTransitions;
         ButtonWaitForAnimationEnd.IsOn = AppConfig.Settings.WaitForAnimationEnd;
+        ButtonFreezeAnimationsDuringCrossfade.IsOn = AppConfig.Settings.FreezeAnimationsDuringCrossfade;
         // Items are in enum order.
         ComboListSource.SelectedIndex = (int)AppConfig.Settings.ListSource;
         ComboFolderSortBy.SelectedIndex = (int)AppConfig.Settings.FolderSortBy;
@@ -183,6 +184,7 @@ internal sealed partial class Settings : Window
         ComboSlideshowDelay.SelectionChanged += ComboSlideshowDelay_OnSelectionChanged;
         ButtonEnableCrossfadeTransitions.Toggled += ButtonEnableCrossfadeTransitions_OnToggled;
         ButtonWaitForAnimationEnd.Toggled += ButtonWaitForAnimationEnd_OnToggled;
+        ButtonFreezeAnimationsDuringCrossfade.Toggled += ButtonFreezeAnimationsDuringCrossfade_OnToggled;
         ComboListSource.SelectionChanged += ComboListSource_OnSelectionChanged;
         ComboFolderSortBy.SelectionChanged += ComboFolderSortBy_OnSelectionChanged;
         ComboFolderSortOrder.SelectionChanged += ComboFolderSortOrder_OnSelectionChanged;
@@ -516,6 +518,13 @@ internal sealed partial class Settings : Window
     {
         if (AppConfig.Settings.WaitForAnimationEnd == ButtonWaitForAnimationEnd.IsOn) return;
         AppConfig.Settings.WaitForAnimationEnd = ButtonWaitForAnimationEnd.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ButtonFreezeAnimationsDuringCrossfade_OnToggled(object sender, RoutedEventArgs e)
+    {
+        if (AppConfig.Settings.FreezeAnimationsDuringCrossfade == ButtonFreezeAnimationsDuringCrossfade.IsOn) return;
+        AppConfig.Settings.FreezeAnimationsDuringCrossfade = ButtonFreezeAnimationsDuringCrossfade.IsOn;
         await AppConfig.SaveAsync();
     }
 

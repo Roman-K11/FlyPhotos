@@ -368,7 +368,8 @@ internal partial class CanvasController : ICanvasController
             {
                 _crossfadeAnimator = new CrossfadeAnimator(
                     oldRenderer, newRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs), _canvasViewState,
-                    allowMidpointSwitch: AppConfig.Settings.WaitForAnimationEnd);
+                    allowMidpointSwitch: AppConfig.Settings.WaitForAnimationEnd,
+                    freezeMode: AppConfig.Settings.FreezeAnimationsDuringCrossfade);
 
                 _canvasViewManager.SetScaleAndPosition(ctx.PhotoPath, imageSize, imageRotation,
                     ctx.CanvasSize, ctx.IsFirstPhotoEver, ctx.IsNewPhoto, ctx.IsUpgradeFromPlaceholder);
@@ -927,7 +928,14 @@ internal partial class CanvasController : ICanvasController
         {
             _animationsPaused = false;
 
-            if (_currentRenderer is AnimatedImageRenderer currentAnim)
+            // Freeze-mode crossfade: outgoing is already paused (frozen) and incoming
+            // is parked. Do not touch either renderer — just restart the crossfade
+            // progression; D2dCanvas_Update will start the incoming on Complete().
+            var inFreezeCrossfade = _crossfadeAnimator != null
+                                    && _crossfadeAnimator.IsActive
+                                    && _crossfadeAnimator.IsFreezeMode;
+
+            if (!inFreezeCrossfade && _currentRenderer is AnimatedImageRenderer currentAnim)
             {
                 if (currentAnim.HasStarted)
                     currentAnim.ResumeAnimation();
@@ -938,7 +946,8 @@ internal partial class CanvasController : ICanvasController
             if (_crossfadeAnimator != null && _crossfadeAnimator.IsActive)
             {
                 _crossfadeAnimator.Resume(); // restarts crossfade progress from 0%
-                if (_crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
+                if (!inFreezeCrossfade
+                    && _crossfadeAnimator.IncomingRenderer is AnimatedImageRenderer incomingAnim)
                 {
                     if (incomingAnim.HasStarted)
                         incomingAnim.ResumeAnimation();
