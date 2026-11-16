@@ -234,6 +234,21 @@ internal static partial class Win32Methods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool GetClientRect(nint hWnd, out RECT lpRect);
 
+    /// <summary>
+    /// Sets the specified window's show state. Used to minimize the window after
+    /// WindowFullScreenManager.PrepareForMinimize has switched the presenter out of
+    /// full-screen, so WinUI 3 never attempts to minimize a full-screen presenter.
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool ShowWindow(nint hWnd, int nCmdShow);
+
+    /// <summary>Minimizes the window and activates the next top-level window in the Z order.</summary>
+    internal const int SW_MINIMIZE = 6;
+
+    /// <summary>Activates the window and displays it in its current size and position.</summary>
+    internal const int SW_RESTORE = 9;
+
     /// <summary>Changes the size and position of a window.</summary>
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -244,6 +259,17 @@ internal static partial class Win32Methods
 
     /// <summary>Keeps the current Z order.</summary>
     internal const uint SWP_NOZORDER = 0x0004;
+    /// <summary>Sent after a window has been resized. wParam carries one of the SIZE_* values.</summary>
+    internal const uint WM_SIZE = 0x0005;
+
+    /// <summary>WM_SIZE wParam: the window has been resized, but neither minimized nor maximized.</summary>
+    internal const uint SIZE_RESTORED = 0;
+
+    /// <summary>WM_SIZE wParam: the window has been minimized.</summary>
+    internal const uint SIZE_MINIMIZED = 1;
+
+    /// <summary>WM_SIZE wParam: the window has been maximized.</summary>
+    internal const uint SIZE_MAXIMIZED = 2;
 
     /// <summary>Retrieves the bounding rectangle of a window in screen coordinates.</summary>
     [LibraryImport("user32.dll")]

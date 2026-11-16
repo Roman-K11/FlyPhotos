@@ -180,16 +180,52 @@ public sealed partial class WindowPlacementManager : IDisposable
     /// <param name="e">The window message event arguments containing message details.</param>
     private void OnWindowMessage(object? sender, WindowMessageEventArgs e)
     {
-        // WM_SHOWWINDOW (0x0018), wParam == 1 → window is about to be shown.
-        // This fires synchronously before the first paint, so we can set the
-        // placement here and Windows sizes/positions the window correctly in
-        // a single step — no visible restored-then-maximised flash.
-        if (e.Message is { MessageId: 0x0018, WParam: 1 })
-            if (!_isInitialized)
-            {
-                _isInitialized = true;
-                ApplySavedPlacement();
-            }
+        System.Diagnostics.Debug.WriteLine(
+            $"WM: 0x{e.Message.MessageId:X4}, wParam=0x{(uint)e.Message.WParam:X4}, " +
+            $"_wasMinimized={_fullScreenManager?.WasMinimizedForDebug}, " +
+            $"presenter={AppWindow.Presenter.Kind}");        
+        // WM_SHOWWINDOW (0x0018), wParam == 1: first paint only. Apply saved placement
+        // before Windows sizes the window. Restore-from-minimize is NOT signalled through
+        // WM_SHOWWINDOW in Win32 (that message is tied to SW_SHOW/SW_HIDE, not minimize/
+        // restore), so it is detected via WM_SIZE below.
+        if (e.Message is { MessageId: 0x0018, WParam: 1 } && !_isInitialized)
+        {
+            _isInitialized = true;
+            ApplySavedPlacement();
+        }
+
+        // WParam is nuint in WinUIEx, so the comparison must be explicit.
+        // SIZE_RESTORED (0) and SIZE_MAXIMIZED (2) both indicate a restore from minimize.
+        if (e.Message.MessageId == 0x0005 &&
+            ((uint)e.Message.WParam == 0 || (uint)e.Message.WParam == 2))
+        {
+            _fullScreenManager?.RestoreFromMinimize();
+        }
+
+        // WM_ACTIVATE (0x0006) with WA_ACTIVE (1) also fires on restore from minimize
+        // and is a safety net when WM_SIZE is coalesced. The _wasMinimized guard in
+        // RestoreFromMinimize keeps ordinary activation from triggering a restore.
+        if (e.Message.MessageId == 0x0006 && (uint)e.Message.WParam == 1)
+        {
+            _fullScreenManager?.RestoreFromMinimize();
+        }
+
+        // WM_SYSCOMMAND (0x0112), wParam == SC_MINIMIZE (0xF020): a system-triggered
+        // minimize (taskbar button, Win+Down from a maximized window, Win+M,
+        // Alt+Space→Minimize, Aero Snap). The hotkey path routes through
+        // WindowFullScreenManager.Minimize and does NOT send this message, so the two
+        // paths never double-fire. Cancel the system minimize, prepare the presenter
+        // (moves out of full-screen, records state, raises Minimized for the slideshow
+        // pause), then reissue the minimize via ShowWindow so the actual window state
+        // change happens with the presenter already in Overlapped.
+        if (e.Message.MessageId == 0x0112 &&
+            (uint)e.Message.WParam == 0xF020 &&
+            _fullScreenManager is not null)
+        {
+            e.Handled = true;
+            _fullScreenManager.PrepareForMinimize();
+            Win32Methods.ShowWindow(_hwnd, Win32Methods.SW_MINIMIZE);
+        }
 
         // WM_DPICHANGED (0x0024): WinUI reacts to this by rescaling the window
         // size, which would undo the placement we just set via SetWindowPlacement.
@@ -241,19 +277,9 @@ public sealed partial class WindowPlacementManager : IDisposable
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
         if (_isDisposed) return;
-        
-        // Detect restore from minimize
-        if (args.DidSizeChange || args.DidPositionChange)
-        {
-            // Check if window was minimized and is now restored
-            if (!Win32Methods.GetWindowPlacement(_hwnd, out var wp)) return;
-            if (wp.showCmd != Win32Methods.SW_SHOWMINIMIZED && wp.showCmd != Win32Methods.SW_SHOWMAXIMIZED)
-            {
-                // Window is in normal/restored state after being minimized
-                _fullScreenManager?.HandleRestoreFromMinimize();
-            }
-        }
-        
+
+        // Minimize/restore detection now lives in OnWindowMessage (WM_SYSCOMMAND /
+        // WM_SHOWWINDOW), so this handler only captures overlapped geometry.
         if (args.DidSizeChange || args.DidPositionChange ||
             (args.DidPresenterChange && AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped))
         {

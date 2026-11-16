@@ -94,6 +94,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     // Tracks whether the window was in full-screen mode before the slideshow started,
     // so we can restore that state when the slideshow ends.
     private bool _wasFullScreenBeforeSlideshow;
+    // True when the slideshow was playing when the window was minimized. Used to decide
+    // whether to Resume() on restore, so a user-set pause is not overridden by the
+    // minimize/restore cycle. Reset to false on the first RestoredFromMinimize.
+    private bool _slideshowWasPlayingBeforeMinimize;
     // Accumulators for smooth scrolling
     private int _verticalDeltaAccumulator;
     private int _horizontalDeltaAccumulator;
@@ -220,8 +224,12 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _inactivityFader = new InactivityFader(BorderTxtZoom);
         _folderNameFader = new InactivityFader(BorderTxtFolderName, hideDelayMs: 1500);
         _mouseAutoHider = new MouseAutoHider(MainLayout, AppConfig.Settings.AutoHideMouse, TimeSpan.FromSeconds(1));
-        _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
+        // Create the full-screen manager BEFORE the placement manager: the placement
+        // manager holds a reference to it and calls PrepareForMinimize / RestoreFromMinimize
+        // from WM_SYSCOMMAND / WM_SIZE handlers. Creating the placement manager first
+        // would pass null and leave every minimize/restore hook dead.
         _windFullScreenManager = new WindowFullScreenManager(this);
+        _windPlacementManager = new WindowPlacementManager(this, AppConfig.Settings.WindowState, _windFullScreenManager);
         _captionButtonFader = new WindowCaptionButtonFader(AppWindow.TitleBar, MainLayout, AppConfig.Settings.AutoHideCaptionButtons, ButtonFullScreenClose);
         _edgeNavArrowFader = new EdgeNavArrowFader(MainLayout, EdgeButtonPrev, EdgeButtonNext, EdgeNavArrowsWanted());
         _captionScrimFader = new CaptionScrimFader(MainLayout, CaptionScrim, CaptionScrimTop, CaptionScrimBottom,
@@ -232,6 +240,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _ctrlDragWindowMover = new CtrlDragWindowMover(D2dCanvas, AppWindow, enabled: true);
         _ctrlDragWindowMover.IsOnBackground = pos => !_canvasController.IsPressedOnImage(pos.AdjustForDpi(D2dCanvas));
         _windFullScreenManager.FullScreenToggled += WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.Minimized += WindFullScreenManager_Minimized;
+        _windFullScreenManager.RestoredFromMinimize += WindFullScreenManager_RestoredFromMinimize;
         // Initialize the slideshow engine. The state-changed callback keeps the UI
         // (pause indicator, button icon) in sync with the engine's state.
         _slideshowEngine = new SlideshowEngine(
@@ -388,6 +398,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             _pointerReleasedHandler);
 
         _windFullScreenManager.FullScreenToggled -= WindFullScreenManager_FullScreenToggled;
+        _windFullScreenManager.Minimized -= WindFullScreenManager_Minimized;
+        _windFullScreenManager.RestoredFromMinimize -= WindFullScreenManager_RestoredFromMinimize;
         _windFullScreenManager.TransitionStarted -= OnWindowTransitionStarted;
         _windFullScreenManager.TransitionCompleted -= OnWindowTransitionCompleted;
         _windAppearanceManager.CaptionButtonForegroundChanged -= WindAppearanceManager_CaptionButtonForegroundChanged;
@@ -414,6 +426,35 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _windPlacementManager.PauseTracking = isFullScreen;
         _captionButtonFader.IsFullScreen = isFullScreen;
         _captionScrimFader.IsFullScreen = isFullScreen;
+    }
+
+    /// <summary>
+    /// Pauses the slideshow when the window is minimized, so its timer does not keep
+    /// advancing in the background. Fires from both the MinimizeWindow hotkey and the
+    /// system minimize path, after the presenter has been moved out of full-screen.
+    /// The manual-pause state is preserved: only IsPlaying slideshows are paused here.
+    /// </summary>
+    private void WindFullScreenManager_Minimized()
+    {
+        if (_slideshowEngine is { IsPlaying: true })
+        {
+            _slideshowWasPlayingBeforeMinimize = true;
+            _slideshowEngine.Pause();
+        }
+    }
+
+    /// <summary>
+    /// Resumes the slideshow after the window is restored from minimize, but only if it
+    /// was actually playing before the minimize. When the slideshow was running from
+    /// full-screen, the full-screen presenter has already been rebuilt by the time this
+    /// fires, so the resume lands in the same visual state the user left.
+    /// </summary>
+    private void WindFullScreenManager_RestoredFromMinimize()
+    {
+        if (!_slideshowWasPlayingBeforeMinimize) return;
+        _slideshowWasPlayingBeforeMinimize = false;
+        if (_slideshowEngine is { State: SlideshowEngine.SlideshowState.Paused })
+            _slideshowEngine.Resume();
     }
 
     /// <summary>

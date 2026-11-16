@@ -161,6 +161,14 @@ internal sealed class SlideshowEngine : IDisposable
 
         _slideTimer.Stop();
         _canvasController.PauseAnimations();
+
+        // A paused slideshow does not need to keep the system awake: the user is not
+        // watching it (manual pause, or the window has just been minimized). Releasing
+        // the block lets the display turn off and the system sleep on its normal timer.
+        // Resume() re-acquires it.
+        _executionStateBlock?.Dispose();
+        _executionStateBlock = null;
+
         SetState(SlideshowState.Paused);
     }
 
@@ -172,6 +180,11 @@ internal sealed class SlideshowEngine : IDisposable
 
         Logger.Info("Resuming slideshow");
         _tickCts?.Cancel();
+
+        // Re-acquire the keep-awake block released by Pause(). Stop() also nulls it,
+        // so null here is the normal state after a pause.
+        _executionStateBlock ??= new ExecutionStateBlock();
+
         _canvasController.ResumeAnimations();
         _tickStartUtc = DateTime.UtcNow;
         _slideTimer.Interval = _currentInterval;

@@ -291,50 +291,129 @@ internal sealed class WindowFullScreenManager
     }
 
     /// <summary>
-    ///     Minimizes the window to the taskbar. When in full-screen mode, it seamlessly
-    ///     switches the presenter to Overlapped first to prevent standard WinUI 3 render crash bugs,
-    ///     clears geometry state, and minimizes via the overlapped presenter.
+    /// Raised just before the window enters the minimized state. Fires from both the
+    /// MinimizeWindow hotkey and a system-triggered minimize, after the presenter has
+    /// been moved out of full-screen. Listeners (the photo window) pause the slideshow
+    /// here so its timer does not advance while the window is invisible.
     /// </summary>
-    private bool _wasFullScreenBeforeMinimize;
+    internal event Action? Minimized;
 
-    internal void Minimize()
+    /// <summary>
+    /// Raised when the window is restored from minimize. If the window was minimized
+    /// from full-screen, the full-screen presenter is already re-attached when this
+    /// fires. Listeners resume a paused slideshow here.
+    /// </summary>
+    internal event Action? RestoredFromMinimize;
+
+    private bool _wasFullScreenBeforeMinimize;
+    private bool _wasMinimized;
+    /// <summary>
+    /// Diagnostics-only: exposes the private minimize flag so WindowPlacementManager's
+    /// WM logging can read it without reflection. Remove once the minimize/restore
+    /// detection is verified, or keep if the log line is permanent.
+    /// </summary>
+    internal bool WasMinimizedForDebug => _wasMinimized;
+
+    /// <summary>
+    /// Prepares the window for minimize: moves the presenter out of full-screen (WinUI 3
+    /// cannot minimize a full-screen presenter directly) and records the state needed to
+    /// rebuild it on restore. Both the MinimizeWindow hotkey and the system minimize path
+    /// call this; the actual minimize is performed by the caller.
+    /// </summary>
+    internal void PrepareForMinimize()
     {
         TransitionStarted?.Invoke();
-        
+
         if (AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen)
         {
             _wasFullScreenBeforeMinimize = true;
             FullScreenToggled?.Invoke(false);
+
+            // SetPresenter(Overlapped) preserves the current (full-screen) bounds, which
+            // Windows then records as the "restore bounds" for SW_MINIMIZE. On restore,
+            // a window sized exactly to the work area is auto-classified as Maximized,
+            // so the user comes back to Maximized instead of the pre-full-screen geometry.
+            // Move the window to the saved pre-full-screen geometry BEFORE minimizing so
+            // the restore target is what the user actually left.
             AppWindow.SetPresenter(AppWindowPresenterKind.Overlapped);
-            // НЕ обнуляем _savedPlacement и _savedRect — они понадобятся при восстановлении
-            
-            if (AppWindow.Presenter is OverlappedPresenter op)
+
+            var hwnd = WindowNative.GetWindowHandle(_window);
+            if (_savedRect is { } rect)
             {
-                op.Minimize();
+                // Restored / Aero Snap geometry: raw pixel bounds.
+                SetWindowPos(hwnd, 0,
+                    rect.Left, rect.Top,
+                    rect.Right - rect.Left, rect.Bottom - rect.Top,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             }
+            else if (_savedPlacement is { } placement && placement.showCmd == Win32Methods.SW_SHOWMAXIMIZED)
+            {
+                // Maximized before full-screen: restore the Maximized state.
+                Win32Methods.SetWindowPlacement(hwnd, in placement);
+            }
+
+            // _savedPlacement / _savedRect are intentionally NOT cleared: they will be
+            // consumed by the eventual Restore() so leaving full-screen after a minimize/
+            // restore still lands in the original pre-full-screen geometry.
         }
-        else if (AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped)
+        else
         {
             _wasFullScreenBeforeMinimize = false;
-            if (AppWindow.Presenter is OverlappedPresenter op)
-            {
-                op.Minimize();
-            }
         }
-        
+
+        _wasMinimized = true;
+        Minimized?.Invoke();
+    }
+
+    /// <summary>
+    /// Minimizes the window via the Overlapped presenter. Hotkey path: called after
+    /// PrepareForMinimize. The system minimize path (WM_SYSCOMMAND SC_MINIMIZE) calls
+    /// PrepareForMinimize and ShowWindow(SW_MINIMIZE) instead, so this method and that
+    /// path never overlap.
+    /// </summary>
+    internal void Minimize()
+    {
+        PrepareForMinimize();
+        (AppWindow.Presenter as OverlappedPresenter)?.Minimize();
         ScheduleTransitionCompletion();
     }
 
     /// <summary>
-    /// Called when the window is restored from minimize. If it was minimized from FullScreen,
-    /// maximize it instead of restoring the broken geometry.
+    /// Rebuilds the pre-minimize presenter state after the window becomes visible again.
+    /// Called synchronously from WM_SHOWWINDOW so the full-screen presenter is in place
+    /// before the first paint, avoiding a visible Maximized → FullScreen flicker.
+    /// No-op when the window was not actually minimized, so the first show of a fresh
+    /// window is unaffected.
     /// </summary>
-    internal void HandleRestoreFromMinimize()
+    internal void RestoreFromMinimize()
     {
+        if (!_wasMinimized) return;
+        _wasMinimized = false;
+
         if (_wasFullScreenBeforeMinimize)
         {
             _wasFullScreenBeforeMinimize = false;
-            Maximize();
+
+            // SetPresenter(FullScreen) inside WM_SIZE / WM_ACTIVATE is too early:
+            // WinUI 3 has not finished its restore transition yet, and the next
+            // Activate() resets the presenter back to Overlapped. Defer the switch
+            // to the dispatcher so it runs after the restore transition settles.
+            // This is the documented workaround for the same problem in kiosk mode.
+            _window.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (AppWindow.Presenter.Kind != AppWindowPresenterKind.FullScreen)
+                {
+                    AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
+                }
+                FullScreenToggled?.Invoke(true);
+                ScheduleTransitionCompletion();
+                RestoredFromMinimize?.Invoke();
+            });
+        }
+        else
+        {
+            // Not a full-screen restore: notify listeners immediately.
+            RestoredFromMinimize?.Invoke();
         }
     }
 
