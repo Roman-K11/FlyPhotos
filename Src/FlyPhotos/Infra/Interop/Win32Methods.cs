@@ -172,6 +172,46 @@ internal static partial class Win32Methods
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool IsWindow(nint hWnd);
 
+    /// <summary>
+    /// Sends the specified message to a window, waiting for the recipient to process it
+    /// or until a timeout expires. Unlike <see cref="SendMessage"/>, this does not block
+    /// the caller indefinitely if the target window is hung.
+    /// </summary>
+    /// <param name="hWnd">Handle to the target window.</param>
+    /// <param name="msg">The message to be sent.</param>
+    /// <param name="wParam">Additional message-specific information.</param>
+    /// <param name="lParam">Additional message-specific information.</param>
+    /// <param name="fuFlags">
+    /// Combination of <see cref="SMTO_ABORTIFHUNG"/>, <see cref="SMTO_NOTIMEOUTIFNOTHUNG"/>, etc.
+    /// </param>
+    /// <param name="uTimeout">The duration of the time-out period, in milliseconds.</param>
+    /// <param name="lpdwResult">Receives the result of the message processing.</param>
+    /// <returns>
+    /// <see langword="true"/> if the function succeeds (the message was processed or the timeout expired);
+    /// <see langword="false"/> if the message was not sent because the window is hung and
+    /// <see cref="SMTO_ABORTIFHUNG"/> was specified.
+    /// </returns>
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool SendMessageTimeout(
+        nint hWnd,
+        uint msg,
+        nint wParam,
+        nint lParam,
+        uint fuFlags,
+        uint uTimeout,
+        out nint lpdwResult);
+
+    /// <summary>
+    /// Returns immediately if the target window is hung.
+    /// </summary>
+    internal const uint SMTO_ABORTIFHUNG = 0x0002;
+
+    /// <summary>
+    /// Prevents the function from timing out if the target window is not hung.
+    /// </summary>
+    internal const uint SMTO_NOTIMEOUTIFNOTHUNG = 0x0008;
+
     #endregion
 
     #region Shell execute — open / properties (shell32.dll)

@@ -62,40 +62,31 @@ internal sealed partial class Settings : Window
 
     internal Settings()
     {
-        InitializeComponent();
-
-        RtlLayoutBehavior.ApplyFlowDirection((FrameworkElement)Content, AppConfig.Settings.Language);
-
-        // Title property is used only by TaskBar label. Actual TitleBar is customized using AppWindow.TitleBar.
-        Title = L.Get("SettingsPage/Title").Replace("FlyPhotos - ", string.Empty);
-
-        _windAppearanceManager = new WindowAppearanceManager(this, WindowBackdropType.Acrylic);
-        _windAppearanceManager.SetupTransparentTitleBar(null);
-
-        SettingsCardVersion.Description = 
-            string.Format(L.Get("SettingsCardVersion/Description"), Constants.AppVersion);
-
-        Util.SetWindowIcon(this);
-
-        MainLayout.Loaded += Settings_Loaded;
-
-        // Long press on an assigned external-app slot reveals its red clear X. Button marks
-        // pointer events handled internally, so subscribe with handledEventsToo.
-        foreach (var btn in new[] { BtnShortcut1, BtnShortcut2, BtnShortcut3, BtnShortcut4 })
+        try
         {
-            btn.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShortcutButton_PointerPressed), true);
-            btn.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
-            btn.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
-        }
-        _longPressTimer.Tick += LongPressTimer_Tick;
+            InitializeComponent();
+            RtlLayoutBehavior.ApplyFlowDirection((FrameworkElement)Content, AppConfig.Settings.Language);
+            Title = L.Get("SettingsPage/Title").Replace("FlyPhotos - ", string.Empty);
+            _windAppearanceManager = new WindowAppearanceManager(this, WindowBackdropType.Acrylic);
+            _windAppearanceManager.SetupTransparentTitleBar(null);
+            SettingsCardVersion.Description =
+                string.Format(L.Get("SettingsCardVersion/Description"), Constants.AppVersion);
+            Util.SetWindowIcon(this);
+            MainLayout.Loaded += Settings_Loaded;
 
-        DispatcherQueue.EnsureSystemDispatcherQueue();
-
-        Closed += (_, _) =>
-        {
-            StopHeartBeat();
-            _windAppearanceManager.Dispose();
-        };
+            foreach (var btn in new[] { BtnShortcut1, BtnShortcut2, BtnShortcut3, BtnShortcut4 })
+            {
+                btn.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(ShortcutButton_PointerPressed), true);
+                btn.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
+                btn.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(ShortcutButton_PointerUp), true);
+            }
+            _longPressTimer.Tick += LongPressTimer_Tick;
+            DispatcherQueue.EnsureSystemDispatcherQueue();
+            Closed += (_, _) =>
+            {
+                StopHeartBeat();
+                _windAppearanceManager.Dispose();
+            };
 
         SliderHighResCacheSize.Value = AppConfig.Settings.CacheSizeOneSideHqImages;
         SliderLowResCacheSize.Value = AppConfig.Settings.CacheSizeOneSidePreviews;
@@ -209,8 +200,14 @@ internal sealed partial class Settings : Window
             BtnCheckVersion.Visibility = Visibility.Collapsed;
         }
 
-        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = 600;
-        (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = 600;
+            (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumWidth = 600;
+            (AppWindow.Presenter as OverlappedPresenter)?.PreferredMinimumHeight = 600;
+        }
+        catch (Exception ex)
+        {
+            NLog.LogManager.GetCurrentClassLogger().Error(ex, "Settings ctor failed");
+            throw;
+        }
     }
 
     /// <summary>Sizes and positions the window on the given monitor. Call once, before Activate().</summary>

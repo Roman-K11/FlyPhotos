@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using System.Linq;
 using System;
 using System.Collections.Generic;
@@ -1694,36 +1694,47 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     #region Settings Window
 
-    private void ButtonSettings_OnClick(object sender, RoutedEventArgs e)
+private void ButtonSettings_OnClick(object sender, RoutedEventArgs e)
+{
+    if (_settingWindow != null)
     {
-        if (_settingWindow != null)
-        {
-            _settingWindow.Activate();
-            return;
-        }
-
-        var singleton = SettingsSingleton.TryAcquire(out bool owner);
-        if (!owner) return; // Другое окно уже открыло настройки, оно вышло на передний план
-
-        try
-        {
-            _settingWindow = new Settings { IsCurrentPhotoRaw = () => _photoController.CurrentPhotoIsRaw };
-            _settingWindow.Closed += SettingWindow_Closed;
-            _settingWindow.SettingChanged += SettingWindow_SettingChanged;
-            _settingWindow.Initialize(Util.GetMonitorForWindow(this));
-
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_settingWindow);
-            singleton.PublishHwnd(hwnd);
-            _settingsSingleton = singleton;
-            _settingWindow.Activate();
-        }
-        catch
-        {
-            singleton.Dispose();
-            throw;
-        }
+        _settingWindow.Activate();
+        return;
     }
 
+    Logger.Info("ButtonSettings_OnClick: acquiring singleton...");
+    var singleton = SettingsSingleton.TryAcquire(out bool owner);
+    if (singleton is null)
+    {
+        Logger.Info("Settings already open in another process");
+        return;
+    }
+
+    try
+    {
+        Logger.Info("Creating Settings window...");
+        _settingWindow = new Settings { IsCurrentPhotoRaw = () => _photoController.CurrentPhotoIsRaw };
+        Logger.Info("Settings window created, subscribing to events...");
+        _settingWindow.Closed += SettingWindow_Closed;
+        _settingWindow.SettingChanged += SettingWindow_SettingChanged;
+        Logger.Info("Initializing Settings window...");
+        _settingWindow.Initialize(Util.GetMonitorForWindow(this));
+        Logger.Info("Publishing hwnd...");
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_settingWindow);
+        singleton.PublishHwnd(hwnd);
+        _settingsSingleton = singleton;
+        Logger.Info("Activating Settings window...");
+        _settingWindow.Activate();
+        Logger.Info("Settings window activated successfully");
+    }
+    catch (Exception ex)
+    {
+        Logger.Error(ex, "Failed to open Settings");
+        singleton.Dispose();
+        _settingWindow = null;
+        _settingsSingleton = null;
+    }
+}
     private void SettingWindow_Closed(object sender, WindowEventArgs args)
     {
         _settingsSingleton?.Dispose();
