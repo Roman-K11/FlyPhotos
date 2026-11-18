@@ -1375,4 +1375,19 @@ High Quality Cubic – Dimensionamento de alta qualidade para fotos.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Somente no modo Pasta: abre a pasta anterior dentro da pasta pai</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Múltiplas janelas</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Cada arquivo é aberto em sua própria janela.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Abrir um novo arquivo enquanto uma janela já está aberta</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Aplicar modo de inicialização</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>Na janela atual</value>
+  </data>
 </root>

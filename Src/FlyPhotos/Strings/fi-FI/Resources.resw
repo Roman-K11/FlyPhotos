@@ -1375,4 +1375,19 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Vain kansiotilassa: avaa yläkansion edellisen kansion</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Useita ikkunoita</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Jokainen tiedosto avautuu omaan ikkunaansa.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Uuden tiedoston avaaminen, kun ikkuna on jo auki</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Käytä käynnistystilaa</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>Nykyisessä ikkunassa</value>
+  </data>
 </root>

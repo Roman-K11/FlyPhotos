@@ -21,14 +21,46 @@ namespace FlyPhotos;
 /// <summary>
 ///     Provides application-specific behavior to supplement the default Application class.
 /// </summary>
-public partial class App
+public partial class App : Microsoft.UI.Xaml.Application
 {
     private const string PrimaryInstanceKey = "FlyPhotosMain";
     private static Microsoft.UI.Dispatching.DispatcherQueue? _uiDispatcherQueue;
     private IReadOnlyList<string> _selectedFilePaths;
-    private static Mutex _mutex;
-    private PhotoDisplayWindow _photoDisplayWindow;
+    private PhotoDisplayWindow _photoDisplayWindow;    
+    private FileSystemWatcher? _settingsWatcher;
+    private DateTime _lastSettingsReload = DateTime.MinValue;
 
+    private void StartSettingsWatcher()
+    {
+        try
+        {
+            var settingsDir = PathResolver.GetUserSettingsFolder();
+            var settingsFile = Path.Combine(settingsDir, "usersettings.json");
+            _settingsWatcher = new FileSystemWatcher(settingsDir, "usersettings.json")
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size
+            };
+            _settingsWatcher.Changed += (_, _) => OnSettingsFileChanged(settingsFile);
+            _settingsWatcher.EnableRaisingEvents = true;
+        }
+        catch (Exception ex) { Debug.WriteLine($"Settings watcher failed: {ex.Message}"); }
+    }
+
+    private void OnSettingsFileChanged(string path)
+    {
+        if ((DateTime.UtcNow - _lastSettingsReload).TotalMilliseconds < 200) return;
+        _lastSettingsReload = DateTime.UtcNow;
+
+        _uiDispatcherQueue?.TryEnqueue(() =>
+        {
+            try
+            {
+                AppConfig.Initialize();
+                _photoDisplayWindow?.RefreshFromSettings();
+            }
+            catch (Exception ex) { Debug.WriteLine($"Settings reload failed: {ex.Message}"); }
+        });
+    }
     /// <summary>
     ///     Bundled Segoe Fluent Icons font, loaded from the app package path (the "FluentIcons"
     ///     resource in App.xaml). Use for code-behind FontIcons so they render identically on
@@ -47,22 +79,9 @@ public partial class App
     {
         GlobalDiagnosticsContext.Set("LogPath", PathResolver.GetLogFolderPath());
 
-        // Must call Initialize before reading AllowMultiInstance setting.
+        // Must call Initialize before reading any setting (including MultiWindowEnabled).
         AppConfig.Initialize();
-
-        // Sample the launching Explorer window before we create any window of our own. File discovery
-        // needs it on a background thread later, by which point our own window may be foreground.
-        AppConfig.Volatile.LaunchForegroundWindow = Win32Methods.GetForegroundWindow();
-
-        HandleInstanceManagement();
-
-        var appliedLanguage = Localizer.ApplyLanguage(AppConfig.Settings.Language);
-        if (appliedLanguage != AppConfig.Settings.Language)
-        {
-            AppConfig.Settings.Language = appliedLanguage;
-            AppConfig.Save();
-        }
-
+        StartSettingsWatcher();
         InitializeComponent();
     }
 
@@ -72,19 +91,18 @@ public partial class App
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        // Single-instance path (AllowMultiInstance = false, the default): if another
+        // Single-instance path (MultiWindowEnabled = false, the default): if another
         // FlyPhotos process is already running, hand the activation off to it and exit.
-        // The primary instance receives it via AppInstance.Activated and replaces the
-        // photo in the existing window (LoadFilesIntoExistingWindowAsync). This preserves
-        // window mode, position, fullscreen, and slideshow — a kill-and-restart approach
-        // would lose all of these.
+        // The primary instance receives it via AppInstance.Activated and either replaces
+        // the photo (CurrentWindow mode) or applies the configured launch mode
+        // (ApplyLaunchMode mode) in the existing window.
         //
-        // AllowMultiInstance = true keeps the previous multi-instance behaviour: every
-        // launch spawns its own process; no redirect.
+        // MultiWindowEnabled = true keeps multi-window behaviour: every launch spawns
+        // its own process; no redirect.
         
         _uiDispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         
-        if (!AppConfig.Settings.AllowMultiInstance)
+        if (!AppConfig.Settings.MultiWindowEnabled)
         {
             var primary = AppInstance.FindOrRegisterForKey(PrimaryInstanceKey);
 
@@ -201,29 +219,6 @@ public partial class App
             return;
         }
         await _photoDisplayWindow.LoadFilesIntoExistingWindowAsync(filePaths);
-    }
-
-    /// <summary>
-    ///     Handles single/multi-instance startup logic.
-    ///     When AllowMultiInstance is false (default): kills any existing FlyPhotos processes (original behavior).
-    ///     When AllowMultiInstance is true: the first instance acquires the mutex and is the full-featured primary.
-    ///     Subsequent instances become secondary — they launch with restricted mode (no folder scan, no Settings, no Delete).
-    /// </summary>
-    private void HandleInstanceManagement()
-    {
-        const string appName = "FlyPhotosFlyPhotosWinUI";
-        _mutex = new Mutex(true, appName, out var createdNew);
-        
-        if (AppConfig.Settings.AllowMultiInstance)
-        {
-            AppConfig.Volatile.IsSecondaryInstance = !createdNew;
-        }
-        else
-        {
-            // Single-instance mode: do NOT kill other instances here.
-            // Let OnLaunched decide whether to redirect or kill based on ReuseExistingWindow.
-            AppConfig.Volatile.IsSecondaryInstance = false;
-        }
     }
 
     private static IReadOnlyList<string> GetFilePathsFromCommandLine() => 

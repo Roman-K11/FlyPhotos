@@ -1375,4 +1375,19 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Solo en modo Carpeta: abre la carpeta anterior dentro de la carpeta principal</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Múltiples ventanas</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Cada archivo se abre en su propia ventana.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Al abrir un nuevo archivo cuando ya hay una ventana abierta</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Aplicar modo de inicio</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>En la ventana actual</value>
+  </data>
 </root>

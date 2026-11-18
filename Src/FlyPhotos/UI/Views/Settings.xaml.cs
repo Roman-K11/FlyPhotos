@@ -125,7 +125,11 @@ internal sealed partial class Settings : Window
         RectWindowBackground.Fill = new SolidColorBrush(WindowAppearanceManager.CustomColor());
         SliderThumbnailSize.Value = AppConfig.Settings.ThumbnailSize;
         ComboWindowLaunchMode.SelectedIndex = GetIndexForWindowLaunchMode(AppConfig.Settings.WindowLaunchMode);
-        ButtonAllowMultiInstance.IsOn = AppConfig.Settings.AllowMultiInstance;
+        ButtonMultiWindow.IsOn = AppConfig.Settings.MultiWindowEnabled;
+        ComboNewFileOpenMode.SelectedIndex = (int)AppConfig.Settings.OpenBehavior;
+
+        ButtonMultiWindow.Toggled += ButtonMultiWindow_OnToggled;
+        ComboNewFileOpenMode.SelectionChanged += ComboNewFileOpenMode_OnSelectionChanged;
         ButtonConfirmBeforeDelete.IsOn = AppConfig.Settings.ConfirmForDelete;
         ButtonShowFileName.IsOn = AppConfig.Settings.ShowFileName;
         ButtonShowCacheStatusExpander.IsOn = AppConfig.Settings.ShowCacheStatus;
@@ -170,7 +174,6 @@ internal sealed partial class Settings : Window
         SliderTransparentBackgroundIntensity.ValueChanged += SliderTransparentBackgroundIntensity_ValueChanged;
         SliderThumbnailSize.ValueChanged += SliderThumbnailSize_ValueChanged;
         ComboWindowLaunchMode.SelectionChanged += ComboWindowLaunchMode_OnSelectionChanged;
-        ButtonAllowMultiInstance.Toggled += ButtonAllowMultiInstance_OnToggled;
         ButtonConfirmBeforeDelete.Toggled += ButtonConfirmBeforeDelete_OnToggled;
         ButtonShowFileName.Toggled += ButtonShowFileName_OnToggled;
         ButtonShowImageDimensions.Toggled += ButtonShowImageDimensions_OnToggled;
@@ -368,10 +371,17 @@ internal sealed partial class Settings : Window
         AppConfig.Settings.WindowLaunchMode = GetWindowLaunchModeForIndex(ComboWindowLaunchMode.SelectedIndex);
         await AppConfig.SaveAsync();
     }
-
-    private async void ButtonAllowMultiInstance_OnToggled(object sender, RoutedEventArgs e)
+    private async void ButtonMultiWindow_OnToggled(object sender, RoutedEventArgs e)
     {
-        AppConfig.Settings.AllowMultiInstance = ButtonAllowMultiInstance.IsOn;
+        AppConfig.Settings.MultiWindowEnabled = ButtonMultiWindow.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ComboNewFileOpenMode_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var behavior = (NewFileOpenBehavior)ComboNewFileOpenMode.SelectedIndex;
+        if (AppConfig.Settings.OpenBehavior == behavior) return;
+        AppConfig.Settings.OpenBehavior = behavior;
         await AppConfig.SaveAsync();
     }
 
@@ -620,7 +630,7 @@ internal sealed partial class Settings : Window
     // Items are in ListSource enum order: 0 = Explorer window, 1 = Folder.
     private string ListSourceDescription(int index) =>
         L.Get(index == (int)ListSource.Folder ? "ListSourceDescription_Folder" : "ListSourceDescription_Explorer");
-
+    public bool Not(bool value) => !value;
     // Mapping helpers to use index-based combo box handling while keeping AppSettings stored as enum names
     private static int GetIndexForTheme(ElementTheme theme)
     {

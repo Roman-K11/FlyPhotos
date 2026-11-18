@@ -1372,4 +1372,19 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>ഫോൾഡർ മോഡിൽ മാത്രം: പാരന്റ് ഫോൾഡറിലെ മുമ്പത്തെ ഫോൾഡർ തുറക്കുന്നു</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>ഒന്നിലധികം വിൻഡോകൾ</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>ഓരോ ഫയലും അതിന്റേതായ വിൻഡോയിൽ തുറക്കുന്നു.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>ഒരു വിൻഡോ ഇതിനകം തുറന്നിരിക്കുമ്പോൾ പുതിയ ഫയൽ തുറക്കുന്നത്</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>ലോഞ്ച് മോഡ് ബാധകമാക്കുക</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>നിലവിലെ വിൻഡോയിൽ</value>
+  </data>
 </root>

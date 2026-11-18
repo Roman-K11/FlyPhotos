@@ -1375,4 +1375,19 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>في وضع المجلد فقط: يفتح المجلد السابق داخل المجلد الأصل</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>نوافذ متعددة</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>يُفتح كل ملف في نافذته الخاصة.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>فتح ملف جديد أثناء وجود نافذة مفتوحة بالفعل</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>تطبيق وضع التشغيل</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>في النافذة الحالية</value>
+  </data>
 </root>

@@ -1375,4 +1375,19 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Только в режиме «Папка»: открывает предыдущую папку в родительской папке</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Несколько окон</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Каждый файл открывается в отдельном окне.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Открытие нового файла, когда окно уже открыто</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Применять режим запуска</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>В текущем окне</value>
+  </data>
 </root>

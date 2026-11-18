@@ -1375,4 +1375,19 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Mode Dossier uniquement : ouvre le dossier précédent dans le dossier parent</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Fenêtres multiples</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Chaque fichier s'ouvre dans sa propre fenêtre.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Ouverture d'un nouveau fichier lorsqu'une fenêtre est déjà ouverte</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Appliquer le mode de lancement</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>Dans la fenêtre actuelle</value>
+  </data>
 </root>

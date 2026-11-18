@@ -1374,4 +1374,19 @@ High Quality Cubic – 사진에 가장 적합한 최고 품질의 크기 조절
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>폴더 모드 전용: 상위 폴더의 이전 폴더를 엽니다</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>여러 창</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>각 파일이 별도의 창에서 열립니다.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>창이 이미 열려 있을 때 새 파일 열기</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>실행 모드 적용</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>현재 창에서 열기</value>
+  </data>
 </root>

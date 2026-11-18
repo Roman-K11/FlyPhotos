@@ -1375,4 +1375,19 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>僅限資料夾模式：開啟上層資料夾中的上一個資料夾</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>多視窗</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>每個檔案在各自的視窗中開啟。</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>視窗已開啟時開啟新檔案</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>套用啟動模式</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>在目前視窗中</value>
+  </data>
 </root>

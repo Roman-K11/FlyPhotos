@@ -1374,4 +1374,19 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>フォルダー モードのみ: 親フォルダー内の前のフォルダーを開きます</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>複数のウィンドウ</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>各ファイルは独自のウィンドウで開きます。</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>ウィンドウがすでに開いているときに新しいファイルを開く</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>起動モードを適用</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>現在のウィンドウで開く</value>
+  </data>
 </root>

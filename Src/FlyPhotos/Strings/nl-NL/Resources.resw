@@ -1375,4 +1375,19 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Alleen in mapmodus: opent de vorige map in de bovenliggende map</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Meerdere vensters</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Elk bestand wordt in een eigen venster geopend.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Een nieuw bestand openen terwijl er al een venster geopend is</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Opstartmodus toepassen</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>In het huidige venster</value>
+  </data>
 </root>

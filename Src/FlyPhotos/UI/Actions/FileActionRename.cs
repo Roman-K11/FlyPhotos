@@ -41,8 +41,6 @@ internal class FileActionRename
 
     public Task ExecuteAsync()
     {
-        if (AppConfig.Volatile.IsSecondaryInstance) return Task.CompletedTask;
-
         if (!_preExecute())
         {
             _preExecuteFailed();

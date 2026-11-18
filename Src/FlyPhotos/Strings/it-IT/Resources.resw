@@ -1375,4 +1375,19 @@ High Quality Cubic – Ridimensionamento della massima qualità per le foto.</va
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Solo in modalità Cartella: apre la cartella precedente nella cartella superiore</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Finestre multiple</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Ogni file si apre nella propria finestra.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Apertura di un nuovo file mentre una finestra è già aperta</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Applica modalità di avvio</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>Nella finestra corrente</value>
+  </data>
 </root>

@@ -1374,4 +1374,19 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Csak mappa módban: megnyitja a szülőmappa előző mappáját</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Több ablak</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Minden fájl saját ablakban nyílik meg.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Új fájl megnyitása, amikor már van nyitva egy ablak</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Indítási mód alkalmazása</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>Az aktuális ablakban</value>
+  </data>
 </root>

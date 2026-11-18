@@ -1375,4 +1375,19 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Folder mode only: opens the previous folder in the parent folder</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Multiple windows</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Each file opens in its own window.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Opening a new file while a window is already open</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Apply launch mode</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>In the current window</value>
+  </data>
 </root>

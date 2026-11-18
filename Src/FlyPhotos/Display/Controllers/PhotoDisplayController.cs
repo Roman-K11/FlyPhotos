@@ -119,11 +119,7 @@ internal partial class PhotoDisplayController
         try
         {
             IReadOnlyList<string> files;
-            if (AppConfig.Volatile.IsSecondaryInstance)
-            {
-                files = [firstPhotoPath];
-            }
-            else if (explicitFilePaths.Count > 1)
+            if (explicitFilePaths.Count > 1)
             {
                 // Picasa-style playlist: если передано несколько файлов
                 files = explicitFilePaths;
@@ -155,9 +151,6 @@ internal partial class PhotoDisplayController
             UpdateFileNameAndDetails();
 
             FirstPhotoLoaded?.Invoke();
-
-            // Secondary processes do not launch background prefetch threads
-            if (AppConfig.Volatile.IsSecondaryInstance) return;
 
             _cache.Start();
             // Last: from here on, Folder mode list changes may run on the UI thread, so this thread must be

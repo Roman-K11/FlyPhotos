@@ -224,6 +224,26 @@
                         </controls:SettingsCard>
 
                         <controls:SettingsCard
+                            x:Name="SettingsCardMultiWindow"
+                            x:Uid="SettingsCardMultiWindow"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE737;, FontFamily={StaticResource FluentIcons}}">
+                            <ToggleSwitch x:Name="ButtonMultiWindow" />
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard
+                            x:Name="SettingsCardNewFileOpenMode"
+                            x:Uid="SettingsCardNewFileOpenMode"
+                            Margin="0,5,0,0"
+                            IsEnabled="{x:Bind Not(ButtonMultiWindow.IsOn), Mode=OneWay}"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xE8E5;, FontFamily={StaticResource FluentIcons}}">
+                            <ComboBox x:Name="ComboNewFileOpenMode" MinWidth="200" HorizontalAlignment="Right">
+                                <ComboBoxItem x:Uid="NewFileOpenMode_ApplyLaunchMode" />
+                                <ComboBoxItem x:Uid="NewFileOpenMode_CurrentWindow" />
+                            </ComboBox>
+                        </controls:SettingsCard>
+
+                        <controls:SettingsCard
                             x:Name="SettingsCardOpenExitZoom"
                             x:Uid="SettingsCardOpenExitZoom"
                             Margin="0,5,0,0"
@@ -708,14 +728,6 @@
                             x:Name="RawDecodeTeachingTip"
                             x:Uid="RawDecodeTeachingTip"
                             IsLightDismissEnabled="True" />
-
-                        <controls:SettingsCard
-                            x:Name="SettingsCardAllowMultiInstance"
-                            x:Uid="SettingsCardAllowMultiInstance"
-                            Margin="0,5,0,0"
-                            HeaderIcon="{ui:FontIcon Glyph=&#xE7AA;, FontFamily={StaticResource FluentIcons}}">
-                            <ToggleSwitch x:Name="ButtonAllowMultiInstance" />
-                        </controls:SettingsCard>
 
                         <!--  *****************  -->
 

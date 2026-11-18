@@ -68,6 +68,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private Dictionary<CommandId, Func<Task>> _commands = null!;
     private Dictionary<KeyChord, CommandId> _routes = ShortcutCatalog.Resolve();
+    private SettingsSingleton? _settingsSingleton;
 
     /// <summary>The key currently held down on a navigation burst, so key-up brakes on whatever
     /// chord is bound to Next/Prev rather than on a hard-coded Left/Right.</summary>
@@ -166,15 +167,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         // language or ambient system FlowDirection.
         RtlLayoutBehavior.ForceLeftToRight((FrameworkElement)Content);
         RtlLayoutBehavior.ApplyFlowDirection(ButtonMoreMenuFlyout, AppConfig.Settings.Language);
-
-        // Secondary instances are restricted: no Settings, no cache status.
-        if (AppConfig.Volatile.IsSecondaryInstance)
-        {
-            ButtonSettings.Visibility = Visibility.Collapsed;
-            ButtonExpander.Visibility = Visibility.Collapsed;
-            ButtonBack.Visibility = Visibility.Collapsed;
-            ButtonNext.Visibility = Visibility.Collapsed;
-        }
 
         AppWindow.Closing += PhotoDisplayWindow_Closing;
         Closed += PhotoDisplayWindow_Closed;
@@ -831,6 +823,35 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                 break;
         }
     }
+    private void ApplyLaunchModeToExistingWindow()
+    {
+        switch (AppConfig.Settings.WindowLaunchMode)
+        {
+            case WindowLaunchMode.Maximized:
+                if (!_windFullScreenManager.IsMaximizedOrFullScreen)
+                    _windFullScreenManager.Maximize();
+                break;
+            case WindowLaunchMode.FullScreen:
+                if (!_windFullScreenManager.IsFullScreen)
+                    _windFullScreenManager.ToggleFullScreen(ButtonFullScreenClose);
+                break;
+            case WindowLaunchMode.LastWindowState:
+                if (_windPlacementManager.WasMaximized && !_windFullScreenManager.IsMaximizedOrFullScreen)
+                    _windFullScreenManager.Maximize();
+                break;
+        }
+    }
+
+    internal void RefreshFromSettings()
+    {
+        _opacityFader.Enabled = AppConfig.Settings.AutoFade || _opacityFader.ForceAutoHide;
+        _mouseAutoHider.Enabled = AppConfig.Settings.AutoHideMouse;
+        _captionButtonFader.Enabled = AppConfig.Settings.AutoHideCaptionButtons;
+        _edgeNavArrowFader.Enabled = EdgeNavArrowsWanted();
+        BorderTxtFileName.Visibility = AppConfig.Settings.ShowFileName ? Visibility.Visible : Visibility.Collapsed;
+        ButtonExpander.Visibility = AppConfig.Settings.ShowCacheStatus ? Visibility.Visible : Visibility.Collapsed;
+        _photoController.UpdateFileNameAndDetails();
+    }
 
     /// <summary>
     /// Replaces the current photo (or playlist) without recreating the window.
@@ -855,19 +876,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         if (_slideshowEngine is { IsActive: true })
             StopSlideshow();
 
-        if (filePaths.Count == 1)
-        {
-            await _photoController.LoadPhotoFromNewFolderAsync(
-                filePaths[0], AppConfig.Volatile.LaunchForegroundWindow);
-        }
-        else
-        {
-            await _photoController.LoadExplicitPhotoListAsync(filePaths);
-        }
+        if (AppConfig.Settings.OpenBehavior == NewFileOpenBehavior.ApplyLaunchMode)
+            ApplyLaunchModeToExistingWindow();
 
-        // Raise the window without touching its mode. Plain Activate() maps to
-        // SetForegroundWindow; it does not maximize, restore, or re-apply
-        // WindowLaunchMode.
+        if (filePaths.Count == 1)
+            await _photoController.LoadPhotoFromNewFolderAsync(filePaths[0], AppConfig.Volatile.LaunchForegroundWindow);
+        else
+            await _photoController.LoadExplicitPhotoListAsync(filePaths);
+
         Activate();
     }
 
@@ -970,8 +986,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     }
 
     /// <summary>Secondary instances hide the toolbar nav buttons, so they get no edge arrows either.</summary>
-    private static bool EdgeNavArrowsWanted() =>
-        AppConfig.Settings.ShowEdgeNavArrows && !AppConfig.Volatile.IsSecondaryInstance;
+    private static bool EdgeNavArrowsWanted() => AppConfig.Settings.ShowEdgeNavArrows;
 
     /// <summary>
     /// Brakes once neither nav RepeatButton is held. RepeatButton has no "released" event, but
@@ -1681,18 +1696,38 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
 
     private void ButtonSettings_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_settingWindow == null)
+        if (_settingWindow != null)
+        {
+            _settingWindow.Activate();
+            return;
+        }
+
+        var singleton = SettingsSingleton.TryAcquire(out bool owner);
+        if (!owner) return; // Другое окно уже открыло настройки, оно вышло на передний план
+
+        try
         {
             _settingWindow = new Settings { IsCurrentPhotoRaw = () => _photoController.CurrentPhotoIsRaw };
             _settingWindow.Closed += SettingWindow_Closed;
             _settingWindow.SettingChanged += SettingWindow_SettingChanged;
             _settingWindow.Initialize(Util.GetMonitorForWindow(this));
+
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_settingWindow);
+            singleton.PublishHwnd(hwnd);
+            _settingsSingleton = singleton;
+            _settingWindow.Activate();
         }
-        _settingWindow.Activate();
+        catch
+        {
+            singleton.Dispose();
+            throw;
+        }
     }
 
     private void SettingWindow_Closed(object sender, WindowEventArgs args)
     {
+        _settingsSingleton?.Dispose();
+        _settingsSingleton = null;
         if (_settingWindow != null)
         {
             _settingWindow.Closed -= SettingWindow_Closed;

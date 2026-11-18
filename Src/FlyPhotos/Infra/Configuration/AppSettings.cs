@@ -86,16 +86,21 @@ public class AppSettings
     public WindowLaunchMode WindowLaunchMode { get; set; } = WindowLaunchMode.Maximized;
 
     public string WindowState { get; set; } = "";
-    public bool AllowMultiInstance { get; set; } = false;
+    public bool StickyZoomLevels { get; set; } = true;
+    /// <summary>
+    /// How a new file opened via double-click is presented while a PhotoDisplayWindow already exists.
+    /// (The property name is intentionally distinct from the enum type name: a property and a type
+    /// with the same identifier make every use of the enum ambiguous to the compiler.)
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<NewFileOpenBehavior>))]
+    [JsonPropertyName("NewFileOpenBehavior")]
+    public NewFileOpenBehavior OpenBehavior { get; set; } = NewFileOpenBehavior.ApplyLaunchMode;
 
     /// <summary>
-    /// When true, opening a new file while the app is already running reuses the existing window
-    /// instead of creating a new one. This enables single-instance behavior for file associations.
+    /// When true, every file opened from outside starts its own process and window.
+    /// Drag&amp;drop is unaffected: it always opens in the window it was dropped on.
     /// </summary>
-    public bool ReuseExistingWindow { get; set; } = true;
-
-    public bool StickyZoomLevels { get; set; } = true;
-
+    public bool MultiWindowEnabled { get; set; } = false;
     /// <summary>
     /// Delay in seconds between slides during slideshow mode.
     /// Valid values: 3, 5, 10, 15, 30. Default is 3.
@@ -146,4 +151,10 @@ public class AppSettings
     /// null and would take the app down on the first lookup.
     /// </summary>
     public Dictionary<string, List<string>> KeyBindings { get; set => field = value ?? []; } = [];
+}
+
+public enum NewFileOpenBehavior
+{
+    ApplyLaunchMode,
+    CurrentWindow
 }

@@ -1374,5 +1374,19 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   </data>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Tylko w trybie Folder: otwiera poprzedni folder w folderze nadrzędnym</value>
+  </data>  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Wiele okien</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Każdy plik otwiera się we własnym oknie.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Otwieranie nowego pliku, gdy okno jest już otwarte</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Zastosuj tryb uruchamiania</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>W bieżącym oknie</value>
   </data>
 </root>

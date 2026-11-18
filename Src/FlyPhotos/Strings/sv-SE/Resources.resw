@@ -1375,4 +1375,19 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="ShortcutDesc_PrevFolder" xml:space="preserve">
     <value>Endast i mappläge: öppnar föregående mapp i den överordnade mappen</value>
   </data>
+  <data name="SettingsCardMultiWindow.Header" xml:space="preserve">
+    <value>Flera fönster</value>
+  </data>
+  <data name="SettingsCardMultiWindow.Description" xml:space="preserve">
+    <value>Varje fil öppnas i ett eget fönster.</value>
+  </data>
+  <data name="SettingsCardNewFileOpenMode.Header" xml:space="preserve">
+    <value>Öppna en ny fil medan ett fönster redan är öppet</value>
+  </data>
+  <data name="NewFileOpenMode_ApplyLaunchMode.Content" xml:space="preserve">
+    <value>Använd startläge</value>
+  </data>
+  <data name="NewFileOpenMode_CurrentWindow.Content" xml:space="preserve">
+    <value>I det aktuella fönstret</value>
+  </data>
 </root>
