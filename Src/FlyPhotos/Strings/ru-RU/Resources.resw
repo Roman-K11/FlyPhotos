@@ -1325,7 +1325,7 @@ High Quality Cubic – Масштабирование наивысшего ка�
     <value>Многостраничные документы в слайдшоу</value>
   </data>
   <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
-    <value>Листать страницы многостраничных TIFF-файлов с задержкой слайдшоу перед переходом к следующему фото. Поддержка PDF планируется в будущем релизе.</value>
+    <value>Листать страницы многостраничных файлов с задержкой слайдшоу перед переходом к следующему фото.</value>
   </data>
   <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
     <value>Одностраничный</value>

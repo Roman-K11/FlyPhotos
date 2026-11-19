@@ -1321,6 +1321,18 @@ High Quality Cubic – Escalado de la más alta calidad para fotos.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>En la presentación de diapositivas, las animaciones se pausan durante el fundido cruzado: la imagen saliente se detiene en su último fotograma y la entrante comienza a reproducirse solo después de completarse el fundido. Si está desactivado (predeterminado), las animaciones siguen reproduciéndose durante la transición.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Documentos de varias páginas en la presentación</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Pasar las páginas de los archivos multipágina según el intervalo de la presentación antes de avanzar a la siguiente foto.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Una página</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Varias páginas</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar o reanudar la presentación</value>
   </data>

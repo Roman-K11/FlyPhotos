@@ -1321,6 +1321,18 @@ High Quality Cubic – Korkealaatuisin skaalaus valokuville.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>Diaesityksessä animaatiot keskeytyvät ristihäivytyksen ajaksi: poistuva kuva pysähtyy viimeiseen ruutuunsa ja saapuva kuva alkaa toistua vasta häivytyksen päätyttyä. Kun asetus on pois päältä (oletus), animaatiot jatkuvat koko siirtymän ajan.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Monisivuiset tiedostot diaesityksessä</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Selaa monisivuisten tiedostojen sivut diaesityksen viiveen mukaisesti ennen siirtymistä seuraavaan kuvaan.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Yksittäinen sivu</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Monisivuinen</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Keskeytä diaesitys tai jatka sitä</value>
   </data>

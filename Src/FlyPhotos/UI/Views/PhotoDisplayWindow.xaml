@@ -42,16 +42,6 @@
                 </Style>
             </ResourceDictionary>
         </behaviors:CursorHost.Resources>
-        <!-- Black strip that masks the 1px DWM / canvas-margin artifact visible
-        along the top edge in Maximized, Windowed (when snapped to top) and
-        FullScreen. Placed first so it sits at the bottom of the Z-order and
-        is covered by the canvas and all overlays. -->
-        <Rectangle
-            Height="3"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Top"
-            Fill="Black"
-            IsHitTestVisible="False" />
         <Grid
             x:Name="AppTitlebar"
             Height="28"
@@ -70,6 +60,16 @@
             ClearColor="Transparent"
             IsFixedTimeStep="False"
             IsTabStop="True" />
+        <!-- Black strip that masks the 1px DWM / canvas-margin artifact visible
+        along the top edge in Maximized, Windowed (when snapped to top) and
+        FullScreen. Placed first so it sits at the bottom of the Z-order and
+        is covered by the canvas and all overlays. -->
+        <Rectangle
+            Height="1"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Top"
+            Fill="Black"
+            IsHitTestVisible="False" />
         <!--  Caption-button scrim (#168): keeps the glyphs legible over pure white/black photo areas. CaptionScrimFader shows it on hover and re-tints the stops to contrast with the glyphs. Height is in DIPs, so it scales with the caption buttons.  -->
         <Rectangle
             x:Name="CaptionScrim"
@@ -221,6 +221,18 @@
                                 Placement="Right" />
                         </ToolTipService.ToolTip>
                     </RepeatButton>
+                    <RepeatButton
+                        x:Name="ButtonSlideshowPrevPage"
+                        Width="Auto"
+                        Click="ButtonPrevNextPage_OnClick"
+                        Content="&#xF587;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16"
+                        Visibility="Collapsed">
+                        <ToolTipService.ToolTip>
+                            <ToolTip x:Uid="ButtonPrevPageToolTip" Content="Prev Page" Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </RepeatButton>
                     
                     <!-- Pause button -->
                     <ToggleButton
@@ -243,6 +255,19 @@
                                 Placement="Right" />
                         </ToolTipService.ToolTip>
                     </ToggleButton>
+
+                    <RepeatButton
+                        x:Name="ButtonSlideshowNextPage"
+                        Width="Auto"
+                        Click="ButtonPrevNextPage_OnClick"
+                        Content="&#xF586;"
+                        FontFamily="{StaticResource FluentIcons}"
+                        FontSize="16"
+                        Visibility="Collapsed">
+                        <ToolTipService.ToolTip>
+                            <ToolTip x:Uid="ButtonNextPageToolTip" Content="Next Page" Placement="Right" />
+                        </ToolTipService.ToolTip>
+                    </RepeatButton>
                     
                     <RepeatButton
                         x:Name="ButtonSlideshowNext"

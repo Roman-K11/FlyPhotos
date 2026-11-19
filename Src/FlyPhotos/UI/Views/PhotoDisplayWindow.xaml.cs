@@ -261,15 +261,6 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     };
 
     /// <summary>
-    /// Next/Prev route through the slideshow step (pages first, then photos) while a
-    /// slideshow is active; plain photo navigation otherwise.
-    /// </summary>
-    private Task NavigateForSlideshowAsync(NavDirection direction) =>
-        _slideshowEngine?.IsActive == true
-            ? _photoController.SlideshowStepAsync(direction)
-            : _photoController.Fly(direction);
-
-    /// <summary>
     /// What each command does. The chords that reach them come from <see cref="ShortcutCatalog"/>,
     /// so this table says nothing about keys. The handlers stay closures over window-local state
     /// (<see cref="CurrentDragAnchor"/>, ButtonFullScreenClose, ExifInfoPanel, the gates) rather
@@ -297,8 +288,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
-            [CommandId.NextPhoto] = async () => { await NavigateForSlideshowAsync(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
-            [CommandId.PrevPhoto] = async () => { await NavigateForSlideshowAsync(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
+            // Photo navigation
+            [CommandId.NextPhoto] = async () => { await _photoController.Fly(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
+            [CommandId.PrevPhoto] = async () => { await _photoController.Fly(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
             [CommandId.FirstPhoto] = async () => { await _photoController.FlyToFirst(); _slideshowEngine?.ResetTimer(); },
             [CommandId.LastPhoto] = async () => { await _photoController.FlyToLast(); _slideshowEngine?.ResetTimer(); },
             [CommandId.NextFolder] = () => FlyToSiblingFolderAsync(NavDirection.Next),
@@ -974,7 +966,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         var isPrev = ReferenceEquals(sender, ButtonBack) || 
                     ReferenceEquals(sender, EdgeButtonPrev) || 
                     ReferenceEquals(sender, ButtonSlideshowPrev);
-        await NavigateForSlideshowAsync(isPrev ? NavDirection.Prev : NavDirection.Next);
+        
+        // Убрали NavigateForSlideshowAsync, теперь всегда переключаем файлы
+        await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
         _slideshowEngine?.ResetTimer();
     }
 
@@ -1020,8 +1014,11 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _canvasController.RotateCurrentPhotoBy90(delta > 0);
     }
 
-    private async void ButtonPrevNextPage_OnClick(object sender, RoutedEventArgs e) =>
-        await _canvasController.ChangePageAsync(ReferenceEquals(sender, ButtonPrevPage) ? NavDirection.Prev : NavDirection.Next);
+    private async void ButtonPrevNextPage_OnClick(object sender, RoutedEventArgs e)
+    {
+        var isPrev = ReferenceEquals(sender, ButtonPrevPage) || ReferenceEquals(sender, ButtonSlideshowPrevPage);
+        await _canvasController.ChangePageAsync(isPrev ? NavDirection.Prev : NavDirection.Next);
+    }
 
     private async void ButtonBackNextPage_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
@@ -1853,6 +1850,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         var visibilityState = isMultiPagePhoto ? Visibility.Visible : Visibility.Collapsed;
         ButtonNextPage.Visibility = visibilityState;
         ButtonPrevPage.Visibility = visibilityState;
+        ButtonSlideshowNextPage.Visibility = visibilityState;
+        ButtonSlideshowPrevPage.Visibility = visibilityState;
     }
 
     // CanvasController raises this on the UI thread once a page navigation settled, so the filename

@@ -1321,6 +1321,18 @@ High Quality Cubic – Najwyższej jakości skalowanie dla zdjęć.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>W pokazie slajdów animacje są wstrzymywane podczas przenikania: znikający obraz zatrzymuje się na ostatniej klatce, a pojawiający się zaczyna odtwarzanie dopiero po zakończeniu przejścia. Gdy opcja jest wyłączona (domyślnie), animacje są odtwarzane bez przerwy.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Dokumenty wielostronicowe w pokazie slajdów</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Przewijaj strony plików wielostronicowych zgodnie z opóźnieniem pokazu slajdów przed przejściem do następnego zdjęcia.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Pojedyncza strona</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Wielostronicowy</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Wstrzymaj lub wznów pokaz slajdów</value>
   </data>

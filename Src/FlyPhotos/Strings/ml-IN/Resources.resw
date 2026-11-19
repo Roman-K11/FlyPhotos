@@ -1318,6 +1318,18 @@ High Quality Cubic – ഫോട്ടോകൾക്ക് ഏറ്റവു�
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>സ്ലൈഡ്ഷോയിൽ, ക്രോസ്ഫേഡ് സമയത്ത് ആനിമേഷനുകൾ താൽക്കാലികമായി നിർത്തുന്നു: പുറത്തുപോകുന്ന ചിത്രം അതിന്റെ അവസാന ഫ്രെയിമിൽ നിൽക്കുകയും ഫേഡ് പൂർത്തിയായ ശേഷം മാത്രം വരുന്ന ചിത്രം പ്ലേ ചെയ്യാൻ തുടങ്ങുകയും ചെയ്യുന്നു. ഓഫ് ആയിരിക്കുമ്പോൾ (സ്ഥിരസ്ഥിതി), ട്രാൻസിഷനിലുടനീളം ആനിമേഷനുകൾ പ്ലേ ചെയ്യുന്നത് തുടരും.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>സ്ലൈഡ്‌ഷോയിലെ ഒന്നിലധികം പേജുകളുള്ള ഡോക്യുമെന്റുകൾ</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>അടുത്ത ഫോട്ടോയിലേക്ക് പോകുന്നതിന് മുമ്പ് സ്ലൈഡ്‌ഷോ ഇടവേളയ്ക്കനുസരിച്ച് ഒന്നിലധികം പേജുകളുള്ള ഫയലുകളുടെ പേജുകൾ മറിക്കുക.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>ഒറ്റ പേജ്</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>ഒന്നിലധികം പേജുകൾ</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>സ്ലൈഡ്ഷോ താൽക്കാലികമായി നിർത്തുക അല്ലെങ്കിൽ പുനരാരംഭിക്കുക</value>
   </data>

@@ -1325,7 +1325,7 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
     <value>Multi-page documents in slideshow</value>
   </data>
   <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
-    <value>Flip through the pages of multi-page TIFF files by the slideshow delay before advancing to the next photo. PDF support is planned for a future release.</value>
+    <value>Flip through the pages of multi-page files by the slideshow delay before advancing to the next photo.</value>
   </data>
   <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
     <value>Single page</value>

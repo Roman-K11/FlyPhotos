@@ -1320,6 +1320,18 @@ High Quality Cubic – A legjobb minőségű méretezés fotókhoz.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>Diavetítéskor az animációk szünetelnek az áttűnés alatt: a távozó kép az utolsó képkockáján áll, a bejövő pedig csak az áttűnés befejezése után indul el. Kikapcsolt állapotban (alapértelmezett) az animációk az átmenet alatt is folyamatosan lejátszódnak.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Többoldalas dokumentumok a diavetítésben</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>A többoldalas fájlok oldalainak lapozása a diavetítés késleltetésével a következő fényképre lépés előtt.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Egy oldal</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Több oldal</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diavetítés szüneteltetése vagy folytatása</value>
   </data>

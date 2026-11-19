@@ -1321,6 +1321,18 @@ High Quality Cubic – 适合照片的最高质量缩放。</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>在幻灯片放映中，交叉淡入淡出期间动画会暂停：切出的图像停留在最后一帧，切入的图像仅在淡入淡出完成后才开始播放。关闭时（默认），动画在过渡期间保持播放。</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>幻灯片放映中的多页文档</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>在前进到下一张照片之前，按幻灯片放映延迟时间翻阅多页文件的页面。</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>单页</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>多页</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>暂停或 resume 恢复幻灯片放映</value>
   </data>

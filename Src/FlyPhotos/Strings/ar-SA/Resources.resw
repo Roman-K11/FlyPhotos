@@ -1321,6 +1321,18 @@ High Quality Cubic – تحجيم بأعلى جودة للصور.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>في عرض الشرائح، تتوقف الرسوم المتحركة مؤقتًا أثناء التلاشي المتقاطع: تثبت الصورة المغادرة عند إطارها الأخير وتبدأ الصورة القادمة في التشغيل فقط بعد اكتمال التلاشي. عند إيقاف التشغيل (الافتراضي)، تستمر الرسوم المتحركة في التشغيل أثناء الانتقال.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>المستندات متعددة الصفحات في عرض الشرائح</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>تقليب صفحات الملفات متعددة الصفحات وفقًا لتأخير عرض الشرائح قبل الانتقال إلى الصورة التالية.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>صفحة واحدة</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>متعدد الصفحات</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>إيقاف عرض الشرائح مؤقتًا أو استئنافه</value>
   </data>

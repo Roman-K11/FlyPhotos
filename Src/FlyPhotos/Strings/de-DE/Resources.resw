@@ -1321,6 +1321,18 @@ High Quality Cubic – Skalierung mit höchster Qualität für Fotos.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>In der Diashow pausieren Animationen während der Überblendung: Das ausgehende Bild bleibt beim letzten Frame stehen und das eingehende startet erst nach Abschluss der Überblendung. Wenn deaktiviert (Standard), laufen Animationen während des Übergangs weiter.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Mehrseitige Dokumente in der Diashow</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Seiten mehrseitiger Dateien entsprechend der Diashow-Verzögerung durchblättern, bevor zum nächsten Foto gewechselt wird.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Einzelne Seite</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Mehrseitig</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diashow anhalten oder fortsetzen</value>
   </data>

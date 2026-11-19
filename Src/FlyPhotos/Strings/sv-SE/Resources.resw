@@ -1321,6 +1321,18 @@ High Quality Cubic – Skalning med högsta kvalitet för foton.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>I bildspelet pausas animeringar under övertoningen: den utgående bilden stannar på sin sista bildruta och den inkommande börjar spelas upp först när övertoningen är klar. När funktionen är avstängd (standard) fortsätter animeringarna att spelas under övergången.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Flersidiga dokument i bildspel</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Bläddra igenom sidorna i flersidiga filer enligt bildspelets fördröjning innan du går vidare till nästa foto.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Enkel sida</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Flersidig</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausa eller återuppta bildspelet</value>
   </data>

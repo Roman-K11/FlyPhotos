@@ -1321,6 +1321,18 @@ High Quality Cubic – Redimensionamento de alta qualidade para fotos.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>Na apresentação de diapositivos, as animações ficam em pausa durante o desvanecimento cruzado: a imagem de saída fica parada na última fotograma e a de entrada só começa a ser reproduzida após a conclusão do desvanecimento. Quando desativado (predefinição), as animações continuam a ser reproduzidas durante a transição.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Documentos de várias páginas na apresentação de diapositivos</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Percorra as páginas de ficheiros de várias páginas de acordo com o atraso da apresentação de diapositivos antes de avançar para a fotografia seguinte.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Página única</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Várias páginas</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar ou retomar o diaporama</value>
   </data>

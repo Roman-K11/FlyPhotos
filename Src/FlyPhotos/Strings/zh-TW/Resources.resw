@@ -1321,6 +1321,18 @@ High Quality Cubic – 適合相片的最高品質縮放。</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>在投影片放映中，交叉淡入淡出期間動畫會暫停：切出的影像停留在最後一格，切入的影像僅在淡入淡出完成後才開始播放。關閉時（預設），動畫在過渡期間持續播放。</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>投影片放映中的多頁文件</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>在前往下一張相片之前，依投影片放映延遲時間翻閱多頁檔案的頁面。</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>單頁</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>多頁</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>暫停或恢復投影片放映</value>
   </data>

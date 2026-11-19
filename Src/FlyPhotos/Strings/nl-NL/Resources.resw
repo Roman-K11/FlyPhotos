@@ -1321,6 +1321,18 @@ High Quality Cubic – Schaling van de hoogste kwaliteit voor foto's.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>In de diavoorstelling pauzeren animaties tijdens de crossfade: de uitgaande afbeelding blijft staan op het laatste frame en de binnenkomende afbeelding begint pas met afspelen nadat de vervaging is voltooid. Indien uitgeschakeld (standaard), blijven animaties tijdens de overgang doorspelen.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Documenten met meerdere pagina's in diavoorstelling</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Blader door de pagina's van bestanden met meerdere pagina's volgens de vertraging van de diavoorstelling voordat u doorgaat naar de volgende foto.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Enkele pagina</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Meerdere pagina's</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Diavoorstelling pauzeren oder hervatten</value>
   </data>

@@ -1321,6 +1321,18 @@ High Quality Cubic – Dimensionamento de alta qualidade para fotos.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>Na apresentação de slides, as animações pausam durante o esmaecimento cruzado: a imagem de saída para no último quadro e a de entrada só começa a ser reproduzida após o término da transição. Quando desativado (padrão), as animações continuam sendo reproduzidas durante a transição.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Documentos de várias páginas na apresentação de slides</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Percorra as páginas de arquivos de várias páginas de acordo com o intervalo da apresentação de slides antes de avançar para a próxima foto.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Página única</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Várias páginas</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pausar ou retomar a apresentação de slides</value>
   </data>

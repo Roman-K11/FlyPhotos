@@ -1320,6 +1320,18 @@ High Quality Cubic – 写真に最適な最高品質のスケーリングです
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>スライドショーのクロスフェード中、アニメーションが一時停止します。切り替わる前の画像は最後のフレームで停止し、次の画像はフェード完了後に再生を開始します。オフ（既定）の場合、トランジション中もアニメーションは再生され続けます。</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>スライドショー内の複数ページドキュメント</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>次の写真に進む前に、スライドショーの切り替え間隔に従って複数ページファイルのページをめくります。</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>単一ページ</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>複数ページ</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>スライドショーの一時停止または再開</value>
   </data>

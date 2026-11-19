@@ -1321,6 +1321,18 @@ High Quality Cubic – Mise à l'échelle de la plus haute qualité pour les pho
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>Dans le diaporama, les animations se mettent en pause pendant le fondu enchaîné : l'image sortante reste figée sur sa dernière image et l'image entrante ne démarre qu'une fois le fondu terminé. Lorsque l'option est désactivée (par défaut), les animations continuent pendant la transition.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Documents multipages dans le diaporama</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Feuilleter les pages des fichiers multipages selon le délai du diaporama avant de passer à la photo suivante.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Page unique</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Multipage</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Mettre en pause ou reprendre le diaporama</value>
   </data>
