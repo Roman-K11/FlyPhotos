@@ -17,7 +17,7 @@ internal interface ICanvasController : IDisposable
     /// No-op when the current renderer is not multi-page, or when there is no page left in
     /// that direction (no wraparound). The page load runs on the W2D thread via the pump.
     /// </summary>
-    void ChangePage(NavDirection navDirection);
+    Task ChangePageAsync(NavDirection navDirection);
     /// <summary>
     /// Snapshot of the current animation state, or <c>null</c> when the renderer is not
     /// animated or a crossfade is in flight. Duration = total loop length; Elapsed = time

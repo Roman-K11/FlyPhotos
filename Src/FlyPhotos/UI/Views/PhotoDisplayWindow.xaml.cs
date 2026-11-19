@@ -305,8 +305,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.PrevFolder] = () => FlyToSiblingFolderAsync(NavDirection.Prev),
 
             // Multi-page navigation
-            [CommandId.NextPage] = Act(() => _canvasController.ChangePage(NavDirection.Next)),
-            [CommandId.PrevPage] = Act(() => _canvasController.ChangePage(NavDirection.Prev)),
+            [CommandId.NextPage] = () => _canvasController.ChangePageAsync(NavDirection.Next),
+            [CommandId.PrevPage] = () => _canvasController.ChangePageAsync(NavDirection.Prev),
 
             // Zoom
             [CommandId.ZoomIn] = Act(() => _canvasController.ZoomByKeyboard(ZoomDirection.In, CurrentDragAnchor())),
@@ -1020,13 +1020,13 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         _canvasController.RotateCurrentPhotoBy90(delta > 0);
     }
 
-    private void ButtonPrevNextPage_OnClick(object sender, RoutedEventArgs e) =>
-        _canvasController.ChangePage(ReferenceEquals(sender, ButtonPrevPage) ? NavDirection.Prev : NavDirection.Next);
+    private async void ButtonPrevNextPage_OnClick(object sender, RoutedEventArgs e) =>
+        await _canvasController.ChangePageAsync(ReferenceEquals(sender, ButtonPrevPage) ? NavDirection.Prev : NavDirection.Next);
 
-    private void ButtonBackNextPage_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    private async void ButtonBackNextPage_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
         var delta = e.GetCurrentPoint(ButtonBack).Properties.MouseWheelDelta;
-        _canvasController.ChangePage(delta > 0 ? NavDirection.Prev : NavDirection.Next);
+        await _canvasController.ChangePageAsync(delta > 0 ? NavDirection.Prev : NavDirection.Next);
     }
 
     private async void Thumbnail_Clicked(int shiftIndex)

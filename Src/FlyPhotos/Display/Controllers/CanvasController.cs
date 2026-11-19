@@ -14,6 +14,7 @@ using FlyPhotos.Display.ImageRendering;
 using FlyPhotos.Display.State;
 using FlyPhotos.Infra.Configuration;
 using FlyPhotos.Infra.Utils;
+using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
@@ -501,21 +502,62 @@ internal partial class CanvasController : ICanvasController
 
     public void Shrug() => SafeEnqueue(v => v.Shrug());
 
-    public void ChangePage(NavDirection navDirection)
+    public async Task ChangePageAsync(NavDirection navDirection)
     {
-        // Canvas size and photo path must be read on the calling (UI) thread; the load runs off the pump.
         var canvasSize = _d2dCanvas.GetSize();
         var photoPath = _currentPhotoPath;
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
         _pump.Enqueue(() =>
         {
-            if (_currentRenderer is not IMultiPageRenderer multiPageRenderer) return;
+            if (_currentRenderer is not IMultiPageRenderer multiPageRenderer)
+            {
+                tcs.TrySetResult();
+                return;
+            }
+
             var targetIndex = navDirection == NavDirection.Next
                 ? multiPageRenderer.CurrentPageIndex + 1
                 : multiPageRenderer.CurrentPageIndex - 1;
-            // No wraparound: pressing Next on the last page does nothing.
-            if (targetIndex < 0 || targetIndex >= multiPageRenderer.PageCount) return;
-            _ = LoadAndFitPageAsync(multiPageRenderer, targetIndex, canvasSize, photoPath);
+
+            if (targetIndex < 0 || targetIndex >= multiPageRenderer.PageCount)
+            {
+                tcs.TrySetResult();
+                return;
+            }
+
+            var wantsCrossfade = _isSlideshowMode
+                                 && AppConfig.Settings.EnableCrossfadeTransitions
+                                 && _currentRenderer is IRenderer;
+
+            if (!wantsCrossfade)
+            {
+                _ = LoadPageAndAdvanceAsync(multiPageRenderer, targetIndex, canvasSize, photoPath, tcs, installCrossfade: false);
+                return;
+            }
+
+            // 1. Capture current state and freeze the current page into a snapshot.
+            var outgoingRenderer = (IRenderer)_currentRenderer!;
+            var outgoingViewState = CaptureViewState();
+            var snapshot = CreateSnapshot(outgoingRenderer, _imageSize);
+
+            // 2. Install the crossfade BEFORE the page advance. Incoming is the same
+            //    MultiPageRenderer, still showing the old page; at Progress=0 both layers
+            //    render the old page, so the user sees no change. As soon as LoadPageAsync
+            //    completes, the incoming starts showing the new page and the fade takes over.
+            _crossfadeAnimator = new CrossfadeAnimator(
+                snapshot, outgoingRenderer, TimeSpan.FromMilliseconds(Constants.SlideshowCrossfadeDurationMs),
+                outgoingViewState,
+                allowMidpointSwitch: AppConfig.Settings.WaitForAnimationEnd,
+                freezeMode: AppConfig.Settings.FreezeAnimationsDuringCrossfade);
+
+            RequestInvalidate();
+
+            // 3. Advance the page off the W2D thread.
+            _ = LoadPageAndAdvanceAsync(multiPageRenderer, targetIndex, canvasSize, photoPath, tcs, installCrossfade: true);
         });
+
+        await tcs.Task;
     }
 
     /// <summary>
@@ -523,34 +565,103 @@ internal partial class CanvasController : ICanvasController
     /// Pages of equal size (the normal multi-page TIFF case) leave the user's zoom/pan untouched;
     /// ICO frames, which shrink from 256 px to 16 px, get a fresh fit each time.
     /// </summary>
-    private async Task LoadAndFitPageAsync(IMultiPageRenderer renderer, int targetIndex, Size canvasSize, string photoPath)
+    private async Task LoadPageAndAdvanceAsync(IMultiPageRenderer renderer, int targetIndex, Size canvasSize, string photoPath,
+        TaskCompletionSource tcs, bool installCrossfade)
     {
-        if (await renderer.LoadPageAsync(targetIndex) is not { } pageSize) return;
+        Size? pageSize = null;
+        try
+        {
+            pageSize = await renderer.LoadPageAsync(targetIndex);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[LoadPageAndAdvanceAsync] LoadPageAsync failed: {ex.Message}");
+        }
 
         _pump.Enqueue(() =>
         {
-            // A photo navigation may have swapped (and disposed) the renderer while we were decoding.
-            if (!ReferenceEquals(_currentRenderer, renderer)) return;
+            // Renderer changed while the load was in flight — bail out. If we installed a
+            // crossfade, complete it (promotes incoming to current, disposes snapshot).
+            if (!ReferenceEquals(_currentRenderer, renderer))
+            {
+                if (installCrossfade && _crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+                {
+                    _currentRenderer = _crossfadeAnimator.Complete();
+                    _crossfadeAnimator.Dispose();
+                    _crossfadeAnimator = null;
+                }
+                tcs.TrySetResult();
+                return;
+            }
+
+            if (pageSize is not { } size)
+            {
+                if (installCrossfade && _crossfadeAnimator != null && _crossfadeAnimator.IsActive)
+                {
+                    _currentRenderer = _crossfadeAnimator.Complete();
+                    _crossfadeAnimator.Dispose();
+                    _crossfadeAnimator = null;
+                }
+                tcs.TrySetResult();
+                return;
+            }
 
             var pageIndex = renderer.CurrentPageIndex;
             var pageCount = renderer.PageCount;
 
+            // For different-size pages (ICO 256→16) this triggers the crossfade's incoming
+            // to re-fit. For equal-size pages (normal TIFF) it is a no-op.
             var shownSize = _canvasViewState.ImageRect;
-            if (pageSize.Width != shownSize.Width || pageSize.Height != shownSize.Height)
-                _canvasViewManager.SetPageSize(pageSize, canvasSize, pageIndex == 0);
+            if (size.Width != shownSize.Width || size.Height != shownSize.Height)
+                _canvasViewManager.SetPageSize(size, canvasSize, pageIndex == 0);
 
-            // _imageSize and CurrentPage are UI-owned; hand them over on the UI thread. The photo may
-            // have been navigated away from in the meantime, in which case this result is stale.
+            RequestInvalidate();
+
             _d2dCanvas.DispatcherQueue.TryEnqueue(() =>
             {
                 if (_currentPhotoPath != photoPath) return;
-
-                _imageSize = pageSize;
+                _imageSize = size;
                 _photoSessionState.CurrentPage = new MultiPagePosition(photoPath, pageIndex, pageCount,
-                    (int)pageSize.Width, (int)pageSize.Height);
+                    (int)size.Width, (int)size.Height);
                 OnPageChanged?.Invoke();
             });
+
+            tcs.TrySetResult();
         });
+    }
+
+    private CanvasViewState CaptureViewState()
+    {
+        return new CanvasViewState
+        {
+            ImageRect = _canvasViewState.ImageRect,
+            Mat = _canvasViewState.Mat,
+            MatInv = _canvasViewState.MatInv,
+            Scale = _canvasViewState.Scale,
+            ImagePos = _canvasViewState.ImagePos,
+            Rotation = _canvasViewState.Rotation,
+            SnapTranslation = false
+        };
+    }
+
+    private IRenderer? CreateSnapshot(IRenderer renderer, Size imageSize)
+    {
+        var rt = new CanvasRenderTarget(_d2dCanvas, (float)imageSize.Width, (float)imageSize.Height, 96);
+        using (var ds = rt.CreateDrawingSession())
+        {
+            ds.Clear(Colors.Transparent);
+            var identityState = new CanvasViewState
+            {
+                ImageRect = new Rect(0, 0, imageSize.Width, imageSize.Height),
+                Mat = Matrix3x2.Identity,
+                MatInv = Matrix3x2.Identity,
+                Scale = 1f,
+                ImagePos = new Point(0, 0),
+                Rotation = 0
+            };
+            renderer.Draw(ds, identityState, CanvasImageInterpolation.Linear, false);
+        }
+        return new StaticImageRenderer(_d2dCanvas, rt, false, RequestInvalidate, generateMipChain: false);
     }
 
     // --- Win2D event loop ---

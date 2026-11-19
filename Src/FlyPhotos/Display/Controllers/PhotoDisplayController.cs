@@ -232,7 +232,7 @@ internal partial class PhotoDisplayController
     /// multi-page and has pages left in that direction, flips the page; otherwise advances to
     /// the next/previous photo (wrapping). Keys off the page state, never a file extension.
     /// </summary>
-    public Task SlideshowStepAsync(NavDirection direction)
+    public async Task SlideshowStepAsync(NavDirection direction)
     {
         if (AppConfig.Settings.SlideshowMultiPageDocuments == SlideshowMultiPageMode.MultiPage &&
             _photoSessionState.CurrentPage is { } page &&
@@ -243,11 +243,11 @@ internal partial class PhotoDisplayController
                 : page.Index > 0;
             if (hasPageInDirection)
             {
-                _canvasController.ChangePage(direction);
-                return Task.CompletedTask; // ChangePage is pump-enqueued; nothing to await
+                await _canvasController.ChangePageAsync(direction);
+                return;
             }
         }
-        return Fly(direction, wrapAround: true);
+        await Fly(direction, wrapAround: true);
     }
 
     public async Task Fly(NavDirection direction, bool wrapAround = false)
