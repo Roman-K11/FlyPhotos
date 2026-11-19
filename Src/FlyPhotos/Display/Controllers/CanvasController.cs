@@ -307,14 +307,14 @@ internal partial class CanvasController : ICanvasController
     private void InstallRenderer(IRenderer newRenderer, Size imageSize,
         int imageRotation, PhotoInstallContext ctx, bool forceThumbNailRedraw)
     {
-        var isMultiPage = newRenderer is MultiPageRenderer;
+        var isMultiPage = newRenderer is IMultiPageRenderer;
         if (isMultiPage != _isMultiPageActive)
         {
             _isMultiPageActive = isMultiPage;
             OnMutliPagePhotoLoaded?.Invoke(isMultiPage);
         }
 
-        _photoSessionState.CurrentPage = newRenderer is MultiPageRenderer multiPage
+        _photoSessionState.CurrentPage = newRenderer is IMultiPageRenderer multiPage
             ? new MultiPagePosition(ctx.PhotoPath, 0, multiPage.PageCount,
                 (int)imageSize.Width, (int)imageSize.Height)
             : null;
@@ -508,7 +508,7 @@ internal partial class CanvasController : ICanvasController
         var photoPath = _currentPhotoPath;
         _pump.Enqueue(() =>
         {
-            if (_currentRenderer is not MultiPageRenderer multiPageRenderer) return;
+            if (_currentRenderer is not IMultiPageRenderer multiPageRenderer) return;
             var targetIndex = navDirection == NavDirection.Next
                 ? multiPageRenderer.CurrentPageIndex + 1
                 : multiPageRenderer.CurrentPageIndex - 1;
@@ -523,7 +523,7 @@ internal partial class CanvasController : ICanvasController
     /// Pages of equal size (the normal multi-page TIFF case) leave the user's zoom/pan untouched;
     /// ICO frames, which shrink from 256 px to 16 px, get a fresh fit each time.
     /// </summary>
-    private async Task LoadAndFitPageAsync(MultiPageRenderer renderer, int targetIndex, Size canvasSize, string photoPath)
+    private async Task LoadAndFitPageAsync(IMultiPageRenderer renderer, int targetIndex, Size canvasSize, string photoPath)
     {
         if (await renderer.LoadPageAsync(targetIndex) is not { } pageSize) return;
 

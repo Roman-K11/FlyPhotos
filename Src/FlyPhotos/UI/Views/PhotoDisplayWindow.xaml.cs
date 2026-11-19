@@ -261,6 +261,15 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     };
 
     /// <summary>
+    /// Next/Prev route through the slideshow step (pages first, then photos) while a
+    /// slideshow is active; plain photo navigation otherwise.
+    /// </summary>
+    private Task NavigateForSlideshowAsync(NavDirection direction) =>
+        _slideshowEngine?.IsActive == true
+            ? _photoController.SlideshowStepAsync(direction)
+            : _photoController.Fly(direction);
+
+    /// <summary>
     /// What each command does. The chords that reach them come from <see cref="ShortcutCatalog"/>,
     /// so this table says nothing about keys. The handlers stay closures over window-local state
     /// (<see cref="CurrentDragAnchor"/>, ButtonFullScreenClose, ExifInfoPanel, the gates) rather
@@ -288,8 +297,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
-            [CommandId.NextPhoto] = async () => { await _photoController.Fly(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
-            [CommandId.PrevPhoto] = async () => { await _photoController.Fly(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
+            [CommandId.NextPhoto] = async () => { await NavigateForSlideshowAsync(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
+            [CommandId.PrevPhoto] = async () => { await NavigateForSlideshowAsync(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
             [CommandId.FirstPhoto] = async () => { await _photoController.FlyToFirst(); _slideshowEngine?.ResetTimer(); },
             [CommandId.LastPhoto] = async () => { await _photoController.FlyToLast(); _slideshowEngine?.ResetTimer(); },
             [CommandId.NextFolder] = () => FlyToSiblingFolderAsync(NavDirection.Next),
@@ -504,9 +513,9 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         if (_slideshowEngine == null) return;
 
-        // Single-photo guard: slideshow requires at least two photos to be meaningful.
-        if (_photoController.IsSinglePhoto()) return;
-
+        // Single photo is allowed: the slideshow runs in view-only mode (fullscreen, black
+        // background, animation playing, no timer). SlideshowEngine.Start(autoAdvance: false)
+        // skips the timer in that case.
         if (_slideshowEngine.IsActive)
         {
             StopSlideshow();
@@ -579,7 +588,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         ButtonSlideshow.IsChecked = true;
         BorderPauseIndicator.Visibility = Visibility.Collapsed;
 
-        _slideshowEngine.Start();
+        _slideshowEngine.Start(autoAdvance: !_photoController.IsSinglePhoto());
     }
 
     /// <summary>
@@ -965,7 +974,7 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         var isPrev = ReferenceEquals(sender, ButtonBack) || 
                     ReferenceEquals(sender, EdgeButtonPrev) || 
                     ReferenceEquals(sender, ButtonSlideshowPrev);
-        await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
+        await NavigateForSlideshowAsync(isPrev ? NavDirection.Prev : NavDirection.Next);
         _slideshowEngine?.ResetTimer();
     }
 

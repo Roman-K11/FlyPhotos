@@ -122,6 +122,13 @@ public class AppSettings
     /// keep playing during the fade.
     /// </summary>
     public bool FreezeAnimationsDuringCrossfade { get; set; } = false;
+    /// <summary>
+    /// Multi-page documents in slideshow: flip pages by the delay, or show page 1 only.
+    /// Default <see cref="SlideshowMultiPageMode.SinglePage"/> preserves the legacy behavior.
+    /// Read live at each slideshow step, so a change takes effect without a restart.
+    /// </summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<SlideshowMultiPageMode>))]
+    public SlideshowMultiPageMode SlideshowMultiPageDocuments { get; set; } = SlideshowMultiPageMode.SinglePage;
     [JsonConverter(typeof(JsonStringEnumConverter<ListSource>))]
     public ListSource ListSource { get; set; } = ListSource.Explorer;
 

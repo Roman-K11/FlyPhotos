@@ -343,6 +343,19 @@
                             HeaderIcon="{ui:FontIcon Glyph=&#xE9CA;, FontFamily={StaticResource FluentIcons}}">
                             <ToggleSwitch x:Name="ButtonFreezeAnimationsDuringCrossfade" />
                         </controls:SettingsCard>
+                        <controls:SettingsCard
+                            x:Name="SettingsCardSlideshowMultiPage"
+                            x:Uid="SettingsCardSlideshowMultiPage"
+                            Margin="0,5,0,0"
+                            HeaderIcon="{ui:FontIcon Glyph=&#xF586;, FontFamily={StaticResource FluentIcons}}">
+                            <ComboBox
+                                x:Name="ComboSlideshowMultiPage"
+                                MinWidth="150"
+                                HorizontalAlignment="Right">
+                                <ComboBoxItem x:Uid="ComboSlideshowMultiPageItemSingle" />
+                                <ComboBoxItem x:Uid="ComboSlideshowMultiPageItemMulti" />
+                            </ComboBox>
+                        </controls:SettingsCard>
 
                         <!--  *****************  -->
 

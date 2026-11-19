@@ -1321,6 +1321,18 @@ High Quality Cubic – Highest-quality scaling for photos.</value>
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>In slideshow, animations pause during the crossfade: the outgoing image holds on its last frame and the incoming one starts playing only after the fade completes. When off (default), animations keep playing through the transition.</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Multi-page documents in slideshow</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Flip through the pages of multi-page TIFF files by the slideshow delay before advancing to the next photo. PDF support is planned for a future release.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Single page</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Multi page</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Pause or resume slideshow</value>
   </data>

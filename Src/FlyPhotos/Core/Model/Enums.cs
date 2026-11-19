@@ -147,3 +147,15 @@ public enum FolderSortBy
     DateCreated,
     Size
 }
+
+/// <summary>
+/// How slideshow treats multi-page documents (multi-page TIFF today; PDF once supported).
+/// </summary>
+public enum SlideshowMultiPageMode
+{
+    /// <summary>Show page 1 only, then advance to the next photo (the pre-existing behavior).</summary>
+    SinglePage,
+
+    /// <summary>Flip pages by the slideshow delay; advance to the next photo after the last page.</summary>
+    MultiPage
+}

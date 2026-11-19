@@ -13,6 +13,12 @@ internal interface ICanvasController : IDisposable
     Task SetSource(Photo photo, DisplayLevel displayLevel, bool useCrossfade = false);
     Task WaitForPanZoomAnimationAsync(int timeoutMs);
     /// <summary>
+    /// Advances the current multi-page renderer by one page in <paramref name="navDirection"/>.
+    /// No-op when the current renderer is not multi-page, or when there is no page left in
+    /// that direction (no wraparound). The page load runs on the W2D thread via the pump.
+    /// </summary>
+    void ChangePage(NavDirection navDirection);
+    /// <summary>
     /// Snapshot of the current animation state, or <c>null</c> when the renderer is not
     /// animated or a crossfade is in flight. Duration = total loop length; Elapsed = time
     /// since the animation started; IsPlaying = false while paused (slideshow pause).

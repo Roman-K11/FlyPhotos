@@ -57,6 +57,7 @@ internal sealed class SlideshowEngine : IDisposable
     private DateTime _tickStartUtc;
     private TimeSpan _currentInterval = TimeSpan.Zero;
     private bool _disposed;
+    private bool _autoAdvance = true;
 
     public SlideshowState State => _state;
     public bool IsActive => _state != SlideshowState.Stopped;
@@ -78,22 +79,31 @@ internal sealed class SlideshowEngine : IDisposable
         _slideTimer.Tick += OnSlideTimerTick;
     }
 
-    public void Start()
+    /// <summary>
+    /// Starts the slideshow. When <paramref name="autoAdvance"/> is false, the timer is
+    /// never started: the renderer is reset to frame 0 and left playing (view-only slideshow
+    /// for a single photo), and <see cref="Stop"/> / Esc returns to the pre-slideshow state.
+    /// </summary>
+    public void Start(bool autoAdvance = true)
     {
         Logger.Info("Starting slideshow");
-        Logger.Info($"[Slideshow] Start: delay={AppConfig.Settings.SlideshowDelaySeconds}s, WaitForAnimationEnd={AppConfig.Settings.WaitForAnimationEnd}, FreezeAnimationsDuringCrossfade={AppConfig.Settings.FreezeAnimationsDuringCrossfade}");
         _executionStateBlock = new ExecutionStateBlock();
 
+        _autoAdvance = autoAdvance;
         SetState(SlideshowState.Playing);
 
         // Reset the current animation to frame 0 and pin the tick origin here, BEFORE
         // the first interval computation. RecomputeStartIntervalAsync subtracts the
         // elapsed time from the interval so the first Tick lands exactly at
         // tickStartUtc + interval, aligned with the (just-restarted) animation cycle.
+        // ResumeAnimations is mandatory: ResetToStart parks the renderer paused at
+        // frame 0, and only ResumeAnimations (which calls OnBecameVisible) actually
+        // starts the stopwatch and clears the paused flag.
         _canvasController.ResetAnimationOnCurrentRenderer();
         _canvasController.ResumeAnimations();
         _tickStartUtc = DateTime.UtcNow;
-        _ = RecomputeStartIntervalAsync();
+        if (autoAdvance)
+            _ = RecomputeStartIntervalAsync();
     }
 
     private async Task RecomputeStartIntervalAsync()
@@ -187,8 +197,11 @@ internal sealed class SlideshowEngine : IDisposable
 
         _canvasController.ResumeAnimations();
         _tickStartUtc = DateTime.UtcNow;
-        _slideTimer.Interval = _currentInterval;
-        _slideTimer.Start();
+        if (_autoAdvance)
+        {
+            _slideTimer.Interval = _currentInterval;
+            _slideTimer.Start();
+        }
         SetState(SlideshowState.Playing);
     }
 
@@ -216,7 +229,7 @@ internal sealed class SlideshowEngine : IDisposable
 
         if (_state == SlideshowState.Playing)
         {
-            _ = ResetTimerAsync();
+            if (_autoAdvance) _ = ResetTimerAsync();
         }
         else if (_state == SlideshowState.Paused)
         {
@@ -322,7 +335,7 @@ internal sealed class SlideshowEngine : IDisposable
         {
             var delay = TimeSpan.FromSeconds(AppConfig.Settings.SlideshowDelaySeconds);
 
-            await _photoController.Fly(NavDirection.Next, wrapAround: true);
+            await _photoController.SlideshowStepAsync(NavDirection.Next);
             if (_disposed || _state != SlideshowState.Playing) return;
 
             var interval = await ComputeCurrentIntervalAsync(delay);

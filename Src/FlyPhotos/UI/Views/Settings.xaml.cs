@@ -140,6 +140,7 @@ internal sealed partial class Settings : Window
         ButtonEnableCrossfadeTransitions.IsOn = AppConfig.Settings.EnableCrossfadeTransitions;
         ButtonWaitForAnimationEnd.IsOn = AppConfig.Settings.WaitForAnimationEnd;
         ButtonFreezeAnimationsDuringCrossfade.IsOn = AppConfig.Settings.FreezeAnimationsDuringCrossfade;
+        ComboSlideshowMultiPage.SelectedIndex = (int)AppConfig.Settings.SlideshowMultiPageDocuments;
         // Items are in enum order.
         ComboListSource.SelectedIndex = (int)AppConfig.Settings.ListSource;
         ComboFolderSortBy.SelectedIndex = (int)AppConfig.Settings.FolderSortBy;
@@ -185,6 +186,7 @@ internal sealed partial class Settings : Window
         ButtonEnableCrossfadeTransitions.Toggled += ButtonEnableCrossfadeTransitions_OnToggled;
         ButtonWaitForAnimationEnd.Toggled += ButtonWaitForAnimationEnd_OnToggled;
         ButtonFreezeAnimationsDuringCrossfade.Toggled += ButtonFreezeAnimationsDuringCrossfade_OnToggled;
+        ComboSlideshowMultiPage.SelectionChanged += ComboSlideshowMultiPage_OnSelectionChanged;
         ComboListSource.SelectionChanged += ComboListSource_OnSelectionChanged;
         ComboFolderSortBy.SelectionChanged += ComboFolderSortBy_OnSelectionChanged;
         ComboFolderSortOrder.SelectionChanged += ComboFolderSortOrder_OnSelectionChanged;
@@ -525,6 +527,16 @@ internal sealed partial class Settings : Window
     {
         if (AppConfig.Settings.FreezeAnimationsDuringCrossfade == ButtonFreezeAnimationsDuringCrossfade.IsOn) return;
         AppConfig.Settings.FreezeAnimationsDuringCrossfade = ButtonFreezeAnimationsDuringCrossfade.IsOn;
+        await AppConfig.SaveAsync();
+    }
+
+    private async void ComboSlideshowMultiPage_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ComboSlideshowMultiPage.SelectedIndex < 0) return;
+        var mode = (SlideshowMultiPageMode)ComboSlideshowMultiPage.SelectedIndex;
+        if (AppConfig.Settings.SlideshowMultiPageDocuments == mode) return;
+        AppConfig.Settings.SlideshowMultiPageDocuments = mode;
+        // No SettingChanged: the photo window reads the setting live at each slideshow step.
         await AppConfig.SaveAsync();
     }
 

@@ -1321,6 +1321,18 @@ High Quality Cubic – Масштабирование наивысшего ка�
   <data name="SettingsCardFreezeAnimationsDuringCrossfade.Description" xml:space="preserve">
     <value>В слайд-шоу анимации останавливаются на время перехода: уходящее изображение замирает на последнем кадре, приходящее запускается только после окончания затухания. Выключено — анимации продолжают играть во время перехода (по умолчанию).</value>
   </data>
+  <data name="SettingsCardSlideshowMultiPage.Header" xml:space="preserve">
+    <value>Многостраничные документы в слайдшоу</value>
+  </data>
+  <data name="SettingsCardSlideshowMultiPage.Description" xml:space="preserve">
+    <value>Листать страницы многостраничных TIFF-файлов с задержкой слайдшоу перед переходом к следующему фото. Поддержка PDF планируется в будущем релизе.</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemSingle.Content" xml:space="preserve">
+    <value>Одностраничный</value>
+  </data>
+  <data name="ComboSlideshowMultiPageItemMulti.Content" xml:space="preserve">
+    <value>Многостраничный</value>
+  </data>
   <data name="ButtonSlideshowPauseToolTip" xml:space="preserve">
     <value>Пауза или продолжение слайд-шоу</value>
   </data>
