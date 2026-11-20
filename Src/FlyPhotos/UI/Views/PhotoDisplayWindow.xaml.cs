@@ -297,8 +297,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.PrevFolder] = () => FlyToSiblingFolderAsync(NavDirection.Prev),
 
             // Multi-page navigation
-            [CommandId.NextPage] = () => _canvasController.ChangePageAsync(NavDirection.Next),
-            [CommandId.PrevPage] = () => _canvasController.ChangePageAsync(NavDirection.Prev),
+            [CommandId.NextPage] = async () => { await _canvasController.ChangePageAsync(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
+            [CommandId.PrevPage] = async () => { await _canvasController.ChangePageAsync(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
 
             // Zoom
             [CommandId.ZoomIn] = Act(() => _canvasController.ZoomByKeyboard(ZoomDirection.In, CurrentDragAnchor())),
@@ -1018,12 +1018,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
     {
         var isPrev = ReferenceEquals(sender, ButtonPrevPage) || ReferenceEquals(sender, ButtonSlideshowPrevPage);
         await _canvasController.ChangePageAsync(isPrev ? NavDirection.Prev : NavDirection.Next);
+        _slideshowEngine?.ResetTimer();
     }
 
     private async void ButtonBackNextPage_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
         var delta = e.GetCurrentPoint(ButtonBack).Properties.MouseWheelDelta;
         await _canvasController.ChangePageAsync(delta > 0 ? NavDirection.Prev : NavDirection.Next);
+        _slideshowEngine?.ResetTimer();
     }
 
     private async void Thumbnail_Clicked(int shiftIndex)
