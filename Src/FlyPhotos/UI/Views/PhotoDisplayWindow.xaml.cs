@@ -288,9 +288,14 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
             [CommandId.SlideshowPause] = Act(ToggleSlideshowPause),
 
             // Photo navigation
-            // Photo navigation
-            [CommandId.NextPhoto] = async () => { await _photoController.Fly(NavDirection.Next); _slideshowEngine?.ResetTimer(); },
-            [CommandId.PrevPhoto] = async () => { await _photoController.Fly(NavDirection.Prev); _slideshowEngine?.ResetTimer(); },
+            [CommandId.NextPhoto] = async () => { 
+                await _photoController.Fly(NavDirection.Next, wrapAround: _slideshowEngine?.IsActive == true); 
+                _slideshowEngine?.ResetTimer(); 
+            },
+            [CommandId.PrevPhoto] = async () => { 
+                await _photoController.Fly(NavDirection.Prev, wrapAround: _slideshowEngine?.IsActive == true); 
+                _slideshowEngine?.ResetTimer(); 
+            },
             [CommandId.FirstPhoto] = async () => { await _photoController.FlyToFirst(); _slideshowEngine?.ResetTimer(); },
             [CommandId.LastPhoto] = async () => { await _photoController.FlyToLast(); _slideshowEngine?.ResetTimer(); },
             [CommandId.NextFolder] = () => FlyToSiblingFolderAsync(NavDirection.Next),
@@ -967,8 +972,10 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
                     ReferenceEquals(sender, EdgeButtonPrev) || 
                     ReferenceEquals(sender, ButtonSlideshowPrev);
         
-        // Убрали NavigateForSlideshowAsync, теперь всегда переключаем файлы
-        await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next);
+        // Enable navigation looping only in slideshow mode
+        bool wrapAround = _slideshowEngine?.IsActive == true;
+        
+        await _photoController.Fly(isPrev ? NavDirection.Prev : NavDirection.Next, wrapAround);
         _slideshowEngine?.ResetTimer();
     }
 
@@ -1458,7 +1465,8 @@ public sealed partial class PhotoDisplayWindow : Microsoft.UI.Xaml.Window
         else
             _verticalDeltaAccumulator = 0;
 
-        await _photoController.Fly(direction);
+        // Enable navigation looping only in slideshow mode
+        await _photoController.Fly(direction, wrapAround: _slideshowEngine?.IsActive == true);
         RestartBrakeTimer();
         _slideshowEngine?.ResetTimer();
     }
